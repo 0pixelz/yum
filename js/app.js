@@ -2157,6 +2157,43 @@ function showToast(msg) {
 // the score for the category, writes it to /scores, clears liveDice, and
 // advances /currentTurn. The client then mirrors that into the local UI.
 let _yumScoreInFlight = false;
+
+// Submit a score with recovery. A flaky connection or a cold-starting function
+// can fail the call even though nothing is wrong with the play — and sometimes
+// the server DID record the score but the reply was lost on the way back. So on
+// a failure we first check the room for the score (if it's there, the submit
+// landed: treat it as success), then retry transient errors a couple of times.
+// Only a definitive server rejection (bad turn, already scored…) is rethrown.
+const _YUM_SCORE_FATAL = /invalid-argument|failed-precondition|permission-denied|not-found|unauthenticated/i;
+async function _yumSubmitScoreWithRecovery(payload, categoryId) {
+  const MAX_ATTEMPTS = 3;
+  let lastErr = null;
+  // Only trust a score found in the room as "this submit landed" when the
+  // category was still empty locally before we started.
+  const wasEmpty = scores[categoryId] === undefined;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      return await window.YumCloud.submitScore(payload);
+    } catch (err) {
+      lastErr = err;
+      console.warn('cloud submitScore attempt ' + attempt + ' failed:', err);
+      // Did the score land anyway? (reply lost, or a retry hit "already scored")
+      try {
+        const snap = await Promise.race([
+          roomRef.child('players/' + playerId + '/scores/' + categoryId).once('value'),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
+        ]);
+        const v = snap && snap.val();
+        if (wasEmpty && typeof v === 'number') return { score: v, megaBonus: null, recovered: true };
+      } catch (_) {}
+      const sig = String((err && err.code) || '') + ' ' + String((err && err.message) || '');
+      if (_YUM_SCORE_FATAL.test(sig) || attempt === MAX_ATTEMPTS) break;
+      await new Promise(r => setTimeout(r, 700 * attempt));
+    }
+  }
+  throw lastErr;
+}
+
 const _origConfirmScore = confirmScore;
 confirmScore = async function() {
   if(mpMode && currentTurnId !== playerId) { showToast("It's not your turn!"); return; }
@@ -2178,10 +2215,12 @@ confirmScore = async function() {
         // Wildcard: also strike a second empty category to 0 in the same submit.
         if (window.__yumWildcardStrike) {
           payload.strikeCategory = window.__yumWildcardStrike;
-          window.__yumWildcardStrike = null;
         }
       }
-      const resp = await window.YumCloud.submitScore(payload);
+      const resp = await _yumSubmitScoreWithRecovery(payload, categoryId);
+      // Only consume the pending Wildcard strike once the submit has landed, so
+      // a failed attempt can be retried with the strike still attached.
+      if (payload.strikeCategory) window.__yumWildcardStrike = null;
       const serverScore = (resp && typeof resp.score === 'number') ? resp.score : selectedScore;
       // Mirror what the server wrote into local state, then run the
       // original confirm flow (SFX, close modal, scroll) using that score.
@@ -2215,7 +2254,16 @@ confirmScore = async function() {
       if (/no rolled dice/i.test(msg)) showToast('Roll the dice first');
       else if (/already scored/i.test(msg)) showToast('Category already used');
       else if (/not your turn/i.test(msg)) showToast("It's not your turn!");
-      else showToast("Couldn't save score — check your connection");
+      else if (/unauthenticated|sign in required/i.test(msg + ' ' + ((err && err.code) || ''))) {
+        showToast("Couldn't save score — you've been signed out. Reload and rejoin.");
+      } else if (_YUM_SCORE_FATAL.test(String((err && err.code) || '') + ' ' + msg)) {
+        // A definitive server rejection, not a network problem — show the
+        // reason so it isn't mistaken for a bad connection.
+        const reason = msg.replace(/^.*failed:\s*/i, '').slice(0, 60);
+        const safe = (typeof escapeHtml === 'function') ? escapeHtml(reason) : reason.replace(/[<>&]/g, '');
+        showToast("Couldn't save score (" + safe + ") — tap Confirm to retry");
+      }
+      else showToast("Couldn't save score — check your connection and tap Confirm again");
     } finally {
       _yumScoreInFlight = false;
     }
