@@ -3,7 +3,7 @@
   "description": "Server-authoritative Cloud Functions for Yamio dice game",
   "private": true,
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "scripts": {
