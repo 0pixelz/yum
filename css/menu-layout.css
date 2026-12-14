@@ -120,3 +120,17 @@
 .mn-tab svg { width: 19px; height: 19px; }
 .mn-tab:active { color: #4ecdc4; background: rgba(78,205,196,0.08); }
 #lobbyOverlay.mn-on #lobbyErr:empty { display: none; }
+
+/* The hero dice ripple like a stadium wave: each one hops a beat after its
+   neighbour, then the row rests. Uses `translate` so each die keeps its tilt. */
+.mn-felt .mn-die { animation: mnWave 2.8s ease-in-out infinite; }
+.mn-felt .mn-die:nth-child(2) { animation-delay: 0.12s; }
+.mn-felt .mn-die:nth-child(3) { animation-delay: 0.24s; }
+.mn-felt .mn-die:nth-child(4) { animation-delay: 0.36s; }
+.mn-felt .mn-die:nth-child(5) { animation-delay: 0.48s; }
+@keyframes mnWave {
+  0%, 28%, 100% { translate: 0 0; }
+  12% { translate: 0 -9px; }
+  20% { translate: 0 1px; }
+}
+@media (prefers-reduced-motion: reduce) { .mn-felt .mn-die { animation: none; } }
