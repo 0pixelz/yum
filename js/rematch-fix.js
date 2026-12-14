@@ -25,7 +25,7 @@
     const gameOverlay = document.getElementById('gameOverlay');
     if (gameOverlay) {
       gameOverlay.classList.remove('open');
-      gameOverlay.style.display = 'none';
+      gameOverlay.style.display = ''; // an inline 'none' would hide every later game-over screen
     }
 
     const voteBar = document.getElementById('rematchVoteBar');

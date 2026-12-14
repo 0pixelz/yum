@@ -120,7 +120,10 @@
     const overlay = document.getElementById('gameOverlay');
     if (overlay) {
       overlay.classList.remove('open');
-      overlay.style.display = 'none';
+      // Never hide it with an inline display:none — nothing clears that, and
+      // it outranks the .open class, so the NEXT game's game-over screen (and
+      // its Rematch button) would stay invisible for the rest of the session.
+      overlay.style.display = '';
     }
     hideBar();
 
@@ -177,9 +180,23 @@
     roomRef.update(updates);
   }
 
+  // The reset command stays in the room after a rematch. Remember which one
+  // this tab already ran (per room) so a reload or a listener re-attach in the
+  // middle of the next game does not run it a second time.
+  function handledKey() {
+    try { return 'yum_rm_handled_' + roomRef.key; } catch (e) { return null; }
+  }
+  function wasHandled(id) {
+    try { const k = handledKey(); return !!k && sessionStorage.getItem(k) === id; } catch (e) { return false; }
+  }
+  function markHandled(id) {
+    try { const k = handledKey(); if (k) sessionStorage.setItem(k, id); } catch (e) {}
+  }
+
   function executeCommand(command) {
     if (!command || !command.id || handledCommandId === command.id) return;
     handledCommandId = command.id;
+    markHandled(command.id);
     localVote = null;
     cancelling = false;
     clearVoteTimer();
@@ -299,7 +316,26 @@
 
     {
       commandRef = roomRef.child('rematch2/command');
-      commandRef.on('value', snap => executeCommand(snap.val()));
+      // The first snapshot after (re)attaching shows whatever command is
+      // already in the room. If this tab already ran it, or it is clearly old,
+      // it belongs to a rematch that already happened: executing it again
+      // would wipe the board and reopen who-goes-first in the middle of a
+      // game. Only a command that arrives while we are listening, or one that
+      // was written moments ago, starts a rematch.
+      let firstSnapshot = true;
+      commandRef.on('value', snap => {
+        const command = snap.val();
+        const isFirst = firstSnapshot;
+        firstSnapshot = false;
+        if (isFirst && command && command.id) {
+          const age = Date.now() - (Number(command.createdAt) || 0);
+          if (wasHandled(command.id) || age > 30000) {
+            handledCommandId = command.id;
+            return;
+          }
+        }
+        executeCommand(command);
+      });
     }
   }
 
