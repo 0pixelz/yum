@@ -1,0 +1,115 @@
+/* Dice skin store ("showcase"). Applied while js/store-layout.js has added
+   .ks-on: full page, tray preview of the picked skin, grid of skin tiles.
+   The store's own wallet block and skin cards stay in the DOM but hidden. */
+#skinStoreUpgradeOverlay.ks-on {
+  align-items: stretch;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+}
+#skinStoreUpgradeOverlay.ks-on .ssu-sheet {
+  max-width: 460px; max-height: none; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 0;
+}
+#skinStoreUpgradeOverlay.ks-on .ssu-head { margin-bottom: 12px; flex-shrink: 0; }
+#skinStoreUpgradeOverlay.ks-on .ssu-title { color: #fff; flex: 1; }
+#skinStoreUpgradeOverlay.ks-on .ssu-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #aab3d3;
+  display: grid; place-items: center; cursor: pointer;
+}
+#skinStoreUpgradeOverlay.ks-on .ssu-credit,
+#skinStoreUpgradeOverlay.ks-on .ssu-skins,
+#skinStoreUpgradeOverlay.ks-on .ssu-section-title,
+#skinStoreUpgradeOverlay.ks-on #perDieColorSection { display: none !important; }
+#skinStoreUpgradeOverlay.ks-on #ssuContent { flex-shrink: 0; }
+#skinStoreUpgradeOverlay.ks-on .ssu-section { margin: 0; padding: 0; border: 0; background: none; }
+#skinStoreUpgradeOverlay.ks-on .ssu-login-lock { font-size: .78rem; padding: 12px 8px 18px; }
+
+.ks-wallet {
+  padding: 6px 12px; border-radius: 99px; white-space: nowrap;
+  font: 900 .74rem 'Nunito', sans-serif; color: #ffd470;
+  border: 1px solid rgba(245,166,35,.45); background: rgba(245,166,35,.1);
+}
+.ks-tray {
+  flex-shrink: 0; padding: 10px; border-radius: 24px;
+  background: repeating-linear-gradient(92deg, rgba(0,0,0,.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.ks-felt {
+  padding: 16px 12px 12px; text-align: center; border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,.5); box-shadow: inset 0 4px 14px rgba(0,0,0,.45);
+}
+.ks-die {
+  display: inline-grid; place-items: center; border-radius: 22%; line-height: 1;
+  font-family: Arial, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.4); box-sizing: border-box;
+}
+.ks-big { display: flex; justify-content: center; gap: 8px; }
+.ks-bigdie { width: 54px; height: 54px; font-size: 40px; }
+.ks-bigdie:nth-child(2) { rotate: -7deg; }
+.ks-bigdie:nth-child(4) { rotate: 6deg; }
+.ks-pick { cursor: pointer; rotate: none !important; }
+.ks-pick.ks-sel { outline: 3px solid #ffd470; outline-offset: 2px; }
+.ks-name { font: 400 1.5rem 'Bebas Neue', cursive; letter-spacing: 2px; color: #fff; margin-top: 12px; }
+.ks-sub { font: 700 .72rem 'Nunito', sans-serif; color: #aab3d3; min-height: 30px; }
+.ks-swatches { display: flex; justify-content: center; gap: 6px; min-height: 30px; padding: 2px 0 4px; }
+.ks-swatch {
+  width: 24px; height: 24px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid rgba(255,255,255,.35);
+}
+.ks-swatch.ks-sel { border-color: #ffd470; box-shadow: 0 0 0 2px rgba(245,166,35,.5); }
+.ks-btn {
+  display: block; width: 100%; padding: 11px; border: 0; border-radius: 14px; cursor: pointer;
+  font: 900 .86rem 'Nunito', sans-serif; letter-spacing: 1px;
+  background: linear-gradient(180deg, #ffd470, #f5a623); color: #2a1800;
+}
+.ks-btn.ks-equip { background: linear-gradient(180deg, #6fe0d8, #36b3aa); color: #06211f; }
+.ks-btn.ks-equipped { background: rgba(78,205,196,.12); color: #4ecdc4; border: 1px solid rgba(78,205,196,.5); cursor: default; }
+.ks-btn.ks-locked { background: rgba(255,255,255,.07); color: #8f99c2; border: 1px solid rgba(255,255,255,.1); cursor: default; }
+.ks-reset {
+  margin-top: 8px; padding: 2px 6px; border: 0; background: none; cursor: pointer;
+  font: 800 .68rem 'Nunito', sans-serif; color: #9aa3c7; text-decoration: underline;
+}
+.ks-label {
+  flex-shrink: 0; margin: 14px 2px 8px;
+  font: 900 .62rem 'Nunito', sans-serif; letter-spacing: 2px; color: #9aa3c7;
+}
+.ks-grid {
+  flex: 1; min-height: 0; overflow-y: auto; align-content: start;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  padding: 2px 2px calc(18px + env(safe-area-inset-bottom, 0px));
+  margin: 0 -2px; scrollbar-width: none;
+}
+.ks-grid::-webkit-scrollbar { display: none; }
+.ks-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 2px 7px; border-radius: 14px; cursor: pointer; color: #fff;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+  font-family: 'Nunito', sans-serif;
+}
+.ks-tile.ks-act { border-color: rgba(78,205,196,.7); }
+.ks-tile.ks-sel { border-color: #ffd470; box-shadow: 0 0 0 1px #ffd470; background: rgba(245,166,35,.1); }
+.ks-tiledie { width: 40px; height: 40px; font-size: 30px; }
+.ks-tile.ks-far .ks-tiledie { opacity: .8; }
+.ks-tile i { font-style: normal; font-weight: 800; font-size: .68rem; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-tile b { font-size: .6rem; font-weight: 900; letter-spacing: .5px; }
+.ks-t-on { color: #4ecdc4; }
+.ks-t-own { color: #9aa3c7; }
+.ks-t-can { color: #ffd470; }
+.ks-t-no { color: #7f89b3; }
+.ks-t-no::before { content: '🔒 '; font-size: .55rem; }
+
+@media (max-height: 640px) {
+  #skinStoreUpgradeOverlay.ks-on .ssu-sheet { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  #skinStoreUpgradeOverlay.ks-on .ssu-head { margin-bottom: 8px; }
+  .ks-felt { padding: 10px 10px 9px; }
+  .ks-bigdie { width: 44px; height: 44px; font-size: 32px; }
+  .ks-name { font-size: 1.25rem; margin-top: 7px; }
+  .ks-sub, .ks-swatches { min-height: 24px; }
+  .ks-btn { padding: 9px; }
+  .ks-label { margin-top: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .ks-die.ssu-preview-halo { animation: none; } }
+/* Signed out: only the free dice, with the sign-in note right under them. */
+#skinStoreUpgradeOverlay.ks-out .ks-grid { flex: 0 0 auto; }
