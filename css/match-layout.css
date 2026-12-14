@@ -259,3 +259,18 @@ body.skin-classic .dice-section .die[data-ml-v="6"]:not([data-die-skin])::before
   background-position: 14% 14%, 86% 14%, 14% 50%, 86% 50%, 14% 86%, 86% 86%, 14% calc(14% + 1.5px), 86% calc(14% + 1.5px), 14% calc(50% + 1.5px), 86% calc(50% + 1.5px), 14% calc(86% + 1.5px), 86% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
 }
+
+/* ── Wide screens (tablet / desktop browser) ──────────────────────
+   The board is a centred 640px column there (see style.css); keep the top
+   bar and the dice tray on that same column instead of spanning the window. */
+@media (min-width: 700px) {
+  body.ml-on > header {
+    max-width: 660px; margin-left: auto; margin-right: auto;
+    border-radius: 0 0 16px 16px;
+  }
+  body.ml-on #mlTray {
+    left: 50%; right: auto; width: 660px; transform: translateX(-50%);
+    border-left: 1px solid rgba(255,255,255,0.08);
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+}
