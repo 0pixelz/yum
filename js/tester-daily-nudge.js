@@ -90,6 +90,10 @@
         display: none; align-items: flex-end; justify-content: center;
       }
       #tdnOverlay.open { display: flex; }
+      /* One prompt at a time: the install banner (z-index 999, pinned to the
+         bottom) sits above this sheet and covered its buttons. Hide it while
+         the sheet is open; it comes back when the sheet closes. */
+      body.tdn-open #installBanner { display: none !important; }
       .tdn-card {
         background: var(--bg); width: 100%; max-width: 460px;
         border-radius: 22px 22px 0 0;
@@ -174,6 +178,7 @@
   function close() {
     const ov = document.getElementById('tdnOverlay');
     if (ov) ov.classList.remove('open');
+    document.body.classList.remove('tdn-open');
   }
 
   // Close the nudge, then run an action on the next frame so the dismiss
@@ -240,6 +245,7 @@
   function show() {
     injectStyles();
     render();
+    document.body.classList.add('tdn-open');
     requestAnimationFrame(() => ensureOverlay().classList.add('open'));
     markShownToday();
   }
