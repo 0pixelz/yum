@@ -51,6 +51,15 @@
 #frPlayers .fr-me .fro-score:empty::before { content: 'YOUR ROLL'; color: #4ecdc4; }
 #frPlayers .fro-player:has(.fro-die.rolling) .fro-score:empty::before { content: 'ROLLING\2026'; color: #c9d0f0; }
 
+/* 3-4 players: columns are narrow, so the labels get shorter */
+#frPlayers.fr-many .fro-score { font-size: 0.6rem; letter-spacing: 0.5px; white-space: nowrap; }
+#frPlayers.fr-many .fro-score:empty::before { content: 'WAITING'; }
+#frPlayers.fr-many .fr-me .fro-score:empty::before { content: 'YOUR ROLL'; }
+#frPlayers.fr-many .fro-player:has(.fro-die.rolling) .fro-score:empty::before { content: 'ROLLING\2026'; }
+#frPlayers.fr-many .fro-avatar { width: 46px; height: 46px; }
+#frPlayers.fr-many .fro-name { font-size: 0.78rem; }
+#frPlayers.fr-many .fro-die.tap-me::after { content: 'TAP'; }
+
 /* The tray: wood rim and felt are drawn behind the dice row */
 #frPlayers::before, #frPlayers::after { content: ''; grid-row: 3; grid-column: 1 / -1; align-self: stretch; }
 #frPlayers::before {

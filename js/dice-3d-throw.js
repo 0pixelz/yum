@@ -2628,7 +2628,7 @@
       const ids = (typeof UPPER_IDS !== 'undefined' && Array.isArray(UPPER_IDS))
         ? UPPER_IDS : upper.map(c => c.id);
       const target = (typeof BONUS_TARGET !== 'undefined') ? BONUS_TARGET : 63;
-      const bonus = (typeof BONUS_POINTS !== 'undefined') ? BONUS_POINTS : 35;
+      const bonus = (typeof upperBonusPoints === 'function') ? upperBonusPoints() : 25;
       let sum = 0;
       ids.forEach(id => { if (sc[id] !== undefined) sum += sc[id] | 0; });
       bonusHint = '<div class="d3d-sc-bonus">Upper: <b>' + sum + '</b> / ' + target +
@@ -3331,10 +3331,16 @@
   function ensureLibs() {
     if (THREE && CANNON) return Promise.resolve();
     if (libsPromise) return libsPromise;
+    // The engine ships with the game (vendor/), so 3D rolls work offline, in
+    // the native apps and when the CDN is slow or blocked. The CDN copy is
+    // only a fallback if the local file cannot be loaded.
+    const load = (local, remote) =>
+      import(new URL(local, document.baseURI).href).catch(() => import(remote));
     libsPromise = Promise.all([
-      import('https://unpkg.com/three@0.160.0/build/three.module.js'),
-      import('https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js')
-    ]).then(([t, c]) => { THREE = t; CANNON = c; });
+      load('vendor/three/three.module.min.js', 'https://unpkg.com/three@0.160.0/build/three.module.js'),
+      load('vendor/cannon-es/cannon-es.js', 'https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js')
+    ]).then(([t, c]) => { THREE = t; CANNON = c; })
+      .catch(err => { libsPromise = null; throw err; }); // let the next roll retry
     return libsPromise;
   }
 

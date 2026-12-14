@@ -43,6 +43,10 @@ jobs:
           SHA="$(git rev-parse --short HEAD)"
           BUILT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           sed -i "s/__BUILD_VERSION__/${SHA}/; s/__BUILD_TIME__/${BUILT}/" js/version.js
+          # Give the offline cache a new name on every deploy, so players
+          # always get the fresh files without anyone bumping a number.
+          sed -i "s/^const CACHE_NAME = '[^']*';/const CACHE_NAME = 'yamio-pwa-${SHA}';/" sw.js
+          grep -q "yamio-pwa-${SHA}" sw.js
           echo "Stamped version ${SHA} (${BUILT})"
 
       - name: Deploy to Hosting

@@ -34,7 +34,7 @@
   // player's total (power-up or Mega Yam points) as "Extras".
   function rowsOf(game) {
     var lower = categories.filter(function (c) { return c.section === 'lower'; }).map(function (c) { return c.id; });
-    var bonusPts = window.megaYamMode ? 35 : 25;
+    var bonusPts = upperBonusPoints();
     var rows = [], sums = game.players.map(function () { return 0; });
     function cat(id) {
       var c = categories.find(function (x) { return x.id === id; });

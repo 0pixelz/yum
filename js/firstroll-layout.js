@@ -20,6 +20,8 @@
     if (!cols.length) return;
     var n = String(cols.length);
     if (wrap.style.getPropertyValue('--fr-n') !== n) wrap.style.setProperty('--fr-n', n);
+    var many = cols.length > 2;
+    if (wrap.classList.contains('fr-many') !== many) wrap.classList.toggle('fr-many', many);
 
     var mine = -1;
     try { mine = frMyIdx; } catch (e) {}

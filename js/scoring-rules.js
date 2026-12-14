@@ -7,15 +7,15 @@
 
 (function() {
   // Default house "Yam" rules.
+  // The upper bonus value is not listed here: upperBonusPoints() in app.js is
+  // its single source.
   const YAM_RULES = {
-    upperBonusPoints: 25,
     yumPoints: 30,
     largeStraightPoints: 20,
     smallStraightPoints: 15
   };
   // Mega Yam mode uses the traditional 50-point YAM values (matching the printed card).
   const MEGAYAM_RULES = {
-    upperBonusPoints: 35,
     yumPoints: 50,
     largeStraightPoints: 40,
     smallStraightPoints: 30
@@ -85,7 +85,7 @@
       const pupBonus = (typeof window.powerupSelfBonus === 'function')
         ? (window.powerupSelfBonus() || 0) : 0;
 
-      const grand = upperTotal + lowerTotal + (bonusEarned ? RULES.upperBonusPoints : 0) + megaBonus + pupBonus;
+      const grand = upperTotal + lowerTotal + (bonusEarned ? upperBonusPoints() : 0) + megaBonus + pupBonus;
       const filled = Object.keys(scores).length;
       const total = categories.length;
       const pct = Math.round((filled / total) * 100);
@@ -101,7 +101,7 @@
   }
 
   function polishBonusText() {
-    const want = '+' + activeRules().upperBonusPoints;
+    const want = '+' + upperBonusPoints();
     document.querySelectorAll('.bonus-sub').forEach(el => {
       el.innerHTML = el.innerHTML.replace(/→ \+\d+ bonus/, '→ ' + want + ' bonus');
     });

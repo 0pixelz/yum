@@ -17,6 +17,7 @@
       "functions/**",
       "android/**",
       "ios/**",
+      "tests/**",
       "README.md",
       "DEPLOYMENT.md"
     ],
