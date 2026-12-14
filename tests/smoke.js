@@ -130,10 +130,11 @@ async function until(page, fn, timeout) {
 
   // ── The 3D dice engine ships with the game ──
   await page.unrouteAll().catch(() => {});
+  // (a fresh URL: the browser remembers the blocked attempts made during the game)
   const libs = await page.evaluate(async () => {
     try {
-      const t = await import('/vendor/three/three.module.min.js');
-      const c = await import('/vendor/cannon-es/cannon-es.js');
+      const t = await import('/vendor/three/three.module.min.js?check');
+      const c = await import('/vendor/cannon-es/cannon-es.js?check');
       return !!(t.WebGLRenderer && c.World);
     } catch (e) { return String(e); }
   });
