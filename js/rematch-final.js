@@ -11,7 +11,15 @@
   let cancelling = false;
   let voteTimer = null;
   let countdownInterval = null;
-  let voteCountdown = 15;
+  const VOTE_SECONDS = 30;
+  let voteCountdown = VOTE_SECONDS;
+  // True once a vote has been seen during the current window, so an empty
+  // votes node afterwards means "request withdrawn", not "nothing yet".
+  let sawVotes = false;
+  // Everyone accepted and the host's reset is awaited. Kept so whoever is host
+  // (including a player who takes over as host) can issue or re-issue it.
+  let pendingResetSince = 0;
+  let lastResetWriteAt = 0;
   // The room the vote/command listeners are currently bound to. When the room
   // changes (a new Find Match with the same opponent gives a brand-new room),
   // we must detach and rebind — otherwise the old `if (!voteRef)` guard left the
@@ -44,24 +52,37 @@
   function clearVoteTimer() {
     if (voteTimer) { clearTimeout(voteTimer); voteTimer = null; }
     if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+    sawVotes = false;
   }
 
-  // Starts the 15-second acceptance window. When it expires, the local player's
-  // vote is written as false, triggering the normal cancellation flow for all clients.
+  // Nobody answered in time (or the other player's request expired): withdraw
+  // my vote and go back to the game-over screen, where Rematch and Quit are
+  // still available. Only an explicit NO sends players to the lobby.
+  function expireVote() {
+    clearVoteTimer();
+    localVote = null;
+    pendingResetSince = 0;
+    try { if (hasRoom()) roomRef.child('rematch2/votes/' + playerId).remove(); } catch (e) {}
+    hideBar();
+    const overlay = document.getElementById('gameOverlay');
+    if (overlay) { overlay.style.display = ''; overlay.classList.add('open'); }
+    if (typeof showToast === 'function') showToast('No answer — rematch request expired');
+  }
+
+  // Starts the acceptance window. When it expires the request is withdrawn and
+  // this player returns to the game-over screen (see expireVote).
   function startVoteTimer() {
     if (voteTimer) return;
-    voteCountdown = 15;
+    voteCountdown = VOTE_SECONDS;
     countdownInterval = setInterval(() => {
       voteCountdown--;
       const cdEl = document.querySelector('.rvb-countdown');
       if (cdEl) cdEl.textContent = '⏱ ' + voteCountdown + 's remaining';
     }, 1000);
     voteTimer = setTimeout(() => {
-      clearVoteTimer();
-      if (!cancelling && hasRoom()) {
-        roomRef.child('rematch2/votes/' + playerId).set(false);
-      }
-    }, 15000);
+      if (!cancelling) expireVote();
+      else clearVoteTimer();
+    }, VOTE_SECONDS * 1000);
   }
 
   function showBar() {
@@ -199,6 +220,7 @@
     markHandled(command.id);
     localVote = null;
     cancelling = false;
+    pendingResetSince = 0;
     clearVoteTimer();
 
     resetLocalBoard();
@@ -227,6 +249,7 @@
     if (cancelling) return;
     cancelling = true;
     localVote = null;
+    pendingResetSince = 0;
     clearVoteTimer();
 
     const esc = (window.escapeHtml || function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); });
@@ -261,6 +284,7 @@
     handledCommandId = null;
     localVote = null;
     cancelling = false;
+    pendingResetSince = 0;
     attachedRoomKey = null;
   }
 
@@ -291,6 +315,12 @@
         if (hasAnyVote) {
           showBar();
           startVoteTimer();
+          sawVotes = true;
+        } else if (sawVotes && voteTimer) {
+          // The votes were there and are gone before anyone resolved the
+          // request: the other player's window expired. Close mine too.
+          expireVote();
+          return;
         }
         renderVotes(votes, localVote !== null ? 'Waiting for other player…' : 'Choose YES or NO');
 
@@ -309,7 +339,8 @@
             btn.style.opacity = '0.55';
           });
           setTimeout(() => hideBar(), 600);
-          if (isHost) hostWriteResetCommand();
+          pendingResetSince = Date.now();
+          if (isHost) { lastResetWriteAt = Date.now(); hostWriteResetCommand(); }
         }
       });
     }
@@ -397,5 +428,14 @@
   setInterval(() => {
     patchRematchButton();
     setupListener();
+    // Everyone accepted but no reset has arrived: if I am the host now (the
+    // write failed, or I took over as host after the original one dropped),
+    // issue it. Retried every few seconds until the command runs.
+    try {
+      if (pendingResetSince && hasRoom() && isHost && Date.now() - lastResetWriteAt > 4000) {
+        lastResetWriteAt = Date.now();
+        hostWriteResetCommand();
+      }
+    } catch (e) {}
   }, 1000);
 })();
