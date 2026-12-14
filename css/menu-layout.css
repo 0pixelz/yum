@@ -1,0 +1,122 @@
+/* Main-menu layout — scoped to #lobbyOverlay.mn-on, which js/menu-layout.js
+   adds once it has built the new menu. Without that class the old menu shows. */
+
+#lobbyOverlay.mn-on {
+  background: radial-gradient(ellipse at 50% 0%, #1f2a52 0%, #141a2e 55%);
+}
+#lobbyOverlay.mn-on .lobby-fit-wrap { width: 100%; max-width: 380px; align-items: stretch; }
+/* the old stack of buttons stays in the DOM but is not shown */
+#lobbyOverlay.mn-on .lobby-fit-wrap > .lobby-btn,
+#lobbyOverlay.mn-on .lobby-fit-wrap > .lobby-divider { display: none !important; }
+#lobbyOverlay.mn-on .lobby-title { align-self: center; margin-bottom: 10px; }
+#lobbyOverlay.mn-on .lobby-legal,
+#lobbyOverlay.mn-on .app-version { align-self: center; }
+
+#lobbyOverlay.mn-on .mn-card {
+  background: #1b2440; border: 1px solid #2a3558; border-radius: 16px;
+  color: #fff; font-family: 'Nunito', sans-serif;
+}
+#lobbyOverlay.mn-on svg { fill: currentColor; }
+
+/* ── Account strip ── */
+.mn-account { padding: 9px 11px; margin-bottom: 10px; }
+.mn-acc-row { display: flex; align-items: flex-end; gap: 9px; }
+.mn-acc-main { flex: 1; min-width: 0; text-align: left; }
+.mn-acc-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 1.5px; color: #9aa4c4; margin: 0 0 4px 2px; }
+.mn-account.mn-signed .mn-acc-label { color: #4ecdc4; }
+#lobbyOverlay.mn-on #playerName {
+  width: 100%; max-width: none; margin: 0; padding: 8px 11px; text-align: left;
+  background: #141a2e; border: 1.5px solid #2f3b62; border-radius: 10px; font-size: 0.92rem;
+}
+#lobbyOverlay.mn-on #playerName:focus { border-color: #4ecdc4; }
+.mn-sign-btn {
+  flex-shrink: 0; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer;
+  background: #4ecdc4; color: #06201e; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;
+}
+.mn-account.mn-open .mn-sign-btn { background: transparent; color: #4ecdc4; box-shadow: inset 0 0 0 1.5px #4ecdc4; }
+.mn-account.mn-signed .mn-sign-btn { display: none; }
+#lobbyOverlay.mn-on #profileLoginBar { margin: 10px 0 2px !important; max-width: none !important; }
+.mn-account:not(.mn-signed):not(.mn-open) #profileLoginBar { display: none !important; }
+#lobbyOverlay.mn-on #lobbyErr { align-self: center; }
+
+/* ── Hero ── */
+.mn-hero {
+  background: linear-gradient(160deg, #243466, #1a2146);
+  border: 1.5px solid #4ecdc4; border-radius: 20px;
+  padding: 13px; text-align: center; margin-bottom: 10px;
+  box-shadow: 0 0 30px rgba(78,205,196,0.14);
+}
+.mn-tray {
+  background: linear-gradient(120deg, #8a5a2b, #c08a4a 35%, #7a4a22 60%, #b07a3e);
+  border-radius: 16px; padding: 8px; margin-bottom: 10px;
+}
+.mn-felt {
+  background: radial-gradient(ellipse at 50% 40%, #34477f, #1a2550);
+  border-radius: 10px; box-shadow: inset 0 0 0 2px #4ecdc4, inset 0 6px 14px rgba(0,0,0,0.5);
+  padding: 18px 6px 14px; display: flex; justify-content: center; gap: 8px;
+}
+.mn-die {
+  width: 38px; height: 38px; padding: 6px; box-sizing: border-box; border-radius: 9px; flex-shrink: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  background: linear-gradient(145deg, #fffdf4, #e3dcc6);
+  box-shadow: inset -2px -3px 4px rgba(0,0,0,0.18), inset 2px 2px 3px #fff, 0 5px 9px rgba(0,0,0,0.45);
+}
+.mn-die i { margin: auto; width: 74%; height: 74%; border-radius: 50%; }
+.mn-die i.p { background: radial-gradient(circle at 35% 30%, #555, #0c0c0c); }
+.mn-hero-title { font-family: 'Bebas Neue', cursive; font-size: 1.75rem; letter-spacing: 4px; line-height: 1; color: #fff; }
+.mn-hero-sub { font-size: 0.78rem; color: #aab3d3; margin: 3px 0 10px; }
+.mn-cta {
+  display: block; width: 100%; border: 0; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #e0405b, #c22a45); border-radius: 13px; padding: 11px;
+  font-family: 'Bebas Neue', cursive; font-size: 1.35rem; letter-spacing: 4px;
+  box-shadow: 0 5px 0 #8f1c30, 0 10px 22px rgba(207,47,75,0.4);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.mn-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #8f1c30, 0 4px 10px rgba(207,47,75,0.4); }
+
+/* ── Mode cards ── */
+.mn-row2 { display: flex; gap: 9px; margin-bottom: 10px; }
+#lobbyOverlay.mn-on .mn-mode {
+  flex: 1; min-width: 0; padding: 11px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start;
+  transition: transform 0.08s, border-color 0.15s;
+}
+.mn-mode:active { transform: scale(0.97); }
+.mn-ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 7px; }
+.mn-ico svg { width: 20px; height: 20px; }
+.mn-mode-bot .mn-ico { background: rgba(192,132,252,0.18); color: #c084fc; }
+.mn-mode-world .mn-ico { background: rgba(245,166,35,0.16); color: #f5a623; }
+.mn-t { font-weight: 800; font-size: 0.95rem; }
+.mn-s { font-size: 0.7rem; color: #9aa4c4; margin-top: 2px; }
+
+/* ── Friends room ── */
+.mn-friends { padding: 10px 11px; margin-bottom: 10px; }
+.mn-fh { display: flex; gap: 7px; align-items: center; font-family: 'Bebas Neue', cursive; letter-spacing: 2.5px; font-size: 0.92rem; color: #4ecdc4; margin-bottom: 8px; }
+.mn-fh svg { width: 17px; height: 17px; }
+.mn-fr { display: flex; gap: 7px; align-items: stretch; }
+.mn-fbtn {
+  flex-shrink: 0; cursor: pointer; white-space: nowrap; background: transparent;
+  border: 1.5px solid #4ecdc4; color: #4ecdc4; border-radius: 10px; padding: 0 11px;
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.74rem;
+}
+.mn-fbtn.mn-solid { background: #4ecdc4; color: #06201e; }
+.mn-fbtn:active { transform: scale(0.96); }
+#lobbyOverlay.mn-on .mn-fr .room-code-input-wrap { flex: 1; min-width: 0; margin: 0; display: flex; }
+#lobbyOverlay.mn-on #joinCode {
+  width: 100%; max-width: none; margin: 0; padding: 9px 4px;
+  background: #141a2e; border: 1.5px dashed #3a466e; border-radius: 10px;
+  font-size: 0.82rem !important; letter-spacing: 3px !important;
+}
+#lobbyOverlay.mn-on #joinCode:focus { border-style: solid; border-color: #4ecdc4; }
+
+/* ── Shortcuts ── */
+.mn-tabs { display: flex; margin-bottom: 10px; background: #101528; border: 1px solid #2a3558; border-radius: 14px; overflow: hidden; }
+.mn-tab {
+  flex: 1; background: transparent; border: 0; cursor: pointer; padding: 9px 4px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: #aab3d3; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.66rem;
+}
+.mn-tab + .mn-tab { border-left: 1px solid #2a3558; }
+.mn-tab svg { width: 19px; height: 19px; }
+.mn-tab:active { color: #4ecdc4; background: rgba(78,205,196,0.08); }
+#lobbyOverlay.mn-on #lobbyErr:empty { display: none; }
