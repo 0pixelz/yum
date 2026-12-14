@@ -1,6 +1,6 @@
 // The Firebase deploy replaces this name with the commit id, so it never
 // needs bumping by hand (see .github/workflows/deploy-firebase-hosting.yml).
-const CACHE_NAME = 'yamio-pwa-v87';
+const CACHE_NAME = 'yamio-pwa-v88';
 const NAV_TIMEOUT_MS = 4000;
 
 // Files that must be available offline so the PWA splash always resolves to a
@@ -19,6 +19,7 @@ const PRECACHE_URLS = [
   './css/firstroll-layout.css',
   './css/powerup-picker-layout.css',
   './css/scoresheet-layout.css',
+  './css/lobby-layout.css',
   './js/version.js',
   './privacy.html',
   './deleteaccount.html',
