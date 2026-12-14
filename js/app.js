@@ -3187,7 +3187,10 @@ function showGameOver(players) {
   saveGameToSession(playersWithScores);
   sessionTab = 'game' + sessionGames.length; // default to latest game
 
-  document.getElementById('gameOverlay').classList.add('open');
+  const goOverlay = document.getElementById('gameOverlay');
+  // Clear any leftover inline display so the .open class can always show it.
+  goOverlay.style.display = '';
+  goOverlay.classList.add('open');
 }
 
 function rematch() {
