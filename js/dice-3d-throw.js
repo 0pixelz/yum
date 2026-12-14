@@ -864,89 +864,87 @@
 
     // Dark navy felt — matches the dim band under the header (not light blue).
     const g = ctx.createRadialGradient(S/2, S * 0.40, 80, S/2, S * 0.55, S * 0.72);
-    g.addColorStop(0,    '#1b2744');
-    g.addColorStop(0.55, '#131c33');
-    g.addColorStop(1,    '#0c1226');
+    g.addColorStop(0,    '#34477f');
+    g.addColorStop(0.55, '#26356a');
+    g.addColorStop(1,    '#1a2550');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
 
-    // Subtle gold accent ring under the throw area
-    ctx.strokeStyle = 'rgba(245,166,35,0.15)';
-    ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(S/2, S * 0.58, S * 0.34, 0, Math.PI * 2); ctx.stroke();
+    // ── Felt print ──────────────────────────────────────────────────
+    // A flat, screen-printed emblem in the game's own colours (teal + gold):
+    // hard edges only — no glows, gradients or soft shadows, which smear
+    // into a blur once the felt is viewed at a low angle. Everything is
+    // centred on the tray (the felt plane is scaled/offset in initScene so
+    // this point is the middle of the tray).
+    const cx = S / 2, cy = S * 0.46;
+    const TEAL = '#4ecdc4', GOLD = '#f5a623';
+    // Tray half-extents in texture pixels (see floorMesh scale in initScene).
+    const HX = WALL_SIDE / 0.6 / 16 * S;
+    const HZ = (WALL_FRONT - WALL_BACK) / 2 / 0.6 / 16 * S;
 
-    // ── Yamio brand logo (dice mark + wordmark, like the main lobby) ──
-    // Larger on the 4K canvas → more texels per letter → stays sharp when the
-    // floor is viewed at a grazing angle.
+    // Border line following the tray, like the edge print on a game table.
+    const inset = 120, cut = (TRAY_CHAMFER / 0.6 / 16 * S);
+    ctx.strokeStyle = 'rgba(78,205,196,0.55)';
+    ctx.lineWidth = 12;
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    {
+      const x0 = cx - HX + inset, x1 = cx + HX - inset, y0 = cy - HZ + inset, y1 = cy + HZ - inset, k = cut * 0.8;
+      ctx.moveTo(x0 + k, y0); ctx.lineTo(x1 - k, y0); ctx.lineTo(x1, y0 + k); ctx.lineTo(x1, y1 - k);
+      ctx.lineTo(x1 - k, y1); ctx.lineTo(x0 + k, y1); ctx.lineTo(x0, y1 - k); ctx.lineTo(x0, y0 + k);
+      ctx.closePath();
+    }
+    ctx.stroke();
+
+    // Centre medallion: two crisp rings.
+    const R = HX - inset - 70;
+    ctx.strokeStyle = GOLD; ctx.globalAlpha = 0.9; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = TEAL; ctx.globalAlpha = 0.75; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Wordmark — solid gold, heavy and wide so it stays legible at an angle.
     const text = 'YAMIO';
-    const fontSize = 360;
-    const letterSpacing = fontSize * 0.18;            // matches CSS letter-spacing
+    const fontSize = 390;
     ctx.font = `900 ${fontSize}px 'Bebas Neue', 'Impact', 'Arial Narrow', sans-serif`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-
+    const letterSpacing = fontSize * 0.14;
     const widths = text.split('').map(ch => ctx.measureText(ch).width);
     const wordW = widths.reduce((a, b) => a + b, 0) + letterSpacing * (text.length - 1);
-    const markSize = fontSize * 1.25;                 // .yum-brand-mark ≈ 1.15em + extra room
-    const gap = fontSize * 0.35;                      // .yum-brand-logo gap = 0.4em
-    const totalW = markSize + gap + wordW;
-    const cy = S * 0.46;                              // mid-floor, around the camera's lookAt — sits visually centered on screen
-    const logoX = (S - totalW) / 2;
-
-    // Dice mark on the left
-    drawYamioMark(ctx, logoX, cy - markSize / 2, markSize);
-
-    // Wordmark "YAMIO" — orange-biased gold→red gradient. We hold the
-    // saturated orange across most of the word and only roll into red at
-    // the very end so the wordmark reads "orange" overall on the floor,
-    // matching the lobby header's vivid look.
-    const wordX = logoX + markSize + gap;
-    // Vertical metallic gold gradient — solid fill (no hard black outline) so
-    // the letters minify cleanly on the angled floor instead of breaking into
-    // stripes / dark fringing.
-    const wordGrad = ctx.createLinearGradient(0, cy - fontSize * 0.55, 0, cy + fontSize * 0.55);
-    wordGrad.addColorStop(0,    '#ffe7b3');
-    wordGrad.addColorStop(0.5,  '#f7a637');
-    wordGrad.addColorStop(1,    '#e87a1b');
-
-    const drawWord = () => {
-      let x = wordX;
-      for (let i = 0; i < text.length; i++) {
-        ctx.fillText(text[i], x, cy);
-        x += widths[i] + letterSpacing;
-      }
-    };
-
-    // Slightly translucent so it reads as a tasteful watermark and any residual
-    // aliasing stays subtle against the felt.
-    ctx.save();
-    ctx.globalAlpha = 0.9;
+    const wordY = cy + 30;
+    const eachLetter = fn => { let x = cx - wordW / 2; for (let i = 0; i < text.length; i++) { fn(text[i], x); x += widths[i] + letterSpacing; } };
     ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0c1226'; ctx.lineWidth = 26;       // dark keyline separates gold from felt
+    eachLetter((ch, x) => ctx.strokeText(ch, x, wordY));
+    ctx.fillStyle = GOLD;
+    eachLetter((ch, x) => ctx.fillText(ch, x, wordY));
 
-    // Soft drop shadow for depth (replaces the hard black outline).
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.4)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 9;
-    ctx.fillStyle = wordGrad;
-    drawWord();
-    ctx.restore();
-
-    // Clean fill pass on top.
-    ctx.fillStyle = wordGrad;
-    drawWord();
-
-    // Thin warm-brown edge (not black) for just enough definition.
-    ctx.strokeStyle = 'rgba(120,58,10,0.4)';
-    ctx.lineWidth = 3;
-    let sx = wordX;
-    for (let i = 0; i < text.length; i++) {
-      ctx.strokeText(text[i], sx, cy);
-      sx += widths[i] + letterSpacing;
+    // Five small dice above the word (1-2-3-4-5: a straight), flat teal outline.
+    const pipsFor = { 1: [[0,0]], 2: [[-1,-1],[1,1]], 3: [[-1,-1],[0,0],[1,1]], 4: [[-1,-1],[1,-1],[-1,1],[1,1]], 5: [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]] };
+    const ds = 124, dgap = 40, rowW = 5 * ds + 4 * dgap, dy = wordY - fontSize * 0.5 - ds - 60;
+    for (let i = 0; i < 5; i++) {
+      const x = cx - rowW / 2 + i * (ds + dgap);
+      ctx.strokeStyle = TEAL; ctx.lineWidth = 9;
+      roundRect(ctx, x, dy, ds, ds, 22); ctx.stroke();
+      ctx.fillStyle = TEAL;
+      for (const [px, py] of pipsFor[i + 1]) {
+        ctx.beginPath(); ctx.arc(x + ds / 2 + px * ds * 0.24, dy + ds / 2 + py * ds * 0.24, 12.5, 0, Math.PI * 2); ctx.fill();
+      }
     }
-    ctx.restore();
+
+    // Tagline under the word.
+    ctx.font = `900 104px 'Bebas Neue', 'Impact', 'Arial Narrow', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = TEAL;
+    const tag = 'ROLL  ·  HOLD  ·  SCORE';
+    try { ctx.letterSpacing = '14px'; } catch (_) {}
+    ctx.fillText(tag, cx, wordY + fontSize * 0.5 + 105);
+    try { ctx.letterSpacing = '0px'; } catch (_) {}
 
     const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 16;
     return tex;
   }
