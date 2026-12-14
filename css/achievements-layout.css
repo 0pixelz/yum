@@ -1,0 +1,125 @@
+/* Achievements screen ("badge wall"). Presentation only: achievements-layout.js
+   adds .al-on, the hero and the detail panel; the cards are the ones
+   achievements.js renders, drawn here as round badges. */
+#achOverlay.al-on {
+  align-items: stretch;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+}
+#achOverlay.al-on .ach-sheet {
+  max-width: 460px; max-height: none; border-radius: 0; background: none;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; overflow-y: auto;
+  transform: none; transition: none;
+  font-family: 'Nunito', sans-serif; color: #fff;
+}
+#achOverlay.al-on .ach-header {
+  position: static; padding: 0; margin-bottom: 12px; background: none; border: 0; flex-shrink: 0;
+}
+#achOverlay.al-on .ach-header-title { font-size: 1.55rem; letter-spacing: 3px; color: #fff; }
+#achOverlay.al-on .ach-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 0.9rem; color: #aab3d3;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+/* Replaced by the hero */
+#achOverlay.al-on .ach-progress-bar,
+#achOverlay.al-on .ach-progress-label,
+#achOverlay.al-on #openSkinStoreBtn { display: none; }
+
+/* Hero: how many you have, on the tray */
+.al-tray {
+  flex-shrink: 0; padding: 10px; border-radius: 24px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0.07) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.al-felt {
+  padding: 12px 14px; display: flex; align-items: center; gap: 14px; border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,0.5);
+  box-shadow: inset 0 4px 14px rgba(0,0,0,0.45);
+}
+.al-ring {
+  --al-p: 0;
+  width: 78px; height: 78px; border-radius: 50%; flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background:
+    radial-gradient(closest-side, #1a2550 78%, transparent 80%),
+    conic-gradient(#ffd470 calc(var(--al-p) * 1%), rgba(255,255,255,0.14) 0);
+}
+.al-ring b { font-family: 'Bebas Neue', cursive; font-weight: 400; font-size: 1.9rem; line-height: 1; color: #ffd470; }
+.al-ring span { font-size: 0.5rem; font-weight: 900; letter-spacing: 1px; color: #9aa3c7; }
+.al-htext { min-width: 0; }
+.al-ht { font-weight: 900; font-size: 1.1rem; }
+.al-hs { font-size: 0.72rem; font-weight: 700; color: #aab3d3; margin: 1px 0 7px; }
+.al-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; cursor: pointer;
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.72rem;
+  color: #ffd470; border: 1px solid rgba(245,166,35,0.45); background: rgba(245,166,35,0.1);
+}
+
+/* The wall */
+#achOverlay.al-on .ach-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 4px; padding: 0; margin: 16px 0 12px; flex-shrink: 0;
+}
+#achOverlay.al-on .ach-card {
+  --al-p: 0;
+  padding: 0; gap: 4px; background: none; border: 0; border-radius: 0; opacity: 1; filter: none;
+  align-items: center; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#achOverlay.al-on .ach-desc,
+#achOverlay.al-on .ach-date,
+#achOverlay.al-on .ach-mini-progress,
+#achOverlay.al-on .ach-mini-label { display: none; }
+#achOverlay.al-on .ach-icon {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem;
+  background:
+    radial-gradient(closest-side, #1c2550 80%, transparent 82%),
+    conic-gradient(#4ecdc4 calc(var(--al-p) * 1%), rgba(255,255,255,0.12) 0);
+}
+#achOverlay.al-on .ach-card.locked .ach-icon .icn { color: #7f89b3; }
+#achOverlay.al-on .ach-card.unlocked .ach-icon {
+  background: linear-gradient(145deg, #ffcf6b, #f5a623); box-shadow: 0 0 12px rgba(245,166,35,0.4);
+}
+#achOverlay.al-on .ach-card.unlocked .ach-icon .icn { color: #3a2600; }
+#achOverlay.al-on .ach-card.al-sel .ach-icon { outline: 2px solid #4ecdc4; outline-offset: 2px; }
+#achOverlay.al-on .ach-card.al-sel.locked .ach-icon .icn { color: #e6eaff; }
+#achOverlay.al-on .ach-name {
+  font-family: 'Nunito', sans-serif; font-size: 0.56rem; font-weight: 800; letter-spacing: 0; line-height: 1.1;
+  color: #c9d0f0;
+}
+#achOverlay.al-on .ach-card.locked .ach-name { color: #7f89b3; }
+#achOverlay.al-on .ach-card.al-sel .ach-name { color: #fff; }
+
+/* Details of the tapped badge */
+.al-detail {
+  margin-top: auto; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px;
+  background: rgba(0,0,0,0.3); border: 1px solid rgba(78,205,196,0.45);
+}
+.al-dicon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; font-size: 1.3rem;
+  background: rgba(78,205,196,0.14);
+}
+.al-dicon .icn { color: #4ecdc4; }
+.al-dtext { flex: 1; min-width: 0; }
+.al-dname { font-weight: 900; font-size: 0.95rem; }
+.al-ddesc { font-size: 0.7rem; font-weight: 700; color: #aab3d3; margin-bottom: 6px; line-height: 1.25; }
+.al-dbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.al-dbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #4ecdc4, #ffd470); transition: width 0.25s ease; }
+.al-dval { font-family: 'Bebas Neue', cursive; font-size: 1.8rem; line-height: 1; color: #4ecdc4; flex-shrink: 0; }
+.al-dval small { font-size: 1rem; color: #9aa3c7; }
+.al-detail.al-done { border-color: rgba(245,166,35,0.5); }
+.al-detail.al-done .al-dicon { background: linear-gradient(145deg, #ffcf6b, #f5a623); }
+.al-detail.al-done .al-dicon .icn { color: #3a2600; }
+.al-detail.al-done .al-dval { color: #ffd470; }
+
+@media (max-height: 640px) {
+  .al-felt { padding: 8px 12px; }
+  .al-ring { width: 62px; height: 62px; }
+  .al-ring b { font-size: 1.5rem; }
+  .al-hs { margin-bottom: 5px; }
+  #achOverlay.al-on .ach-grid { margin: 10px 0 8px; gap: 6px 4px; }
+  #achOverlay.al-on .ach-icon { width: 42px; height: 42px; font-size: 1.05rem; }
+  .al-detail { padding: 8px 10px; }
+}
