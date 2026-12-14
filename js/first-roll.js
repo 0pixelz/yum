@@ -118,23 +118,15 @@ function showFirstRoll(players, onDone) {
   ov.style.display = 'flex';
   requestAnimationFrame(() => ov.classList.add('open'));
 
-  // In BOT mode only: auto-roll non-human players
-  // In MULTIPLAYER: every player taps their own die — results sync via Firebase
-  if(!mpMode) {
-    firstRollPlayers.forEach((p, i) => {
-      if(!p.isMe) {
-        const delay = 800 + Math.random() * 800;
-        setTimeout(() => {
-          if(frResults[i] !== null) return;
-          const val = Math.floor(Math.random()*6)+1;
-          frResults[i] = val;
-          frRevealDie(i, val);
-          frCheckAllRolled();
-        }, delay);
-      }
-    });
-  }
+  // BOT mode: the bot waits for the player. Its roll is decided the moment
+  // the player rolls (see frPlayerRoll) and revealed together with theirs.
+  // MULTIPLAYER: every player taps their own die — results sync via Firebase.
+  frBotPending = {};
 }
+
+// Bot rolls decided when the player rolls, held back until the player's own
+// die has landed so both results appear together. { playerIndex: value }
+let frBotPending = {};
 
 function frPlayerRoll() {
   if(frMyRolled) return;
@@ -148,6 +140,19 @@ function frPlayerRoll() {
     myDie.classList.add('rolling');
   }
   document.getElementById('frSub').textContent = 'Rolling…';
+
+  // The bot rolls with the player, not before: pick its value now so its die
+  // can be thrown on the 3D tray at the same moment as the player's.
+  frBotPending = {};
+  if(!mpMode) {
+    firstRollPlayers.forEach((p, i) => {
+      if(!p.isMe && frResults[i] === null) {
+        frBotPending[i] = Math.floor(Math.random()*6)+1;
+        const bd = document.getElementById('frDie' + i);
+        if(bd) bd.classList.add('rolling');
+      }
+    });
+  }
 
   // Seed the 3D overlay strip with any opponent rolls that already arrived,
   // and keep pushing as new ones land (handled inside frRevealDie).
@@ -164,6 +169,12 @@ function frPlayerRoll() {
       roomRef.child('firstRoll/' + firstRollPlayers[frMyIdx].id).set(val);
     }
     frRevealDie(frMyIdx, val);
+    // Reveal the bot rolls that were made alongside ours.
+    Object.keys(frBotPending).forEach(k => {
+      const i = +k;
+      if(frResults[i] === null) { frResults[i] = frBotPending[i]; frRevealDie(i, frBotPending[i]); }
+    });
+    frBotPending = {};
     frCheckAllRolled();
   });
 }
@@ -194,7 +205,7 @@ function frSyncOppRollsToOverlay() {
   // 3D tray and are thrown alongside ours.
   if(typeof window.dice3DBridge.setFirstRollOpponents === 'function') {
     window.dice3DBridge.setFirstRollOpponents(
-      firstRollPlayers.map((p, i) => ({ name: p.name, val: frResults[i], isMe: p.isMe }))
+      firstRollPlayers.map((p, i) => ({ name: p.name, val: frResults[i] !== null ? frResults[i] : (frBotPending[i] || null), isMe: p.isMe }))
         .filter(o => !o.isMe)
     );
   }
@@ -246,19 +257,7 @@ function frCheckAllRolled() {
         myDie.classList.add('tap-me');
         myDie.onclick = () => frPlayerRoll();
       }
-      // Re-roll bots after short delay (MP players roll themselves)
-      if(!mpMode) {
-        firstRollPlayers.forEach((p,i) => {
-          if(!p.isMe) {
-            setTimeout(() => {
-              const val = Math.floor(Math.random()*6)+1;
-              frResults[i] = val;
-              frRevealDie(i, val);
-              frCheckAllRolled();
-            }, 600 + Math.random()*800);
-          }
-        });
-      }
+      // Bots re-roll together with the player on their next tap.
     }, 2000);
     return;
   }
