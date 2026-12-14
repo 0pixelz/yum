@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yamio-pwa-v83';
+const CACHE_NAME = 'yamio-pwa-v84';
 const NAV_TIMEOUT_MS = 4000;
 
 // Files that must be available offline so the PWA splash always resolves to a
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   './css/endgame-layout.css',
   './css/firstroll-layout.css',
   './css/powerup-picker-layout.css',
+  './css/scoresheet-layout.css',
   './js/version.js',
   './privacy.html',
   './deleteaccount.html',
