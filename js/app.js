@@ -158,7 +158,9 @@ const categories = [
 
 const UPPER_IDS = ['ones','twos','threes','fours','fives','sixes'];
 const BONUS_TARGET = 63;
-const BONUS_POINTS = 35;
+// The one place the upper-section bonus value is defined: 25 under the house
+// rules, 35 in Mega Yam mode. Everything that shows or adds the bonus calls this.
+function upperBonusPoints() { return window.megaYamMode ? 35 : 25; }
 
 let scores = {};
 let playerScoreDice = {}; // stores dice used per category for the local player
@@ -470,12 +472,12 @@ function renderScores() {
   html += `<div class="bonus-row">
     <div>
       <div class="bonus-label"><i class="icn icn-gift" style="font-size:1.2em"></i> UPPER BONUS</div>
-      <div class="bonus-sub">${upperTotal}/${BONUS_TARGET} pts → +35 bonus${_pupOn?' · +1 <i class="icn icn-bolt"></i> power-up':''}${bonusEarned?' <i class="icn icn-check icn-green"></i>':''}</div>
+      <div class="bonus-sub">${upperTotal}/${BONUS_TARGET} pts → +${upperBonusPoints()} bonus${_pupOn?' · +1 <i class="icn icn-bolt"></i> power-up':''}${bonusEarned?' <i class="icn icn-check icn-green"></i>':''}</div>
       <div class="pct-bar-wrap" style="width:180px;margin-top:5px">
         <div class="pct-bar" style="width:${(bonusProgress/BONUS_TARGET)*100}%"></div>
       </div>
     </div>
-    <div class="bonus-val" style="${bonusEarned?'color:var(--gold)':'color:var(--muted)'}">${bonusEarned?'+35':'–'}</div>
+    <div class="bonus-val" style="${bonusEarned?'color:var(--gold)':'color:var(--muted)'}">${bonusEarned?'+'+upperBonusPoints():'–'}</div>
   </div>`;
 
   // Lower section
@@ -528,7 +530,7 @@ function renderScores() {
 
 function updateTotals(upperTotal, bonusEarned) {
   const lowerTotal = categories.filter(c=>c.section==='lower').reduce((s,c)=>s+(scores[c.id]||0),0);
-  const grand = upperTotal + lowerTotal + (bonusEarned ? BONUS_POINTS : 0);
+  const grand = upperTotal + lowerTotal + (bonusEarned ? upperBonusPoints() : 0);
   const filled = Object.keys(scores).length;
   const total = categories.length;
   const pct = Math.round((filled/total)*100);
@@ -2059,7 +2061,7 @@ function calcTotal(sc) {
   // traditional 35. Must match updateTotals in scoring-rules.js, otherwise
   // the leaderboard/game-over/history totals (which use calcTotal) are 10 pts
   // higher than the player's own scorecard and can name the wrong winner.
-  const bonus = upperTotal >= BONUS_TARGET ? (window.megaYamMode ? 35 : 25) : 0;
+  const bonus = upperTotal >= BONUS_TARGET ? upperBonusPoints() : 0;
   return Object.values(sc).reduce((a,b)=>a+b,0) + bonus;
 }
 
@@ -2995,7 +2997,7 @@ function openOppViewer(targetId, targetName, targetScores, targetScoreDice, mega
   // Upper bonus
   const upperTotal = upperIds.reduce((s,id)=>s+(targetScores[id]||0),0);
   const bonusEarned = upperTotal >= BONUS_TARGET;
-  const bonusPts = window.megaYamMode ? 35 : 25;
+  const bonusPts = upperBonusPoints();
 
   const html = `
     <div class="opp-section-title">UPPER SECTION</div>
@@ -3431,7 +3433,7 @@ function renderSessionGame(cont, game) {
 
   // Bonus row — match the active rules (house Yam = 25, Mega Yam = 35) so the
   // history sheet agrees with the grand totals shown elsewhere.
-  const histBonus = window.megaYamMode ? 35 : 25;
+  const histBonus = upperBonusPoints();
   const bonusVals = game.players.map(p => {
     const ut = upperIds.reduce((s,id)=>s+((p.scores||{})[id]||0),0);
     return ut >= BONUS_TARGET ? histBonus : 0;

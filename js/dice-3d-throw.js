@@ -2628,7 +2628,7 @@
       const ids = (typeof UPPER_IDS !== 'undefined' && Array.isArray(UPPER_IDS))
         ? UPPER_IDS : upper.map(c => c.id);
       const target = (typeof BONUS_TARGET !== 'undefined') ? BONUS_TARGET : 63;
-      const bonus = (typeof BONUS_POINTS !== 'undefined') ? BONUS_POINTS : 35;
+      const bonus = (typeof upperBonusPoints === 'function') ? upperBonusPoints() : 25;
       let sum = 0;
       ids.forEach(id => { if (sc[id] !== undefined) sum += sc[id] | 0; });
       bonusHint = '<div class="d3d-sc-bonus">Upper: <b>' + sum + '</b> / ' + target +

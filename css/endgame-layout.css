@@ -119,6 +119,17 @@ body.eg-open #achNotif { display: none !important; }
 @keyframes egDrop { from { transform: translateY(-40px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes egRise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes egGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Short screens: tighten the top so the buttons stay on screen */
+@media (max-height: 640px) {
+  #gameOverlay.eg-on .gameover-box { padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .eg-tray { padding: 8px; }
+  .eg-felt { min-height: 78px; padding: 8px; }
+  .eg-title { font-size: 2.2rem; }
+  .eg-duel { margin-top: 8px; }
+  .eg-crown { height: 16px; font-size: 0.9rem; }
+  .eg-av { width: 44px; height: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eg-tray, .eg-side, .eg-card, .eg-pups, .eg-ach, .eg-bar i { animation: none; }
 }

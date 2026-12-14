@@ -176,6 +176,15 @@ body.ml-on #scoreSection .bonus-val { font-size: 1rem; flex-shrink: 0; }
    it stays when there are no chips (solo play). */
 body.ml-on.ml-has-lb .total-row { display: none; }
 body.ml-on .total-row { padding: 8px 14px; }
+/* Leaving the match is a small link under the scorecard (it still asks for
+   confirmation), not a full-width button that is easy to hit by accident. */
+body.ml-on .new-game-btn {
+  display: block; width: auto; margin: 4px auto 0; padding: 8px 14px;
+  background: none; border: 0; box-shadow: none; border-radius: 8px;
+  font-size: 0.68rem; letter-spacing: 1px; color: rgba(255,255,255,0.5);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+body.ml-on .new-game-btn .icn { font-size: 0.9em; }
 /* Turns played: a thin bar along the bottom of each player chip */
 body.ml-on #lbRows .lb-row { position: relative; }
 body.ml-on #lbRows .lb-filled {
