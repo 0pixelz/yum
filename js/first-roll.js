@@ -190,6 +190,14 @@ function frSyncOppRollsToOverlay() {
     }
   });
   window.dice3DBridge.setOpponentRolls(arr);
+  // Also hand over every opponent (rolled or not) so their dice share the
+  // 3D tray and are thrown alongside ours.
+  if(typeof window.dice3DBridge.setFirstRollOpponents === 'function') {
+    window.dice3DBridge.setFirstRollOpponents(
+      firstRollPlayers.map((p, i) => ({ name: p.name, val: frResults[i], isMe: p.isMe }))
+        .filter(o => !o.isMe)
+    );
+  }
 }
 
 function frCheckAllRolled() {
