@@ -115,7 +115,24 @@
     });
   }
 
+  // Ivory dice: mirror each die's glyph into data-ml-v so CSS can draw the face.
+  var GLYPHS = '\u2680\u2681\u2682\u2683\u2684\u2685';
+  function tagDice() {
+    var row = byId('diceRow');
+    if (!row) return;
+    row.querySelectorAll('.die[data-i]').forEach(function (el) {
+      var t = el.textContent, v = t.length === 1 ? GLYPHS.indexOf(t) + 1 : 0;
+      if (v > 0) { if (el.getAttribute('data-ml-v') !== String(v)) el.setAttribute('data-ml-v', v); }
+      else if (el.hasAttribute('data-ml-v')) el.removeAttribute('data-ml-v');
+    });
+  }
+
   function init() {
+    var row = byId('diceRow');
+    if (row && window.MutationObserver) {
+      new MutationObserver(tagDice).observe(row, { childList: true, characterData: true, subtree: true });
+    }
+    tagDice();
     var sec = byId('scoreSection');
     if (sec && window.MutationObserver) {
       new MutationObserver(markRows).observe(sec, { childList: true });
