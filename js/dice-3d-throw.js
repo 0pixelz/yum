@@ -141,8 +141,10 @@
     if (!overlay) return;
     const el = overlay.querySelector('#dice3dOppRolls');
     if (!el) return;
-    if (!_oppRolls.length) { el.innerHTML = ''; return; }
-    el.innerHTML = _oppRolls.map(r =>
+    // In the shared-tray duel an opponent's number appears once their die lands.
+    const shown = _oppRolls.filter(r => !duel || !duel.dice.some(d => d.name === r.name && !d.done));
+    if (!shown.length) { el.innerHTML = ''; return; }
+    el.innerHTML = shown.map(r =>
       '<div class="d3d-opp-item"><span class="d3d-opp-name">' +
       _escOpp(r.name) + '</span> rolled <b>' + (r.val | 0) + '</b></div>'
     ).join('');
@@ -599,6 +601,259 @@
     ctx.restore();
   }
 
+  // ── Wooden dice tray ─────────────────────────────────────────────
+  // A raised wood rim around the play area (the same bounds the invisible
+  // walls use), with chamfered corners and a thin teal inlay on the inside
+  // edge. The corners also get physics walls so dice bounce off the wood.
+  const TRAY_CHAMFER = 0.75;       // corner cut, along each wall
+  const TRAY_RIM_W   = 0.46;       // rim width
+  const TRAY_RIM_H   = 0.40;       // rim height above the felt
+  function trayOutline(grow) {
+    const g = grow || 0, c = TRAY_CHAMFER + g * 0.4142;
+    const x = WALL_SIDE + g, zf = WALL_FRONT + g, zb = WALL_BACK - g;
+    // Shape space is (x, -z) so that rotating the extrusion flat (-90° about X)
+    // lands it back on the table with the right orientation.
+    return [
+      [-x + c, -zf], [x - c, -zf], [x, -zf + c], [x, -zb - c],
+      [x - c, -zb], [-x + c, -zb], [-x, -zb - c], [-x, -zf + c]
+    ];
+  }
+  function _pathFrom(pts, Ctor) {
+    const sh = new Ctor();
+    pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
+    sh.closePath();
+    return sh;
+  }
+  function makeWoodTexture() {
+    const S = 512, c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, '#8a5a2b'); g.addColorStop(0.35, '#b98345');
+    g.addColorStop(0.6, '#7d4c23'); g.addColorStop(1, '#a8733a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // grain: long wavy streaks
+    for (let i = 0; i < 140; i++) {
+      const y = Math.random() * S, a = 0.05 + Math.random() * 0.12;
+      ctx.strokeStyle = Math.random() < 0.5 ? 'rgba(60,30,10,' + a + ')' : 'rgba(255,220,160,' + (a * 0.6) + ')';
+      ctx.lineWidth = 0.6 + Math.random() * 2.2;
+      ctx.beginPath(); ctx.moveTo(0, y);
+      const amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
+      for (let x = 0; x <= S; x += 16) ctx.lineTo(x, y + Math.sin(x * f * 6 + ph) * amp);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.35, 0.35);
+    return tex;
+  }
+  function buildTray() {
+    const inner = trayOutline(0), outer = trayOutline(TRAY_RIM_W);
+    // Wood rim
+    const rimShape = _pathFrom(outer, THREE.Shape);
+    rimShape.holes.push(_pathFrom(inner, THREE.Path));
+    const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
+      depth: TRAY_RIM_H, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2
+    });
+    const rim = new THREE.Mesh(rimGeo, new THREE.MeshStandardMaterial({
+      map: makeWoodTexture(), roughness: 0.55, metalness: 0.05, envMapIntensity: 0.5
+    }));
+    rim.rotation.x = -Math.PI / 2;
+    rim.castShadow = true; rim.receiveShadow = true;
+    scene.add(rim);
+    // Teal inlay line along the inside top edge
+    const inShape = _pathFrom(trayOutline(0.13), THREE.Shape);
+    inShape.holes.push(_pathFrom(trayOutline(0.07), THREE.Path));
+    const inlay = new THREE.Mesh(new THREE.ShapeGeometry(inShape), new THREE.MeshStandardMaterial({
+      color: 0x4ecdc4, emissive: 0x4ecdc4, emissiveIntensity: 0.55, roughness: 0.4
+    }));
+    inlay.rotation.x = -Math.PI / 2;
+    inlay.position.y = TRAY_RIM_H + 0.052;
+    scene.add(inlay);
+    // Dark table top outside the tray (hides the felt that extends past the rim)
+    const B = 30;
+    const outShape = _pathFrom([[-B, -B], [B, -B], [B, B], [-B, B]], THREE.Shape);
+    outShape.holes.push(_pathFrom(trayOutline(TRAY_RIM_W * 0.5), THREE.Path));
+    const table = new THREE.Mesh(new THREE.ShapeGeometry(outShape), new THREE.MeshStandardMaterial({
+      color: 0x0a1024, roughness: 0.95, metalness: 0
+    }));
+    table.rotation.x = -Math.PI / 2;
+    table.position.y = 0.006;
+    table.receiveShadow = true;
+    scene.add(table);
+  }
+  // Physics for the four chamfered corners (plane normals point into the tray).
+  function addCornerWalls(w, mat) {
+    const r = Math.SQRT1_2, c = TRAY_CHAMFER;
+    [
+      { p: [-WALL_SIDE + c / 2, WALL_FRONT - c / 2], n: [ r, -r] },
+      { p: [ WALL_SIDE - c / 2, WALL_FRONT - c / 2], n: [-r, -r] },
+      { p: [ WALL_SIDE - c / 2, WALL_BACK  + c / 2], n: [-r,  r] },
+      { p: [-WALL_SIDE + c / 2, WALL_BACK  + c / 2], n: [ r,  r] }
+    ].forEach(d => {
+      const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: mat });
+      b.position.set(d.p[0], 0, d.p[1]);
+      // CANNON.Plane's normal is local +Z; yaw it to face (n.x, n.z).
+      b.quaternion.setFromEuler(0, Math.atan2(d.n[0], d.n[1]), 0);
+      w.addBody(b);
+    });
+  }
+
+  // ── Who-goes-first duel ──────────────────────────────────────────
+  // The opponents' dice share the tray with yours. You throw on the left
+  // half; each opponent die is thrown on the right half at the same moment
+  // (or as soon as their roll arrives). An opponent's value is already
+  // decided elsewhere (bot RNG / the other player's device), so their throw
+  // is simulated ahead of time in a private physics world, its faces are
+  // arranged so it lands on that value, and the recording is played back.
+  let _duelOpps = [];              // [{name, val|null}] from first-roll.js
+  let duel = null;                 // { dice:[...], divider, tintL, tintR, line }
+  let duelDivider = null;
+  function duelActive() { return mode === 'single' && !!duel && duel.dice.length > 0; }
+  function duelAnimating() { return !!duel && duel.dice.some(d => d.playing); }
+  function setupDuel() {
+    teardownDuel();
+    const opps = _duelOpps.slice(0, 3);
+    if (!opps.length || !scene) return;
+    duel = { dice: [], myThrown: false, extras: [] };
+    const tint = (x0, x1, color) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, WALL_FRONT - WALL_BACK),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.10, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((x0 + x1) / 2, 0.012, (WALL_FRONT + WALL_BACK) / 2);
+      scene.add(m); duel.extras.push(m);
+      return m;
+    };
+    duel.tintL = tint(-WALL_SIDE, 0, 0x4ecdc4);
+    duel.tintR = tint(0, WALL_SIDE, 0xc084fc);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.05, WALL_FRONT - WALL_BACK - 0.6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }));
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.014, (WALL_FRONT + WALL_BACK) / 2);
+    scene.add(line); duel.extras.push(line);
+
+    opps.forEach((o, i) => {
+      const mesh = new THREE.Mesh(dieMesh.geometry, dieMats);
+      mesh.castShadow = true;
+      const home = { x: WALL_SIDE / 2, y: DRAG_Y, z: DRAG_Z_MAX - 0.4 - i * 1.35 };
+      mesh.position.set(home.x, home.y, home.z);
+      scene.add(mesh);
+      duel.dice.push({ name: o.name, val: null, mesh, home, lane: i, frames: null, f: 0, playing: false, done: false,
+                       spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() });
+    });
+    // Keep your own die on your half.
+    if (!duelDivider) {
+      duelDivider = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: floorPMat });
+      duelDivider.quaternion.setFromEuler(0, -Math.PI / 2, 0);   // normal → -X
+    }
+    duelDivider.position.set(0, 0, 0);
+    if (world.bodies.indexOf(duelDivider) === -1) world.addBody(duelDivider);
+    syncDuelValues();
+    _renderOppRolls();
+  }
+  function teardownDuel() {
+    if (duel) {
+      duel.dice.forEach(d => { if (d.mesh) scene.remove(d.mesh); });
+      duel.extras.forEach(m => { scene.remove(m); try { m.geometry.dispose(); m.material.dispose(); } catch (_) {} });
+    }
+    duel = null;
+    if (duelDivider && world && world.bodies.indexOf(duelDivider) !== -1) world.removeBody(duelDivider);
+  }
+  // Pull the latest known opponent values in; throw any die that is ready.
+  function syncDuelValues() {
+    if (!duel) return;
+    duel.dice.forEach(d => {
+      const o = _duelOpps.find(x => x.name === d.name);
+      if (o && o.val >= 1 && o.val <= 6 && d.val === null) d.val = o.val | 0;
+      if (d.val !== null && !d.frames && duel.myThrown) startDuelThrow(d);
+    });
+    _wakeRender(1500);
+  }
+  function startDuelThrow(d) {
+    // Private world: floor, the right half's walls and corner walls.
+    const w = new CANNON.World({ gravity: new CANNON.Vec3(0, -32, 0) });
+    w.allowSleep = true;
+    const fm = new CANNON.Material('f'), dm = new CANNON.Material('d');
+    w.addContactMaterial(new CANNON.ContactMaterial(fm, dm, { friction: 0.45, restitution: 0.32 }));
+    const plane = (px, pz, ex, ey) => {
+      const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: fm });
+      b.position.set(px, 0, pz); b.quaternion.setFromEuler(ex, ey, 0); w.addBody(b);
+    };
+    plane(0, 0, -Math.PI / 2, 0);                 // floor
+    plane(0, WALL_BACK, 0, 0);                    // back
+    plane(0, WALL_FRONT, 0, Math.PI);             // front
+    plane(0, 0, 0, Math.PI / 2);                  // divider (normal +X)
+    plane(WALL_SIDE, 0, 0, -Math.PI / 2);         // right
+    addCornerWalls(w, fm);
+    const body = new CANNON.Body({
+      mass: 1.2, material: dm, allowSleep: true, sleepSpeedLimit: 0.14, sleepTimeLimit: 0.45,
+      linearDamping: 0.16, angularDamping: 0.16,
+      shape: new CANNON.Box(new CANNON.Vec3(DIE_SIZE / 2, DIE_SIZE / 2, DIE_SIZE / 2))
+    });
+    body.position.set(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z);
+    body.quaternion.set(d.mesh.quaternion.x, d.mesh.quaternion.y, d.mesh.quaternion.z, d.mesh.quaternion.w);
+    body.velocity.set((Math.random() - 0.5) * 3, 5 + Math.random() * 2, -(7 + Math.random() * 5));
+    body.angularVelocity.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 30);
+    w.addBody(body);
+    const frames = [];
+    for (let i = 0; i < 480; i++) {
+      w.step(1 / 60);
+      frames.push([body.position.x, body.position.y, body.position.z,
+                   body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w]);
+      if (i > 50 && (body.sleepState === CANNON.Body.SLEEPING ||
+          (body.velocity.length() < 0.05 && body.angularVelocity.length() < 0.05))) break;
+    }
+    // Arrange the faces so the side that ends up on top shows the real value.
+    const up = topFaceFor(body);
+    if (up !== d.val) {
+      const nT = NUM_TO_NORMAL[d.val], nU = NUM_TO_NORMAL[up];
+      const Rinv = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(nT[0], nT[1], nT[2]), new THREE.Vector3(nU[0], nU[1], nU[2])).invert();
+      const mats = new Array(6);
+      for (let s = 0; s < 6; s++) {
+        const n = NUM_TO_NORMAL[FACE_NUMBERS[s]];
+        const v = new THREE.Vector3(n[0], n[1], n[2]).applyQuaternion(Rinv);
+        const rx = Math.round(v.x), ry = Math.round(v.y), rz = Math.round(v.z);
+        let num = FACE_NUMBERS[s];
+        for (const k in NUM_TO_NORMAL) {
+          const a = NUM_TO_NORMAL[k];
+          if (a[0] === rx && a[1] === ry && a[2] === rz) { num = +k; break; }
+        }
+        mats[s] = dieMats[FACE_NUMBERS.indexOf(num)];
+      }
+      d.mesh.material = mats;
+    }
+    d.frames = frames; d.f = 0; d.playing = true;
+    playThrowClatter();
+    _wakeRender(3000);
+  }
+  function advanceDuel(dt, now) {
+    if (!duel) return;
+    duel.dice.forEach(d => {
+      if (d.playing) {
+        d.f += dt * 60;
+        const i = Math.min(d.frames.length - 1, Math.floor(d.f));
+        const fr = d.frames[i];
+        d.mesh.position.set(fr[0], fr[1], fr[2]);
+        d.mesh.quaternion.set(fr[3], fr[4], fr[5], fr[6]);
+        if (i >= d.frames.length - 1) { d.playing = false; d.done = true; _renderOppRolls(); duelResult(); }
+      } else if (!d.frames) {
+        // waiting in hand: hover and turn slowly
+        d.mesh.position.y = d.home.y + Math.sin(now * 0.004 + d.lane) * 0.08;
+        d.mesh.rotateOnAxis(d.spin, dt * 2.2);
+      }
+    });
+  }
+  // Light up the winning half once every die on the table has landed.
+  function duelResult() {
+    if (!duel || duel.myVal == null || duel.dice.some(d => !d.done)) return;
+    const best = Math.max.apply(null, duel.dice.map(d => d.val));
+    duel.tintL.material.opacity = duel.myVal > best ? 0.32 : 0.06;
+    duel.tintR.material.opacity = best > duel.myVal ? 0.32 : 0.06;
+    _wakeRender(1500);
+  }
+
   function makeFloorTexture() {
     // 4K canvas — high enough that the YAMIO wordmark stays crisp even when the
     // camera dollies in and views the floor at an angle.
@@ -914,6 +1169,10 @@
     });
     floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
+    // Shrink the felt so the baked YAMIO logo fits inside the tray rim, and
+    // slide it so the logo sits in the middle of the tray.
+    floorMesh.scale.set(0.6, 0.6, 1);
+    floorMesh.position.z = (WALL_FRONT + WALL_BACK) / 2 + 0.64 * 0.6;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
@@ -926,6 +1185,8 @@
     surround.position.y = -0.02;
     surround.receiveShadow = true;
     scene.add(surround);
+
+    try { buildTray(); } catch (e) { console.warn('3D tray skipped', e); }
 
     const geo = makeRoundedBoxGeometry(DIE_SIZE, DIE_BEVEL, 6);
     const initTheme = resolveDiceTheme();
@@ -972,6 +1233,8 @@
       world.addBody(b);
     });
 
+    addCornerWalls(world, floorPMat);
+
     dieBody = new CANNON.Body({
       mass: 1.2,
       shape: new CANNON.Box(new CANNON.Vec3(DIE_SIZE / 2, DIE_SIZE / 2, DIE_SIZE / 2)),
@@ -1000,7 +1263,7 @@
 
   function resetDie() {
     dieBody.type = CANNON.Body.DYNAMIC;
-    dieBody.position.set(0, 0.9, DRAG_Z_MAX - 0.4);
+    dieBody.position.set(duelActive() ? -WALL_SIDE / 2 : 0, 0.9, DRAG_Z_MAX - 0.4);
     dieBody.velocity.set(0, 0, 0);
     dieBody.angularVelocity.set(0, 0, 0);
     dieBody.quaternion.setFromEuler(
@@ -1073,7 +1336,7 @@
         pickOffset.z = dieBody.position.z - p.z;
       } else {
         pickOffset.x = 0; pickOffset.z = 0;
-        const cx = clamp(p.x, -DRAG_X_LIMIT, DRAG_X_LIMIT);
+        const cx = clamp(p.x, -DRAG_X_LIMIT, duelActive() ? -DIE_HALF - 0.05 : DRAG_X_LIMIT);
         const cz = clamp(p.z, DRAG_Z_MIN, DRAG_Z_MAX);
         dieBody.position.set(cx, DRAG_Y, cz);
       }
@@ -1131,7 +1394,7 @@
     if (!p) return;
     if (lastDragP) applyTumble(p.x - lastDragP.x, p.z - lastDragP.z);
     lastDragP = { x: p.x, z: p.z };
-    const tx = clamp(p.x + pickOffset.x, -DRAG_X_LIMIT, DRAG_X_LIMIT);
+    const tx = clamp(p.x + pickOffset.x, -DRAG_X_LIMIT, duelActive() ? -DIE_HALF - 0.05 : DRAG_X_LIMIT);
     const tz = clamp(p.z + pickOffset.z, DRAG_Z_MIN, DRAG_Z_MAX);
     dieBody.position.set(tx, DRAG_Y, tz);
     const now = performance.now();
@@ -1201,6 +1464,7 @@
     settleStart = performance.now();
     statusEl.textContent = 'Rolling…';
     playThrowClatter();
+    if (duelActive()) { duel.myThrown = true; syncDuelValues(); }
   }
 
   function topFaceFor(body) {
@@ -1247,7 +1511,7 @@
     const _busy =
       throwing || multiThrowing || dragging || multiDragging ||
       flyTweens.length > 0 || !!luckyBody || luckyHalos.length > 0 ||
-      mode === 'spectator';
+      mode === 'spectator' || duelAnimating() || (duelActive() && !duel.closing);
     if (_busy) _wakeUntil = now + 400;      // keep rendering through the settle tail
     if (!_busy && now >= _wakeUntil) return; // at rest — free the main thread
 
@@ -1271,6 +1535,7 @@
     }
     // Advance "fly to shelf / back to floor" tweens (kept-dice animations).
     if (flyTweens.length) advanceFlyTweens(dt);
+    if (duel) advanceDuel(dt, now);
     if (dieMesh) {
       dieMesh.position.copy(dieBody.position);
       dieMesh.quaternion.copy(dieBody.quaternion);
@@ -1295,12 +1560,33 @@
         throwing = false;
         const val = topFaceNumber();
         statusEl.innerHTML = 'You rolled <b style="color:var(--gold)">' + val + '</b>!';
-        setTimeout(() => {
+        const finish = (hold) => setTimeout(() => {
           if (!resolveFn) return;
+          if (duel) duel.closing = true;
           const r = resolveFn; resolveFn = null;
           closeOverlay();
           r(val);
-        }, 750);
+        }, hold);
+        if (duelActive()) {
+          // Let any opponent die that is already in the air land first, then
+          // hold a beat on the result so both dice can be read together.
+          duel.myVal = val;
+          duelResult();
+          const t0 = performance.now();
+          const wait = () => {
+            if (!resolveFn) return;
+            if (duelAnimating() && performance.now() - t0 < 9000) { setTimeout(wait, 120); return; }
+            const landed = duel ? duel.dice.filter(d => d.done) : [];
+            if (landed.length) {
+              statusEl.innerHTML = 'You rolled <b style="color:var(--gold)">' + val + '</b> · ' +
+                landed.map(d => _escOpp(d.name) + ' <b style="color:#c084fc">' + d.val + '</b>').join(' · ');
+            }
+            finish(landed.length ? 1500 : 750);
+          };
+          wait();
+        } else {
+          finish(750);
+        }
       }
     } else if (mode === 'multi' && multiThrowing) {
       const elapsed = now - multiSettleStart;
@@ -1422,6 +1708,8 @@
       }
       _oppRolls = [];
       _renderOppRolls();
+      teardownDuel();
+      _duelOpps = [];
       mode = 'single';
       if ((closingMode === 'multi' || closingMode === 'spectator') && _onCloseCb) {
         try { _onCloseCb(closingMode); } catch (_) {}
@@ -3075,6 +3363,7 @@
       turnResolve = null;
       if (dieMesh) dieMesh.visible = true;
       applyDiceTheme();
+      try { setupDuel(); } catch (e) { console.warn('3D duel setup skipped', e); teardownDuel(); }
       resetDie();
       statusEl.textContent = 'Drag the dice and flick to throw';
       cancelBtn.textContent = 'Skip throw';
@@ -3653,6 +3942,12 @@
     setOpponentRolls(arr) {
       _oppRolls = Array.isArray(arr) ? arr.slice() : [];
       _renderOppRolls();
+    },
+    // Who-goes-first: every opponent, rolled or not ({name, val|null}), so
+    // their dice can share the tray and be thrown alongside the player's.
+    setFirstRollOpponents(arr) {
+      _duelOpps = Array.isArray(arr) ? arr.map(o => ({ name: String(o.name), val: o.val == null ? null : (o.val | 0) })) : [];
+      try { syncDuelValues(); } catch (_) {}
     }
   };
 })();
