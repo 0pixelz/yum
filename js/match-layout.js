@@ -63,20 +63,68 @@
     return s;
   }
 
+  function rowValue(row) {
+    var v = row.querySelector('.score-value');
+    var n = v ? parseInt(v.textContent, 10) : NaN;
+    return isNaN(n) ? 0 : n;
+  }
+
   function markRows() {
     var sec = byId('scoreSection');
     if (!sec) return;
+    // Each bonus row becomes the foot of its own card (upper, then lower).
+    var cards = sec.querySelectorAll(':scope > .score-card');
+    var loose = sec.querySelectorAll(':scope > .bonus-row');
+    for (var i = 0; i < loose.length && i < cards.length; i++) cards[i].appendChild(loose[i]);
+    var feet = sec.querySelectorAll('.score-card > .bonus-row');
+    document.body.classList.toggle('ml-pup', feet.length > 1);
+    // The lower bonus (Power-Up) gets a short line that fits half a card.
+    if (feet.length > 1) {
+      var sub = feet[1].querySelector('.bonus-sub');
+      if (sub && !sub.hasAttribute('data-ml-short')) {
+        var rows = cards[1].querySelectorAll('.score-row:not([data-cat="yum"])');
+        var done = cards[1].querySelectorAll('.score-row.filled:not([data-cat="yum"])').length;
+        var check = sub.querySelector('.icn-check');
+        sub.setAttribute('data-ml-short', '1');
+        sub.innerHTML = done + '/' + rows.length + ' filled (not Yam) → +1 <i class="icn icn-bolt"></i>' +
+          (check ? ' <i class="icn icn-check icn-green"></i>' : '');
+      }
+    }
+    // Section subtotals next to the section titles.
+    cards.forEach(function (card) {
+      var title = card.querySelector('.section-title');
+      if (!title) return;
+      var sum = 0, any = false;
+      card.querySelectorAll('.score-row.filled').forEach(function (r) { any = true; sum += rowValue(r); });
+      if (any) title.setAttribute('data-ml-sub', sum); else title.removeAttribute('data-ml-sub');
+    });
     var best = null, bestVal = 0;
     sec.querySelectorAll('.score-row').forEach(function (row) {
       row.classList.remove('ml-pos', 'ml-zero', 'ml-best');
+      var val = row.querySelector('.score-value');
+      if (val) val.removeAttribute('data-ml-s');
       if (row.classList.contains('filled') || !row.classList.contains('suggested')) return;
       var span = row.querySelector('.score-value span');
       var v = span ? parseInt(span.textContent, 10) : NaN;
       if (isNaN(v)) return;
+      val.setAttribute('data-ml-s', v);
       row.classList.add(v > 0 ? 'ml-pos' : 'ml-zero');
       if (v > bestVal) { bestVal = v; best = row; }
     });
     if (best) best.classList.add('ml-best');
+  }
+
+  // "2/13" under each player chip doubles as a thin progress bar.
+  function chipProgress() {
+    var rows = byId('lbRows');
+    var has = false;
+    if (rows) rows.querySelectorAll('.lb-filled').forEach(function (el) {
+      has = true;
+      var m = /(\d+)\s*\/\s*(\d+)/.exec(el.textContent);
+      var pct = m && +m[2] ? Math.round(+m[1] / +m[2] * 100) + '%' : '0%';
+      if (el.style.getPropertyValue('--ml-prog') !== pct) el.style.setProperty('--ml-prog', pct);
+    });
+    document.body.classList.toggle('ml-has-lb', has && rows.offsetParent !== null);
   }
 
   var lastHint = '';
@@ -86,6 +134,7 @@
     document.body.classList.toggle('ml-on', on);
     if (!on) { document.body.classList.remove('ml-opp-turn'); return; }
     dock3d();
+    chipProgress();
     var s = state();
     document.body.classList.toggle('ml-opp-turn', s.opp);
     var left, right = '';
