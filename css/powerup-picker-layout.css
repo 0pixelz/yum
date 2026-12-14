@@ -1,0 +1,97 @@
+/* Power-up picker ("showcase on the tray"). Presentation only:
+   powerup-mode.js still builds the buttons in #powerupPickerGrid with their own
+   handlers; powerup-picker-layout.js adds the showcase (#ppShow), the opponent
+   chip (#ppOpp), the confirm button (#ppConfirm) and the .pp-sel class. */
+#powerupPickerModal { align-items: stretch; background: #0d1228; }
+#powerupPickerModal .pup-picker-sheet {
+  max-width: 460px; max-height: none; height: 100%; border-radius: 0;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+  display: flex; flex-direction: column;
+  transition: transform 0.25s ease-out;
+}
+#powerupPickerModal .pup-picker-sheet > * { flex-shrink: 0; }
+#powerupPickerModal .pup-picker-title { font-size: 1.55rem; letter-spacing: 2px; line-height: 1.05; margin-bottom: 3px; color: #ffd470; }
+#powerupPickerModal .pup-picker-sub {
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  color: #4ecdc4; margin-bottom: 0; line-height: 1.3;
+}
+
+#ppOpp {
+  align-self: center; margin-top: 9px; max-width: 100%;
+  font-size: 0.72rem; font-weight: 800; padding: 4px 12px; border-radius: 99px;
+  background: rgba(168,85,247,0.16); border: 1px solid rgba(192,132,252,0.45); color: #e9d5ff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: ppRise 0.3s ease-out both;
+}
+#ppOpp:empty { display: none; }
+
+/* Selected power-up, large, on the wooden tray */
+#ppShow {
+  --pup-col: #4ecdc4;
+  margin: 12px 2px 0; padding: 11px; border-radius: 26px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0.07) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+#ppShow .pp-felt {
+  border-radius: 16px; padding: 16px 14px 14px; text-align: center; min-height: 196px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,0.5);
+  box-shadow: inset 0 4px 14px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+#ppShow .pp-icon {
+  width: 68px; height: 68px; border-radius: 20px; margin-bottom: 9px;
+  display: grid; place-items: center; font-size: 2.2rem; color: #0d1228;
+  background: var(--pup-col);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--pup-col) 55%, #000), 0 0 28px color-mix(in srgb, var(--pup-col) 50%, transparent);
+}
+#ppShow .pp-name { font-family: 'Bebas Neue', cursive; font-size: 2.1rem; letter-spacing: 2px; line-height: 1; color: var(--pup-col); }
+#ppShow .pp-desc { margin-top: 6px; font-size: 0.84rem; font-weight: 700; line-height: 1.35; color: #dfe4ff; }
+#ppShow.pp-swap .pp-icon, #ppShow.pp-swap .pp-name, #ppShow.pp-swap .pp-desc { animation: ppPop 0.28s ease-out both; }
+
+/* Eight tiles to switch between */
+#powerupPickerModal .pup-picker-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px;
+}
+#powerupPickerModal .pup-pick-btn {
+  flex-direction: column; justify-content: center; gap: 3px; padding: 9px 2px 7px; min-height: 74px;
+  border-radius: 16px; text-align: center;
+  border: 1px solid color-mix(in srgb, var(--pup-col) 45%, transparent);
+  background: color-mix(in srgb, var(--pup-col) 16%, transparent);
+  box-shadow: none;
+}
+#powerupPickerModal .pup-pick-icon { font-size: 1.55rem; line-height: 1; color: var(--pup-col); }
+#powerupPickerModal .pup-pick-info { flex: 0 0 auto; }
+#powerupPickerModal .pup-pick-name { font-size: 0.6rem; font-weight: 800; line-height: 1.1; margin: 0; color: #c9d0f0; }
+#powerupPickerModal .pup-pick-desc { display: none; }
+#powerupPickerModal .pup-pick-btn.pp-sel {
+  background: var(--pup-col); border: 2px solid #fff;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--pup-col) 60%, transparent);
+}
+#powerupPickerModal .pup-pick-btn.pp-sel .pup-pick-icon,
+#powerupPickerModal .pup-pick-btn.pp-sel .pup-pick-name { color: #0d1228; }
+
+#ppConfirm {
+  margin-top: auto; width: 100%; min-height: 54px; padding: 8px 12px;
+  border: 0; border-radius: 16px; cursor: pointer;
+  font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1rem; letter-spacing: 1px; color: #fff;
+  background: linear-gradient(180deg, #f0506e, #c8374f); box-shadow: 0 6px 18px rgba(233,69,96,0.4);
+}
+#ppConfirm:active { transform: scale(0.98); }
+#ppConfirm:disabled { opacity: 0.4; }
+.pp-gap { min-height: 14px; }
+
+@keyframes ppRise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ppPop { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-height: 640px) {
+  #ppShow .pp-felt { min-height: 150px; padding: 10px 12px; }
+  #ppShow .pp-icon { width: 52px; height: 52px; font-size: 1.7rem; }
+  #ppShow .pp-name { font-size: 1.7rem; }
+  #powerupPickerModal .pup-pick-btn { min-height: 62px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ppOpp, #ppShow.pp-swap .pp-icon, #ppShow.pp-swap .pp-name, #ppShow.pp-swap .pp-desc { animation: none; }
+}
