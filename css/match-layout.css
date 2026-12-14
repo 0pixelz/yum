@@ -1,0 +1,210 @@
+/* Match-screen layout: slim top bar, two-column scorecard, bottom dice tray.
+   Everything is scoped to body.ml-on, which js/match-layout.js sets while a
+   game is on screen (lobby hidden). Purely presentational: every id, class and
+   click handler the game logic uses is left in place. */
+
+body.ml-on {
+  --ml-teal: #4ecdc4;
+  --ml-orange: #f5a623;
+  --ml-opp: #c084fc;
+  padding-bottom: calc(var(--ml-tray-h, 230px) + 10px);
+}
+
+/* ── Slim top bar ─────────────────────────────────────────────── */
+body.ml-on > header {
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+  min-height: calc(46px + env(safe-area-inset-top, 0px));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+body.ml-on > header h1,
+body.ml-on > header .progress-bar-wrap { display: none !important; }
+body.ml-on > header #progressLabel { display: none !important; }
+body.ml-on > header #gameModeBadge {
+  position: absolute; left: 112px; margin: 0;
+  top: calc(13px + env(safe-area-inset-top, 0px));
+  transform: scale(0.85); transform-origin: left center;
+}
+body.ml-on > header .ach-btn,
+body.ml-on > header .howto-btn,
+body.ml-on > header #soundToggle,
+body.ml-on > header #friendsHdrBtn {
+  top: calc(9px + env(safe-area-inset-top, 0px)) !important;
+}
+body.ml-on > header .howto-btn { right: 60px; }
+body.ml-on > header .ml-3d-slot {
+  position: absolute; right: 100px;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+}
+body.ml-on .ml-3d-slot .d3d-inline-wrap { position: static; margin: 0; }
+body.ml-on .ml-3d-slot .d3d-inline-btn { padding: 4px 7px; font-size: 0.62rem; gap: 4px; letter-spacing: 1px; white-space: nowrap; }
+
+/* ── Players as side-by-side chips ────────────────────────────── */
+body.ml-on #leaderboard {
+  margin: 8px 8px 0; background: transparent; border: 0; overflow: visible;
+}
+body.ml-on #leaderboard .lb-title { display: none; }
+body.ml-on #lbRows { display: flex; gap: 6px; }
+body.ml-on #lbRows .lb-row {
+  flex: 1 1 0; min-width: 0; gap: 6px;
+  padding: 5px 8px; margin: 0;
+  background: #1b2440;
+  border: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+}
+body.ml-on #lbRows .lb-row.me { background: #1b2440; }
+body.ml-on #lbRows .lb-row.lb-turn {
+  margin: 0; border-color: var(--ml-teal);
+  box-shadow: 0 0 12px rgba(78,205,196,0.28);
+}
+body.ml-opp-turn #lbRows .lb-row.lb-turn {
+  border-color: var(--ml-opp); animation: none;
+  box-shadow: 0 0 12px rgba(192,132,252,0.35);
+}
+body.ml-on #lbRows .lb-rank { display: none; }
+body.ml-on #lbRows .lb-avatar { width: 26px; height: 26px; font-size: 0.8rem; flex-shrink: 0; }
+body.ml-on #lbRows .lb-name-col { min-width: 0; flex: 1; }
+body.ml-on #lbRows .lb-name { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ml-on #lbRows .lb-filled { display: none; }
+body.ml-on #lbRows .lb-score { font-size: 1.25rem; line-height: 1; }
+
+/* ── Two-column scorecard ─────────────────────────────────────── */
+body.ml-on #scoreSection {
+  margin: 8px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  align-items: start;
+}
+body.ml-on #scoreSection > .score-card { margin: 0; grid-row: 1; }
+body.ml-on #scoreSection > .score-card:nth-of-type(1) { grid-column: 1; }
+body.ml-on #scoreSection > .score-card ~ .score-card { grid-column: 2; grid-row: 1 / span 2; }
+body.ml-on #scoreSection > .bonus-row { margin: 0; padding: 6px 8px; grid-column: 1; grid-row: 2; }
+body.ml-on #scoreSection > .bonus-row ~ .bonus-row { grid-column: 1 / -1; grid-row: 3; }
+body.ml-on #scoreSection > .score-card > div:first-child { padding: 5px 8px 0 !important; }
+body.ml-on #scoreSection .section-title {
+  font-size: 0.8rem; letter-spacing: 2px; padding: 0 0 3px; margin: 0; border: 0;
+}
+body.ml-on #scoreSection .section-remaining { display: none !important; }
+body.ml-on #scoreSection .score-row {
+  position: relative;
+  padding: 0 7px 0 5px; gap: 5px; min-height: 37px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-left: 3px solid transparent;
+}
+body.ml-on #scoreSection .score-icon { width: 22px; font-size: 1rem; }
+body.ml-on #scoreSection .score-icon svg,
+body.ml-on #scoreSection .score-icon img { width: 20px; height: 20px; }
+body.ml-on #scoreSection .score-info { min-width: 0; }
+body.ml-on #scoreSection .score-name {
+  font-size: 0.78rem; line-height: 1.1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.ml-on #scoreSection .score-hint,
+body.ml-on #scoreSection .score-row .pct-bar-wrap,
+body.ml-on #scoreSection .score-pct { display: none !important; }
+body.ml-on #scoreSection .dice-bonus-need { font-size: 0.58rem; padding: 1px 4px; margin: 0; }
+body.ml-on #scoreSection .score-value { font-size: 1.05rem; min-width: 22px; text-align: right; }
+body.ml-on #scoreSection .score-value span { font-size: 1rem !important; }
+body.ml-on #scoreSection .score-row.filled { opacity: 0.55; }
+
+/* Suggestion states (classes added by match-layout.js) */
+body.ml-on #scoreSection .score-row.ml-pos {
+  border-left-color: var(--ml-teal);
+  background: rgba(78,205,196,0.07);
+}
+body.ml-on #scoreSection .score-row.ml-zero .score-name,
+body.ml-on #scoreSection .score-row.ml-zero .score-icon { opacity: 0.45; }
+body.ml-on #scoreSection .score-row.ml-zero .score-value span { color: rgba(255,255,255,0.3) !important; }
+body.ml-on #scoreSection .score-row.ml-best {
+  border-left-color: var(--ml-orange);
+  background: rgba(245,166,35,0.13);
+  box-shadow: inset 0 0 0 1px rgba(245,166,35,0.55);
+  animation: mlBestPop 0.35s ease-out;
+}
+body.ml-on #scoreSection .score-row.ml-best .score-value span { color: var(--ml-orange) !important; }
+body.ml-on #scoreSection .score-row.ml-best::after {
+  content: 'BEST';
+  position: absolute; top: -1px; right: 4px;
+  font-family: 'Bebas Neue', cursive; font-size: 0.5rem; letter-spacing: 1px;
+  color: #1a1300; background: var(--ml-orange);
+  padding: 0 4px; border-radius: 0 0 4px 4px; line-height: 1.5;
+}
+@keyframes mlBestPop { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+body.ml-on #scoreSection .bonus-label { font-size: 0.7rem; }
+body.ml-on #scoreSection .bonus-sub { font-size: 0.6rem; line-height: 1.25; }
+body.ml-on #scoreSection .bonus-row .pct-bar-wrap { width: 100% !important; margin-top: 3px !important; }
+body.ml-on #scoreSection .bonus-val { font-size: 1rem; }
+
+/* Total row: compact */
+body.ml-on .total-row { padding: 8px 14px; }
+
+/* ── Bottom dice tray ─────────────────────────────────────────── */
+#mlTray { display: none; }
+body.ml-on #mlTray {
+  display: block;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+  background: #1b2440;
+  border-top: 2px solid var(--ml-teal);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 28px rgba(0,0,0,0.5);
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  transition: background 0.3s, border-color 0.3s;
+}
+body.ml-opp-turn #mlTray { background: #2b2050; border-top-color: var(--ml-opp); }
+
+body.ml-on #mlTray .ml-hint {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.6);
+  padding: 0 4px 6px;
+}
+body.ml-on #mlTray .ml-hint b { color: var(--ml-teal); font-weight: 800; }
+body.ml-opp-turn #mlTray .ml-hint b { color: var(--ml-opp); }
+
+body.ml-on #mlTray .dice-section {
+  margin: 0; padding: 0; background: transparent;
+  border: 0 !important; box-shadow: none !important; border-radius: 0;
+}
+body.ml-on #mlTray .dice-section > h2,
+body.ml-on #mlTray .die-label,
+body.ml-on #mlTray #dicePossibilities { display: none !important; }
+body.ml-on #mlTray .dice-row { flex-wrap: nowrap; gap: 8px; padding-top: 12px; }
+body.ml-on #mlTray .die-wrap { position: relative; }
+body.ml-on #mlTray .die { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+body.ml-on #mlTray .die.held { transform: translateY(-8px); }
+/* Tapping a die holds it, so the HOLD pills become a small HELD tag. */
+body.ml-on #mlTray .die-hold-btn {
+  position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  margin: 0 !important; padding: 0 6px !important; min-width: 0 !important; width: auto !important;
+  height: auto !important; line-height: 1.5 !important;
+  font-family: 'Bebas Neue', cursive; font-size: 0 !important; letter-spacing: 1px;
+  border: 0 !important; border-radius: 5px !important;
+  background: var(--ml-orange) !important; color: #1a1300 !important;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+body.ml-on #mlTray .die-hold-btn::after { content: 'HELD'; font-size: 0.6rem; }
+body.ml-on #mlTray .die-hold-btn.held-active { opacity: 1; }
+body.ml-on #mlTray .dice-controls { margin-top: 12px; }
+
+body.ml-on #mlTray #powerupBar {
+  margin: 0 0 6px; padding: 0; background: transparent; border: 0; gap: 0;
+}
+body.ml-on #mlTray #powerupBar .pup-bar-head { display: none; }
+body.ml-on #mlTray #powerupBar .pup-items { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.ml-on #mlTray #powerupBar .pup-items::-webkit-scrollbar { display: none; }
+body.ml-on #mlTray #powerupBar .pup-btn { padding: 4px 9px; flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.ml-on #mlTray .die, body.ml-on #mlTray, body.ml-on #scoreSection .score-row.ml-best { transition: none; animation: none; }
+}
+
+/* Opponent's turn: own controls read as locked (the game already ignores taps). */
+body.ml-opp-turn #mlTray .btn-roll { opacity: 0.45; filter: saturate(0.6); animation: none !important; }
+body.ml-opp-turn #mlTray #rollCount { display: none !important; }
+body.ml-on #mlTray #botThinkBar { margin: 0 0 6px !important; padding: 4px 10px !important; background: rgba(0,0,0,0.18) !important; }
+body.ml-on #mlTray #botThinkBar > span:first-child { font-size: 1rem !important; }
+body.ml-on #mlTray #botThinkMsg + div { display: none; }
+
+/* Narrow phones: the trophy button (also in the lobby) makes room in the bar. */
+@media (max-width: 380px) {
+  body.ml-on > header .ach-btn { display: none; }
+  body.ml-on > header #gameModeBadge { left: 62px; }
+}
