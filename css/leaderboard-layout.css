@@ -1,0 +1,89 @@
+/* Leaderboard ("score table"). Presentation only: leaderboard-layout.js adds
+   .lt-on, the column header, the rank box and the lost / rate cells; rows,
+   tabs and the player card still come from leaderboard.js. */
+#leaderboardOverlay.lt-on {
+  padding: 0; align-items: stretch;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+}
+#leaderboardOverlay.lt-on .lb-sheet {
+  max-width: 460px; max-height: none; margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+#leaderboardOverlay.lt-on .lb-header { margin-bottom: 12px; flex-shrink: 0; }
+#leaderboardOverlay.lt-on .lb-title { font-size: 1.55rem; letter-spacing: 3px; color: #fff; }
+#leaderboardOverlay.lt-on .lb-close { color: #aab3d3; }
+
+/* Online / vs Bot switch */
+#leaderboardOverlay.lt-on .lb-tabs {
+  gap: 0; margin: 0; padding: 3px; border-radius: 13px; flex-shrink: 0;
+  background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+}
+#leaderboardOverlay.lt-on .lb-tab {
+  padding: 8px; border: 0; border-radius: 10px; background: none;
+  font-weight: 800; font-size: 0.78rem; letter-spacing: 0; color: #9aa3c7;
+}
+#leaderboardOverlay.lt-on .lb-tab.active { background: linear-gradient(180deg, #ffcf6b, #f5a623); color: #2a1c00; }
+
+/* Your numbers */
+#leaderboardOverlay.lt-on .lb-mystats {
+  gap: 8px; margin: 12px 0 0; padding: 0; background: none; border: 0; flex-shrink: 0;
+}
+#leaderboardOverlay.lt-on .lb-stat {
+  min-width: 0; padding: 8px 2px 6px; border-radius: 13px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+}
+#leaderboardOverlay.lt-on .lb-stat-val { font-size: 1.5rem; }
+#leaderboardOverlay.lt-on #ltRankVal { color: #ffd470; }
+#leaderboardOverlay.lt-on .lb-stat-val.loss { color: #ff8fa3; }
+#leaderboardOverlay.lt-on .lb-stat-label { font-size: 0.54rem; font-weight: 900; letter-spacing: 1px; color: #9aa3c7; margin-top: 2px; white-space: nowrap; }
+#leaderboardOverlay.lt-on .lb-section-label { display: none; }
+
+/* Table */
+.lt-head, #leaderboardOverlay.lt-on .lb-row {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) 40px 40px 46px; align-items: center; column-gap: 4px;
+  padding: 0 12px;
+}
+.lt-head { margin: 12px 0 5px; font-size: 0.56rem; font-weight: 900; letter-spacing: 1px; color: #9aa3c7; flex-shrink: 0; }
+.lt-head span:nth-child(n+3) { text-align: right; }
+.lt-head:has(+ #lbWorld:not(.lt-has-rows)) { visibility: hidden; }
+#leaderboardOverlay.lt-on #lbWorld {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+}
+#leaderboardOverlay.lt-on .lb-row {
+  height: 43px; margin: 0; border: 0; border-radius: 0; background: none;
+  grid-template-areas: 'rank who won lost rate';
+}
+#leaderboardOverlay.lt-on .lb-row + .lb-row { border-top: 1px solid rgba(255,255,255,0.07); }
+#leaderboardOverlay.lt-on .lb-row.me { background: rgba(245,166,35,0.14); box-shadow: inset 3px 0 0 #f5a623; }
+#leaderboardOverlay.lt-on .lb-row-tap:active { background: rgba(255,255,255,0.08); }
+
+#leaderboardOverlay.lt-on .lb-rank { grid-area: rank; text-align: left; font-size: 1.1rem; color: #9aa3c7; }
+/* Avatar and name share the player column */
+#leaderboardOverlay.lt-on .lb-av {
+  grid-area: who; width: 26px; height: 26px; border-radius: 7px; border: 0; background: none; font-size: 0.8rem;
+}
+#leaderboardOverlay.lt-on .lb-who { grid-area: who; padding-left: 34px; }
+#leaderboardOverlay.lt-on .lb-name { font-weight: 800; font-size: 0.86rem; }
+#leaderboardOverlay.lt-on .lb-sub,
+#leaderboardOverlay.lt-on .lb-wins-label { display: none; }
+#leaderboardOverlay.lt-on .lb-wins { grid-area: won; text-align: right; }
+#leaderboardOverlay.lt-on .lb-wins-val,
+#leaderboardOverlay.lt-on .lt-l { font-family: 'Bebas Neue', cursive; font-size: 1.2rem; line-height: 1; }
+#leaderboardOverlay.lt-on .lt-l { grid-area: lost; text-align: right; color: #ff8fa3; }
+#leaderboardOverlay.lt-on .lt-p { grid-area: rate; text-align: right; font-size: 0.76rem; font-weight: 800; color: #c9d0f0; }
+
+/* Gold / silver / bronze for the top three */
+#leaderboardOverlay.lt-on .lb-row.lt-top .lb-rank > * { display: none; }
+#leaderboardOverlay.lt-on .lb-row.lt-top .lb-rank::before {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  font-family: 'Nunito', sans-serif; font-size: 0.7rem; font-weight: 900; color: #2a1c00;
+}
+#leaderboardOverlay.lt-on .lb-row[data-lt-rank="1"] .lb-rank::before { content: '1'; background: linear-gradient(145deg, #ffe08a, #f5a623); }
+#leaderboardOverlay.lt-on .lb-row[data-lt-rank="2"] .lb-rank::before { content: '2'; background: linear-gradient(145deg, #eef0f6, #aeb4c8); }
+#leaderboardOverlay.lt-on .lb-row[data-lt-rank="3"] .lb-rank::before { content: '3'; background: linear-gradient(145deg, #e8a56b, #b9692d); }
+
+#leaderboardOverlay.lt-on .lb-empty,
+#leaderboardOverlay.lt-on .lb-loading { padding: 30px 16px; }

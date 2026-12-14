@@ -26,39 +26,39 @@
 
   function build(wait) {
     view = document.createElement('div');
-    view.id = 'lbView';
+    view.id = 'glView';
     view.innerHTML =
-      '<div class="lb-top"><div class="lb-title">GAME LOBBY</div>' +
-        '<button class="lb-x" id="lbClose" aria-label="Leave lobby">✕</button></div>' +
-      '<div class="lb-tray"><div class="lb-felt">' +
-        '<div class="lb-lab">ROOM CODE</div><div class="lb-code" id="lbCode">----</div>' +
-        '<div class="lb-acts">' +
-          '<button class="lb-pill" id="lbCopy"><i class="icn icn-clipboard"></i> Copy</button>' +
-          '<button class="lb-pill lb-gold" id="lbShare">↗ Share</button>' +
-          '<button class="lb-pill" id="lbQr">▦ QR</button>' +
+      '<div class="gl-top"><div class="gl-title">GAME LOBBY</div>' +
+        '<button class="gl-x" id="glClose" aria-label="Leave lobby">✕</button></div>' +
+      '<div class="gl-tray"><div class="gl-felt">' +
+        '<div class="gl-lab">ROOM CODE</div><div class="gl-code" id="glCode">----</div>' +
+        '<div class="gl-acts">' +
+          '<button class="gl-pill" id="glCopy"><i class="icn icn-clipboard"></i> Copy</button>' +
+          '<button class="gl-pill gl-gold" id="glShare">↗ Share</button>' +
+          '<button class="gl-pill" id="glQr">▦ QR</button>' +
         '</div>' +
       '</div></div>' +
-      '<div class="lb-seats" id="lbSeats"></div>';
+      '<div class="gl-seats" id="glSeats"></div>';
     wait.insertBefore(view, wait.firstChild);
 
-    byId('lbClose').onclick = function () { call('leaveGame'); };
-    byId('lbCopy').onclick = function () { call('copyRoomCodeUpgrade'); };
-    byId('lbShare').onclick = function () { call('shareLobby'); };
-    byId('lbQr').onclick = function () { wait.classList.toggle('lb-qr'); };
+    byId('glClose').onclick = function () { call('leaveGame'); };
+    byId('glCopy').onclick = function () { call('copyRoomCodeUpgrade'); };
+    byId('glShare').onclick = function () { call('shareLobby'); };
+    byId('glQr').onclick = function () { wait.classList.toggle('gl-qr'); };
     // The QR sheet closes when you tap it
     var qr = wait.querySelector('.qr-wrap');
     if (qr && qr.parentElement) {
-      qr.parentElement.classList.add('lb-qrbox');
-      qr.parentElement.addEventListener('click', function () { wait.classList.remove('lb-qr'); });
+      qr.parentElement.classList.add('gl-qrbox');
+      qr.parentElement.addEventListener('click', function () { wait.classList.remove('gl-qr'); });
     }
-    byId('lbSeats').addEventListener('click', function (ev) {
-      if (ev.target.closest && ev.target.closest('.lb-me')) call('toggleLobbyReady');
+    byId('glSeats').addEventListener('click', function (ev) {
+      if (ev.target.closest && ev.target.closest('.gl-me')) call('toggleLobbyReady');
     });
 
     var cancel = wait.querySelector('.lobby-btn-solo');
-    if (cancel) { cancel.classList.add('lb-leave'); cancel.textContent = 'Leave lobby'; }
+    if (cancel) { cancel.classList.add('gl-leave'); cancel.textContent = 'Leave lobby'; }
     var start = wait.querySelector('.lobby-btn-create');
-    if (start) { start.classList.add('lb-start'); start.id = start.id || 'lbStart'; }
+    if (start) { start.classList.add('gl-start'); start.id = start.id || 'glStart'; }
     // Mode / timer hints sit beside their labels
     ['mpModeSelector', 'mpTimerSelector'].forEach(function (id) {
       var box = byId(id);
@@ -66,11 +66,11 @@
       var label = box.querySelector('.mp-mode-label'), info = box.querySelector('.mp-mode-info');
       if (!label || !info) return;
       var head = document.createElement('div');
-      head.className = 'lb-sethead';
+      head.className = 'gl-sethead';
       box.insertBefore(head, label);
       head.appendChild(label); head.appendChild(info);
     });
-    wait.classList.add('lb-on');
+    wait.classList.add('gl-on');
   }
 
   function avatarHtml(id, p, isMe) {
@@ -86,38 +86,38 @@
 
   function render() {
     var wait = byId('waitingOverlay');
-    if (!wait || wait.style.display === 'none') { if (wait) wait.classList.remove('lb-qr'); return; }
+    if (!wait || wait.style.display === 'none') { if (wait) wait.classList.remove('gl-qr'); return; }
     if (!view) build(wait);
 
     var codeEl = byId('displayCode');
     var code = codeEl ? codeEl.textContent.trim() : '';
-    if (code !== lastCode) { lastCode = code; byId('lbCode').textContent = code || '----'; }
+    if (code !== lastCode) { lastCode = code; byId('glCode').textContent = code || '----'; }
 
     var list = Object.entries(players()).sort(function (a, b) { return (a[1].joined || 0) - (b[1].joined || 0); });
     var mine = me(), hostId = list[0] ? list[0][0] : '';
     var html = list.map(function (e, i) {
       var id = e[0], p = e[1] || {}, isMe = id === mine, ready = !!p.ready;
       var status = ready ? 'READY ✓' : (isMe ? 'TAP IF READY' : 'NOT READY');
-      return '<div class="lb-seat' + (isMe ? ' lb-me' : '') + (ready ? ' lb-ok' : '') + '"' + (isMe ? ' role="button"' : '') + '>' +
-        (id === hostId ? '<span class="lb-host">HOST</span>' : '') +
-        '<div class="lb-av lb-c' + (i % 4) + '">' + avatarHtml(id, p, isMe) + '</div>' +
-        '<div class="lb-name">' + (isMe ? 'You' : esc(p.name || 'Player')) + '</div>' +
-        '<div class="lb-st">' + status + '</div></div>';
+      return '<div class="gl-seat' + (isMe ? ' gl-me' : '') + (ready ? ' gl-ok' : '') + '"' + (isMe ? ' role="button"' : '') + '>' +
+        (id === hostId ? '<span class="gl-host">HOST</span>' : '') +
+        '<div class="gl-av gl-c' + (i % 4) + '">' + avatarHtml(id, p, isMe) + '</div>' +
+        '<div class="gl-name">' + (isMe ? 'You' : esc(p.name || 'Player')) + '</div>' +
+        '<div class="gl-st">' + status + '</div></div>';
     }).join('');
     for (var k = list.length; k < MIN_SEATS; k++) {
-      html += '<div class="lb-seat lb-empty"><div class="lb-av">+</div><div class="lb-name">Open</div><div class="lb-st">&nbsp;</div></div>';
+      html += '<div class="gl-seat gl-empty"><div class="gl-av">+</div><div class="gl-name">Open</div><div class="gl-st">&nbsp;</div></div>';
     }
-    if (html !== lastSeats) { lastSeats = html; byId('lbSeats').innerHTML = html; }
+    if (html !== lastSeats) { lastSeats = html; byId('glSeats').innerHTML = html; }
 
     // Only the host can start; guests see who they are waiting for
-    var start = wait.querySelector('.lb-start');
+    var start = wait.querySelector('.gl-start');
     if (start) {
       var host = amHost();
       var label = host ? '▶ START GAME' : 'WAITING FOR HOST…';
       if (label !== lastStart) { lastStart = label; start.textContent = label; }
-      if (start.classList.contains('lb-guest') === host) start.classList.toggle('lb-guest', !host);
+      if (start.classList.contains('gl-guest') === host) start.classList.toggle('gl-guest', !host);
     }
-    if (wait.classList.contains('lb-ishost') !== amHost()) wait.classList.toggle('lb-ishost', amHost());
+    if (wait.classList.contains('gl-ishost') !== amHost()) wait.classList.toggle('gl-ishost', amHost());
   }
 
   function safeRender() { try { render(); } catch (e) {} }
