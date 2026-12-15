@@ -113,7 +113,7 @@
     var start = wait.querySelector('.gl-start');
     if (start) {
       var host = amHost();
-      var label = host ? '▶ START GAME' : 'WAITING FOR HOST…';
+      var label = host ? 'START GAME' : 'WAITING FOR HOST…';
       if (label !== lastStart) { lastStart = label; start.textContent = label; }
       if (start.classList.contains('gl-guest') === host) start.classList.toggle('gl-guest', !host);
     }
