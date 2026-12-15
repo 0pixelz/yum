@@ -311,19 +311,42 @@
     const hsl = _rgbToHsl(r, g, b);
     return _hslToHex(hsl.h, Math.min(1, hsl.s * (1 + amt)), hsl.l);
   }
+  function _isColoured(hex) {
+    try { const c = _hexRGB(hex); return _rgbToHsl(c.r, c.g, c.b).s > 0.2; } catch (_) { return false; }
+  }
+  // Is this theme a coloured one (as opposed to white / grey / black)?
+  function _themeColoured(theme) {
+    const st = theme && theme.stops;
+    if (!st || !st.length) return false;
+    const mid = st[Math.min(st.length - 1, Math.floor(st.length / 2))][1];
+    return /^#[0-9a-f]{6}$/i.test(mid) && _isColoured(mid);
+  }
+  // Coloured dice are finished more matt, with weaker sky reflections, so the
+  // white highlights don't bleach the colour. White dice keep the glossy look.
+  function tuneDieMaterial(m, theme) {
+    if (!m) return;
+    const rich = _themeColoured(theme);
+    m.roughness = rich ? 0.55 : 0.32;
+    m.metalness = rich ? 0.0 : 0.15;
+    m.envMapIntensity = rich ? 0.16 : 0.45;
+  }
   // A single base colour expanded into a shaded face gradient + contrasting pip.
   // Holds the true colour across most of the face (only a soft top-left sheen
   // and a darkened rounded edge for depth) so the dice look rich, not pale.
   function _solidTheme(hex, pip) {
-    const base = _saturate(hex, 0.18);
+    // Coloured dice get a deeper, more saturated base and a smaller sheen: the
+    // scene's lights and filmic tone mapping wash colours out otherwise.
+    const coloured = _isColoured(hex);
+    const base = coloured ? _darken(_saturate(hex, 0.6), 0.16) : _saturate(hex, 0.18);
     return {
       stops: [
-        [0,    _lighten(base, 0.26)],
+        [0,    _lighten(base, coloured ? 0.06 : 0.26)],
         [0.42, base],
         [0.80, _darken(base, 0.16)],
         [1,    _darken(base, 0.40)]
       ],
-      pip: pip || (_lum(hex) > 0.55 ? '#141414' : '#f8f8f8')
+      pip: pip || (_lum(hex) > 0.55 ? '#141414' : '#f8f8f8'),
+      _solid: true
     };
   }
 
@@ -409,6 +432,7 @@
         const tex = makeFaceTexture(FACE_NUMBERS[i], theme);
         if (m.map && m.map !== tex) { try { m.map.dispose(); } catch (_) {} }
         m.map = tex;
+        tuneDieMaterial(m, theme);
         m.needsUpdate = true;
       });
     };
@@ -441,13 +465,17 @@
 
   // Build / dispose a set of six face materials for a theme.
   function buildFaceMatSet(theme) {
-    return FACE_NUMBERS.map(n => new THREE.MeshStandardMaterial({
-      map: makeFaceTexture(n, theme),
-      roughness: 0.32,
-      metalness: 0.15,
-      envMapIntensity: 0.45,
-      color: 0xffffff
-    }));
+    return FACE_NUMBERS.map(n => {
+      const m = new THREE.MeshStandardMaterial({
+        map: makeFaceTexture(n, theme),
+        roughness: 0.32,
+        metalness: 0.15,
+        envMapIntensity: 0.45,
+        color: 0xffffff
+      });
+      tuneDieMaterial(m, theme);
+      return m;
+    });
   }
   function disposeMatSet(set) {
     if (!set) return;
@@ -475,7 +503,16 @@
 
     // Themed face — radial gradient from the highlight to the shadow edge.
     const faceGrad = ctx.createRadialGradient(S * 0.32, S * 0.28, 16, S * 0.5, S * 0.5, S * 0.95);
-    stops.forEach(s => faceGrad.addColorStop(s[0], s[1]));
+    const boost = !theme._solid && _themeColoured(theme);   // premium gradient skins
+    stops.forEach((s, si) => {
+      let col = s[1];
+      // The pale highlight stop is what washes premium skins out: pull it
+      // most of the way to the skin's main colour.
+      if (boost && si === 0 && stops.length > 1 && /^#[0-9a-f]{6}$/i.test(col) &&
+          /^#[0-9a-f]{6}$/i.test(stops[1][1])) col = _mixHex(col, stops[1][1], 0.6);
+      if (boost && /^#[0-9a-f]{6}$/i.test(col) && _isColoured(col)) col = _darken(_saturate(col, 0.45), 0.08);
+      faceGrad.addColorStop(s[0], col);
+    });
     ctx.fillStyle = faceGrad;
     ctx.fillRect(0, 0, S, S);
 
@@ -1198,6 +1235,7 @@
       envMapIntensity: 0.45,
       color: 0xffffff
     }));
+    dieMats.forEach(m => tuneDieMaterial(m, initTheme));
     currentThemeKey = themeSignature();
     dieMesh = new THREE.Mesh(geo, dieMats);
     dieMesh.castShadow = true;
@@ -3266,6 +3304,7 @@
         envMapIntensity: 0.45,
         color: 0xffffff
       }));
+      multiMats.forEach(m => tuneDieMaterial(m, theme));
     }
   }
 
