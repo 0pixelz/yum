@@ -69,7 +69,14 @@
     var tray = byId('mlTray') || document.querySelector('.dice-section');
     if (!tray) return true;
     // Page position, so the answer does not change as the page scrolls.
-    return el.getBoundingClientRect().bottom + (window.scrollY || 0) <= tray.getBoundingClientRect().top + 1;
+    // The tray's top is taken two ways and the higher one wins: mobile
+    // browsers can report a fixed element's box against a viewport that is
+    // taller than what is actually visible.
+    var vv = window.visualViewport;
+    var seen = Math.min(window.innerHeight, vv && vv.height ? vv.height : window.innerHeight,
+      document.documentElement.clientHeight || window.innerHeight);
+    var trayTop = Math.min(tray.getBoundingClientRect().top, seen - tray.offsetHeight);
+    return el.getBoundingClientRect().bottom + (window.scrollY || 0) <= trayTop - 2;
   }
 
   function chip(c, cls, tag) {
@@ -137,7 +144,7 @@
     // screen size changed, and never while the page is being scrolled.
     // (Reading sizes is cheap as long as nothing was changed first.)
     var tray = byId('mlTray');
-    var size = window.innerWidth + 'x' + window.innerHeight + ':' + (tray ? tray.offsetHeight : 0) + ':' + (el.parentNode ? el.parentNode.offsetHeight - el.offsetHeight : 0);
+    var size = window.innerWidth + 'x' + window.innerHeight + 'x' + (window.visualViewport ? Math.round(window.visualViewport.height) : 0) + ':' + (tray ? tray.offsetHeight : 0) + ':' + (el.parentNode ? el.parentNode.offsetHeight - el.offsetHeight : 0);
     if (!changed && size === lastSize && (el.style.display !== 'none' || hiddenSize === size)) return;
     if (!changed && now - lastScroll < 500) return;
     lastSize = size;
