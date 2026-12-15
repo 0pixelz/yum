@@ -1,0 +1,130 @@
+/* Rewards popup ("chips on the table"): daily bonus and daily challenges.
+   Markup comes from js/rewards-store-hub.js, which injects its own base
+   styles at runtime, so rules here are scoped to #rewardsHubOverlay. */
+#rewardsHubOverlay { align-items: center; padding: 14px; background: rgba(4,6,16,.86); }
+#rewardsHubOverlay .rh-sheet {
+  max-width: 430px; max-height: calc(100dvh - 28px); border-radius: 24px;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px #000;
+  padding: 16px 14px 14px;
+  transform: translateY(18px) scale(.97); opacity: 0;
+  transition: transform .25s ease, opacity .2s ease;
+}
+#rewardsHubOverlay.open .rh-sheet { transform: none; opacity: 1; }
+#rewardsHubOverlay .rh-header {
+  position: static; background: none; border: 0; padding: 0; margin-bottom: 4px; gap: 8px;
+}
+#rewardsHubOverlay .rh-header-title { font-size: 1.55rem; color: #fff; letter-spacing: 3px; }
+#rewardsHubOverlay .rh-header-title .icn { display: none; }
+#rewardsHubOverlay .rh-wallet {
+  padding: 6px 12px; border-radius: 99px; white-space: nowrap;
+  font: 900 .74rem 'Nunito', sans-serif; color: #ffd470; letter-spacing: 0;
+  border: 1px solid rgba(245,166,35,.45); background: rgba(245,166,35,.1);
+}
+#rewardsHubOverlay .rh-close {
+  width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; flex-shrink: 0; font-size: 1rem;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #aab3d3;
+  display: grid; place-items: center;
+}
+
+.rw-block { margin-top: 14px; }
+.rw-label {
+  display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 8px;
+  font: 900 .62rem 'Nunito', sans-serif; letter-spacing: 2.5px; color: #4ecdc4;
+}
+.rw-label span { letter-spacing: .5px; color: #9aa3c7; font-size: .66rem; }
+
+.rw-tray {
+  padding: 10px; border-radius: 24px;
+  background: repeating-linear-gradient(92deg, rgba(0,0,0,.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.rw-felt {
+  padding: 12px 6px; border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,.5); box-shadow: inset 0 4px 14px rgba(0,0,0,.45);
+}
+.rw-streak { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.rw-streak b { font: 400 2.4rem/1 'Bebas Neue', cursive; color: #ffd470; }
+.rw-streak span { font: 900 .6rem/1.25 'Nunito', sans-serif; letter-spacing: 2px; color: #aab3d3; text-align: left; }
+.rw-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.rw-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.rw-chip {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  font: 900 .78rem 'Nunito', sans-serif; color: #c9d0f0;
+  background: radial-gradient(circle, #2a3566 55%, #1c2550 58%);
+  border: 3px dashed rgba(255,255,255,.25);
+}
+.rw-day.claimed .rw-chip { background: #4ecdc4; border-color: #0d5e58; color: #06211f; }
+.rw-day.today:not(.claimed) .rw-chip {
+  background: linear-gradient(145deg, #ffe08a, #f5a623); border-color: #8a5200; color: #2a1800;
+  box-shadow: 0 0 0 3px rgba(245,166,35,.3), 0 0 16px rgba(245,166,35,.6);
+  animation: rwLift 1.8s ease-in-out infinite;
+}
+.rw-day.today.claimed .rw-chip { box-shadow: 0 0 0 3px rgba(78,205,196,.3); }
+.rw-day.gift:not(.today) .rw-chip { background: rgba(233,69,96,.18); border-color: rgba(233,69,96,.7); color: #ffb3c0; }
+@keyframes rwLift {
+  0%, 100% { translate: 0 -4px; scale: 1.12; }
+  50% { translate: 0 -8px; scale: 1.16; }
+}
+.rw-dlab { font: 900 .5rem 'Nunito', sans-serif; letter-spacing: .5px; color: #9aa3c7; }
+.rw-day.today:not(.claimed) .rw-dlab { color: #ffd470; }
+
+.rw-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; margin: 12px 0 0; padding: 13px 8px; border: 0; border-radius: 14px; cursor: pointer;
+  font: 900 .9rem 'Nunito', sans-serif; letter-spacing: 1px; color: #251400;
+  background: linear-gradient(135deg, #f5a623, #ffd166);
+}
+.rw-done {
+  margin-top: 10px; text-align: center; font: 800 .74rem 'Nunito', sans-serif; color: #4ecdc4;
+}
+
+.rw-chs { display: flex; flex-direction: column; gap: 8px; }
+.rw-ch {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 16px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+}
+.rw-ch.ready { border-color: rgba(245,166,35,.7); background: rgba(245,166,35,.1); }
+.rw-ch.claimed { opacity: .6; }
+.rw-ring {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  background: conic-gradient(#4ecdc4 calc(var(--rw-p) * 1%), rgba(255,255,255,.12) 0);
+}
+.rw-ring span {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #172045;
+  font: 900 .66rem 'Nunito', sans-serif; color: #fff;
+}
+.rw-ch.ready .rw-ring { background: #f5a623; }
+.rw-ch.claimed .rw-ring span { color: #4ecdc4; font-size: .95rem; }
+.rw-ch-info { flex: 1; min-width: 0; }
+.rw-ch-name { font: 400 1.05rem/1.1 'Bebas Neue', cursive; letter-spacing: 1.5px; color: #fff; }
+.rw-bar { height: 5px; margin-top: 6px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; }
+.rw-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #4ecdc4, #7fe8e0); }
+.rw-ch.ready .rw-bar i { background: linear-gradient(90deg, #f5a623, #ffd166); }
+.rw-ch-side { flex-shrink: 0; min-width: 46px; text-align: center; color: #ffd470; }
+.rw-ch-side b { display: block; font: 400 1.35rem/1 'Bebas Neue', cursive; }
+.rw-ch-side span { font: 900 .46rem 'Nunito', sans-serif; letter-spacing: 1px; color: #9aa3c7; }
+.rw-ch-got { color: #4ecdc4; font-size: 1.1rem; }
+.rw-ch-claim {
+  flex-shrink: 0; padding: 10px 12px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 900 .72rem 'Nunito', sans-serif; letter-spacing: .5px; color: #251400;
+  background: linear-gradient(135deg, #f5a623, #ffd166);
+  box-shadow: 0 0 14px rgba(245,166,35,.45);
+}
+
+.rw-link {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 12px 14px;
+  border-radius: 14px; cursor: pointer; text-align: left;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+  font: 800 .8rem 'Nunito', sans-serif; color: #dfe4fa;
+}
+.rw-link span { flex: 1; }
+.rw-link b { font-size: 1.2rem; line-height: 1; color: #9aa3c7; }
+@media (max-width: 380px) {
+  .rw-chip { width: 34px; height: 34px; font-size: .7rem; }
+  .rw-ch-name { font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rw-day.today:not(.claimed) .rw-chip { animation: none; translate: 0 -4px; scale: 1.12; }
+}
