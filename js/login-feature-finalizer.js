@@ -40,7 +40,11 @@
     { id:'inferno', name:'Inferno Dice', cost:3000, halo:'249,115,22', style:'background:radial-gradient(circle at 30% 30%,#fde047,#f97316 45%,#7f1d1d);color:#fff7ed;border:1px solid rgba(249,115,22,.7)' },
     { id:'venom', name:'Venom Dice', cost:3500, halo:'132,204,22', style:'background:linear-gradient(135deg,#a3e635,#166534,#052e16);color:#f7fee7;border:1px solid rgba(132,204,22,.7)' },
     { id:'eclipse', name:'Eclipse Dice', cost:4000, halo:'250,204,21', style:'background:radial-gradient(circle at 50% 42%,#334155 0%,#0b1120 62%,#000 100%);color:#fde68a;border:1px solid rgba(250,204,21,.6)' },
-    { id:'prism', name:'Prism Dice', cost:5000, halo:'236,72,153', style:'background:conic-gradient(from 0deg,#f87171,#fbbf24,#a3e635,#22d3ee,#a78bfa,#f472b6,#f87171);color:#1f1147;border:1px solid rgba(255,255,255,.7)' }
+    { id:'prism', name:'Prism Dice', cost:5000, halo:'236,72,153', style:'background:conic-gradient(from 0deg,#f87171,#fbbf24,#a3e635,#22d3ee,#a78bfa,#f472b6,#f87171);color:#1f1147;border:1px solid rgba(255,255,255,.7)' },
+    { id:'blaze', name:'Blaze Dice', cost:6500, fx:true, style:'background:radial-gradient(circle at 50% 100%,#fde047,#f97316 40%,#7f1d1d 80%);color:#fff7d6;border:1px solid rgba(255,170,60,.85)' },
+    { id:'storm', name:'Storm Dice', cost:8000, fx:true, style:'background:linear-gradient(160deg,#334a78,#17223f 50%,#080d1c);color:#eaf6ff;border:1px solid rgba(125,211,252,.8)' },
+    { id:'plasma', name:'Plasma Dice', cost:10000, fx:true, style:'background:linear-gradient(115deg,#ff2bd6,#7c3aed,#22d3ee);color:#fff;border:1px solid rgba(240,171,252,.85)' },
+    { id:'vortex', name:'Vortex Dice', cost:12500, fx:true, style:'background:conic-gradient(#05010d,#6d28d9,#f0abfc,#1e1b4b,#05010d);color:#fdf4ff;border:1px solid rgba(192,132,252,.85)' }
   ];
 
   function loadJSON(key, fallback) {

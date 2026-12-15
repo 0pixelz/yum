@@ -311,19 +311,47 @@
     const hsl = _rgbToHsl(r, g, b);
     return _hslToHex(hsl.h, Math.min(1, hsl.s * (1 + amt)), hsl.l);
   }
+  function _isColoured(hex) {
+    try { const c = _hexRGB(hex); return _rgbToHsl(c.r, c.g, c.b).s > 0.2; } catch (_) { return false; }
+  }
+  // Is this theme a coloured one (as opposed to white / grey / black)?
+  function _themeColoured(theme) {
+    const st = theme && theme.stops;
+    if (!st || !st.length) return false;
+    const mid = st[Math.min(st.length - 1, Math.floor(st.length / 2))][1];
+    return /^#[0-9a-f]{6}$/i.test(mid) && _isColoured(mid);
+  }
+  // Coloured dice are finished more matt, with weaker sky reflections, so the
+  // white highlights don't bleach the colour. White dice keep the glossy look.
+  function tuneDieMaterial(m, theme) {
+    if (!m) return;
+    const rich = _themeColoured(theme);
+    m.roughness = rich ? 0.55 : 0.32;
+    m.metalness = rich ? 0.0 : 0.15;
+    m.envMapIntensity = rich ? 0.16 : 0.45;
+    // Animated skins light their own faces; stepSkinFx() moves that light.
+    const fx = !!(theme && theme.fx);
+    m.emissiveMap = fx ? m.map : null;
+    if (!fx && m.emissive) { m.emissive.setHex(0x000000); m.emissiveIntensity = 1; }
+    m.needsUpdate = true;
+  }
   // A single base colour expanded into a shaded face gradient + contrasting pip.
   // Holds the true colour across most of the face (only a soft top-left sheen
   // and a darkened rounded edge for depth) so the dice look rich, not pale.
   function _solidTheme(hex, pip) {
-    const base = _saturate(hex, 0.18);
+    // Coloured dice get a deeper, more saturated base and a smaller sheen: the
+    // scene's lights and filmic tone mapping wash colours out otherwise.
+    const coloured = _isColoured(hex);
+    const base = coloured ? _darken(_saturate(hex, 0.6), 0.16) : _saturate(hex, 0.18);
     return {
       stops: [
-        [0,    _lighten(base, 0.26)],
+        [0,    _lighten(base, coloured ? 0.06 : 0.26)],
         [0.42, base],
         [0.80, _darken(base, 0.16)],
         [1,    _darken(base, 0.40)]
       ],
-      pip: pip || (_lum(hex) > 0.55 ? '#141414' : '#f8f8f8')
+      pip: pip || (_lum(hex) > 0.55 ? '#141414' : '#f8f8f8'),
+      _solid: true
     };
   }
 
@@ -357,7 +385,12 @@
     inferno:  { stops: [[0,'#fde047'],[0.4,'#f97316'],[0.75,'#dc2626'],[1,'#7f1d1d']], pip:'#fff7ed', glow:'#f97316' },
     venom:    { stops: [[0,'#bef264'],[0.4,'#65a30d'],[0.75,'#166534'],[1,'#052e16']], pip:'#f7fee7', glow:'#84cc16' },
     eclipse:  { stops: [[0,'#fde68a'],[0.22,'#334155'],[0.62,'#0b1120'],[1,'#000000']], pip:'#fde68a', glow:'#facc15' },
-    prism:    { stops: [[0,'#f87171'],[0.3,'#fbbf24'],[0.55,'#22d3ee'],[0.8,'#a78bfa'],[1,'#f472b6']], pip:'#1f1147', glow:'#f472b6' }
+    prism:    { stops: [[0,'#f87171'],[0.3,'#fbbf24'],[0.55,'#22d3ee'],[0.8,'#a78bfa'],[1,'#f472b6']], pip:'#1f1147', glow:'#f472b6' },
+    // Animated tier — the faces glow and move while the dice are on the table.
+    blaze:    { stops: [[0,'#ffb347'],[0.35,'#e8480c'],[0.75,'#8f1408'],[1,'#2a0705']], pip:'#fff3b0', glow:'#fde047', fx:'blaze' },
+    storm:    { stops: [[0,'#4a69a8'],[0.4,'#1c2a4d'],[1,'#060a16']], pip:'#eaf6ff', glow:'#7dd3fc', fx:'storm' },
+    plasma:   { stops: [[0,'#ff5be0'],[0.4,'#7c3aed'],[0.75,'#1aa7c9'],[1,'#2a0f66']], pip:'#ffffff', glow:'#f0abfc', fx:'plasma' },
+    vortex:   { stops: [[0,'#000000'],[0.25,'#2a0f66'],[0.6,'#6d28d9'],[1,'#05010d']], pip:'#fdf4ff', glow:'#c084fc', fx:'vortex' }
   };
   // Flat colour skins — base colour + pip, expanded into a shaded gradient.
   const SOLID_THEMES = {
@@ -409,11 +442,45 @@
         const tex = makeFaceTexture(FACE_NUMBERS[i], theme);
         if (m.map && m.map !== tex) { try { m.map.dispose(); } catch (_) {} }
         m.map = tex;
+        tuneDieMaterial(m, theme);
+        // Animated skins light their own faces; stepSkinFx() moves that light.
         m.needsUpdate = true;
       });
     };
     update(dieMats);
     update(multiMats);
+    currentFx = theme.fx || null;
+  }
+
+  // ── Animated skins ──────────────────────────────────────────────
+  // Flicker (blaze), lightning flashes (storm), colour flow (plasma) and a slow
+  // breathing swirl (vortex), done by driving the faces' own glow every frame.
+  let currentFx = null, _fxFlashAt = 0, _fxFlash = 0;
+  function stepSkinFx(now) {
+    if (!currentFx || !THREE) return;
+    const t = now / 1000;
+    let r = 1, g = 1, b = 1, k = 0;
+    if (currentFx === 'blaze') {
+      const f = 0.5 + 0.25 * Math.sin(t * 9.1) + 0.15 * Math.sin(t * 23.7 + 1.3) + 0.1 * Math.sin(t * 41.3);
+      k = 0.35 + 0.4 * Math.max(0, f);
+      r = 1; g = 0.45 + 0.3 * Math.max(0, f); b = 0.08;
+    } else if (currentFx === 'storm') {
+      if (now > _fxFlashAt) { _fxFlash = 1; _fxFlashAt = now + 900 + Math.random() * 2200; }
+      _fxFlash *= 0.86;
+      const strobe = _fxFlash > 0.25 && Math.sin(t * 70) > 0 ? 1 : 0.55;
+      k = 0.12 + 2.2 * _fxFlash * strobe;
+      r = 0.7; g = 0.9; b = 1;
+    } else if (currentFx === 'plasma') {
+      const h = (t * 0.22) % 1;
+      r = 0.5 + 0.5 * Math.sin(6.283 * h); g = 0.5 + 0.5 * Math.sin(6.283 * (h + 0.33)); b = 0.5 + 0.5 * Math.sin(6.283 * (h + 0.66));
+      k = 0.55 + 0.2 * Math.sin(t * 3.1);
+    } else if (currentFx === 'vortex') {
+      const p = 0.5 + 0.5 * Math.sin(t * 1.6);
+      r = 0.6 + 0.4 * p; g = 0.3 + 0.5 * (1 - p); b = 1;
+      k = 0.25 + 0.6 * p;
+    }
+    const apply = mats => { if (mats) mats.forEach(m => { if (m && m.emissive) { m.emissive.setRGB(r, g, b); m.emissiveIntensity = k; } }); };
+    apply(dieMats); apply(multiMats);
   }
 
   // ── Free per-die colour palette ──────────────────────────────────
@@ -441,13 +508,17 @@
 
   // Build / dispose a set of six face materials for a theme.
   function buildFaceMatSet(theme) {
-    return FACE_NUMBERS.map(n => new THREE.MeshStandardMaterial({
-      map: makeFaceTexture(n, theme),
-      roughness: 0.32,
-      metalness: 0.15,
-      envMapIntensity: 0.45,
-      color: 0xffffff
-    }));
+    return FACE_NUMBERS.map(n => {
+      const m = new THREE.MeshStandardMaterial({
+        map: makeFaceTexture(n, theme),
+        roughness: 0.32,
+        metalness: 0.15,
+        envMapIntensity: 0.45,
+        color: 0xffffff
+      });
+      tuneDieMaterial(m, theme);
+      return m;
+    });
   }
   function disposeMatSet(set) {
     if (!set) return;
@@ -475,7 +546,16 @@
 
     // Themed face — radial gradient from the highlight to the shadow edge.
     const faceGrad = ctx.createRadialGradient(S * 0.32, S * 0.28, 16, S * 0.5, S * 0.5, S * 0.95);
-    stops.forEach(s => faceGrad.addColorStop(s[0], s[1]));
+    const boost = !theme._solid && _themeColoured(theme);   // premium gradient skins
+    stops.forEach((s, si) => {
+      let col = s[1];
+      // The pale highlight stop is what washes premium skins out: pull it
+      // most of the way to the skin's main colour.
+      if (boost && si === 0 && stops.length > 1 && /^#[0-9a-f]{6}$/i.test(col) &&
+          /^#[0-9a-f]{6}$/i.test(stops[1][1])) col = _mixHex(col, stops[1][1], 0.6);
+      if (boost && /^#[0-9a-f]{6}$/i.test(col) && _isColoured(col)) col = _darken(_saturate(col, 0.45), 0.08);
+      faceGrad.addColorStop(s[0], col);
+    });
     ctx.fillStyle = faceGrad;
     ctx.fillRect(0, 0, S, S);
 
@@ -1198,7 +1278,9 @@
       envMapIntensity: 0.45,
       color: 0xffffff
     }));
+    dieMats.forEach(m => tuneDieMaterial(m, initTheme));
     currentThemeKey = themeSignature();
+    currentFx = (resolveDiceTheme() || {}).fx || null;
     dieMesh = new THREE.Mesh(geo, dieMats);
     dieMesh.castShadow = true;
     scene.add(dieMesh);
@@ -1635,6 +1717,7 @@
     }
     _stepCamera(dt);
     if (mode !== 'single') renderHeldMarkers();
+    stepSkinFx(performance.now());
     renderer.render(scene, camera);
 
     if (mode === 'single' && throwing) {
@@ -2501,43 +2584,43 @@
     // Only push the "strike a tough one" options when this hand can't score well.
     const smart = (bestPts < SMART_STRIKE_MAX) ? smartStrikeSuggestions(hand) : [];
 
+    // Icon tiles: each option is a small square — the category's own icon, the
+    // points and a short name. Best glows gold, strikes are red.
+    const icon = cat => {
+      try {
+        if (typeof renderIcon === 'function' && cat.icon) return renderIcon(cat.icon);
+      } catch (_) {}
+      return '';
+    };
+    const tile = (cat, cls, value) =>
+      '<button class="d3d-sug-chip' + cls + '" data-cat="' + _escSug(cat.id) + '">' +
+        '<span class="d3d-sug-ic">' + icon(cat) + '</span>' +
+        '<span class="d3d-sug-pts">' + value + '</span>' +
+        '<span class="d3d-sug-name">' + _escSug(cat.name) + '</span>' +
+      '</button>';
     let html = '';
+    let tiles = '';
+    let title = 'Tap to score';
     if (opts.length) {
-      const chips = opts.slice(0, 6).map(({ cat, points }, i) => {
-        const best = i === 0 ? ' d3d-sug-best' : '';
-        const badge = i === 0 ? '<span class="d3d-sug-badge">Best</span>' : '';
-        return '<button class="d3d-sug-chip' + best + '" data-cat="' + _escSug(cat.id) + '">' +
-          '<span class="d3d-sug-name">' + _escSug(cat.name) + '</span>' +
-          '<span class="d3d-sug-pts">' + (points | 0) + '</span>' + badge +
-          '</button>';
-      }).join('');
-      html += '<div class="d3d-sug-title">Tap to score</div>' +
-        '<div class="d3d-sug-list">' + chips + '</div>';
+      tiles += opts.slice(0, 6).map(({ cat, points }, i) =>
+        tile(cat, i === 0 ? ' d3d-sug-best' : '', points | 0)).join('');
     }
     if (smart.length) {
-      const chips = smart.map((cat, i) => {
-        const badge = i === 0 ? '<span class="d3d-sug-badge">Tough</span>' : '';
-        return '<button class="d3d-sug-chip d3d-sug-strike" data-cat="' + _escSug(cat.id) + '">' +
-          '<span class="d3d-sug-name">Strike ' + _escSug(cat.name) + '</span>' + badge + '</button>';
-      }).join('');
-      html += '<div class="d3d-sug-title d3d-sug-strike-title">' +
-        (opts.length ? 'Or sacrifice a tough one' : 'No score — strike a tough one') +
-        '</div><div class="d3d-sug-list">' + chips + '</div>';
+      tiles += smart.map(cat => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
+      if (!opts.length) title = 'No score — strike a tough one';
     }
     if (!opts.length && !smart.length) {
       // No score and nothing tough to sacrifice — surface the cheapest strike.
       const strikes = turnStrikes() || [];
-      if (strikes.length) {
-        const chips = strikes.slice(0, 6).map(({ cat }, i) => {
-          const best = i === 0 ? ' d3d-sug-best' : '';
-          const badge = i === 0 ? '<span class="d3d-sug-badge">Cheapest</span>' : '';
-          return '<button class="d3d-sug-chip d3d-sug-strike' + best + '" data-cat="' +
-            _escSug(cat.id) + '"><span class="d3d-sug-name">' + _escSug(cat.name) +
-            '</span>' + badge + '</button>';
-        }).join('');
-        html += '<div class="d3d-sug-title d3d-sug-strike-title">No score — strike one</div>' +
-          '<div class="d3d-sug-list">' + chips + '</div>';
-      }
+      tiles += strikes.slice(0, 5).map(({ cat }) => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
+      title = 'No score — strike one';
+    }
+    if (tiles) {
+      // One row up to six tiles; more than that splits into two even rows.
+      const count = (tiles.match(/d3d-sug-chip/g) || []).length;
+      const cols = count <= 6 ? Math.max(count, 4) : Math.ceil(count / 2);
+      html = '<div class="d3d-sug-title' + (opts.length ? '' : ' d3d-sug-strike-title') + '">' +
+        title + '</div><div class="d3d-sug-list" style="--d3d-cols:' + cols + '">' + tiles + '</div>';
     }
 
     if (!html) { el.innerHTML = ''; el.classList.remove('show'); return; }
@@ -3266,6 +3349,7 @@
         envMapIntensity: 0.45,
         color: 0xffffff
       }));
+      multiMats.forEach(m => tuneDieMaterial(m, theme));
     }
   }
 

@@ -526,7 +526,12 @@ const SKIN_COSTS = {
   inferno:   3000,
   venom:     3500,
   eclipse:   4000,
-  prism:     5000
+  prism:     5000,
+  // Animated tier — flames, lightning… (css/animated-skins.css)
+  blaze:     6500,
+  storm:     8000,
+  plasma:    10000,
+  vortex:    12500
 };
 
 exports.purchaseSkin = onCall(async (req) => {
