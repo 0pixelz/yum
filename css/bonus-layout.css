@@ -1,0 +1,80 @@
+/* Daily bonus popup ("chips on the table"). Applied while
+   js/bonus-layout.js has added .bn-on to #dboBonusOverlay. */
+#dboBonusOverlay.bn-on { align-items: center; padding: 14px; background: rgba(4,6,16,.86); }
+#dboBonusOverlay.bn-on .dbo-sheet {
+  max-width: 430px; max-height: calc(100dvh - 28px); border-radius: 24px;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px #000;
+  padding: 16px 14px 14px;
+  transform: translateY(18px) scale(.97); opacity: 0;
+  transition: transform .25s ease, opacity .2s ease;
+}
+#dboBonusOverlay.bn-on.open .dbo-sheet { transform: none; opacity: 1; }
+#dboBonusOverlay.bn-on .dbo-header {
+  position: static; background: none; border: 0; padding: 0; margin-bottom: 12px; gap: 8px;
+}
+#dboBonusOverlay.bn-on .dbo-header-title { font-size: 1.55rem; color: #fff; }
+#dboBonusOverlay.bn-on .dbo-wallet {
+  padding: 6px 12px; border-radius: 99px; white-space: nowrap;
+  font: 900 .74rem 'Nunito', sans-serif; color: #ffd470;
+  border: 1px solid rgba(245,166,35,.45); background: rgba(245,166,35,.1);
+}
+#dboBonusOverlay.bn-on .dbo-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; font-size: 1rem;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #aab3d3;
+  display: grid; place-items: center;
+}
+#dboBonusOverlay.bn-on .dbo-progress-bar,
+#dboBonusOverlay.bn-on .dbo-progress-label,
+#dboBonusOverlay.bn-on .dbo-feature { display: none; }
+
+.bn-tray {
+  padding: 10px; border-radius: 24px;
+  background: repeating-linear-gradient(92deg, rgba(0,0,0,.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.bn-felt {
+  padding: 12px 6px; border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,.5); box-shadow: inset 0 4px 14px rgba(0,0,0,.45);
+}
+.bn-streak { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.bn-streak b { font: 400 2.6rem/1 'Bebas Neue', cursive; color: #ffd470; }
+.bn-streak span { font: 900 .6rem/1.25 'Nunito', sans-serif; letter-spacing: 2px; color: #aab3d3; text-align: left; }
+
+#dboBonusOverlay.bn-on .dbo-streak-grid { gap: 0; padding: 0; }
+#dboBonusOverlay.bn-on .dbo-day {
+  background: none; border: 0; box-shadow: none; opacity: 1; padding: 0; gap: 5px; border-radius: 0;
+}
+.bn-chip {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  font: 900 .78rem 'Nunito', sans-serif; color: #c9d0f0;
+  background: radial-gradient(circle, #2a3566 55%, #1c2550 58%);
+  border: 3px dashed rgba(255,255,255,.25);
+}
+.dbo-day.claimed .bn-chip { background: #4ecdc4; border-color: #0d5e58; color: #06211f; }
+.dbo-day.today:not(.claimed) .bn-chip {
+  background: linear-gradient(145deg, #ffe08a, #f5a623); border-color: #8a5200; color: #2a1800;
+  box-shadow: 0 0 0 3px rgba(245,166,35,.3), 0 0 16px rgba(245,166,35,.6);
+  animation: bnLift 1.8s ease-in-out infinite;
+}
+.dbo-day.today.claimed .bn-chip { box-shadow: 0 0 0 3px rgba(78,205,196,.3); }
+.dbo-day.bn-gift:not(.today) .bn-chip { background: rgba(233,69,96,.18); border-color: rgba(233,69,96,.7); color: #ffb3c0; }
+@keyframes bnLift {
+  0%, 100% { translate: 0 -4px; scale: 1.12; }
+  50% { translate: 0 -8px; scale: 1.16; }
+}
+.bn-day { font: 900 .5rem 'Nunito', sans-serif; letter-spacing: .5px; color: #9aa3c7; }
+.dbo-day.today:not(.claimed) .bn-day { color: #ffd470; }
+
+.bn-note { margin-top: 12px; text-align: center; font: 700 .72rem 'Nunito', sans-serif; color: #aab3d3; }
+.bn-note b { display: block; font: 400 1.3rem 'Bebas Neue', cursive; letter-spacing: 2px; color: #fff; }
+#dboBonusOverlay.bn-on .dbo-claim-btn {
+  display: block; width: 100%; margin: 14px 0 0; padding: 13px 8px; border-radius: 14px;
+  font-size: .9rem; letter-spacing: 1px; box-shadow: none;
+}
+#dboBonusOverlay.bn-on .dbo-claim-btn.green { font-size: .74rem; }
+#dboBonusOverlay.bn-on .dbo-foot-note { margin-top: 9px; padding: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .dbo-day.today:not(.claimed) .bn-chip { animation: none; translate: 0 -4px; scale: 1.12; }
+}
