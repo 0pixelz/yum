@@ -37,6 +37,21 @@
 #lobbyOverlay.mn-on #profileLoginBar { margin: 10px 0 2px !important; max-width: none !important; }
 .mn-account:not(.mn-signed) #profileLoginBar { display: none !important; }
 
+/* Signed in: one compact row — provider badge, name field, Sign out */
+.mn-account.mn-signed { display: flex; align-items: flex-end; gap: 8px; }
+.mn-account.mn-signed .mn-acc-row { flex: 1; min-width: 0; order: 1; }
+.mn-account.mn-signed .mn-acc-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-account.mn-signed #profileLoginBar { display: contents !important; }
+.mn-account.mn-signed #profileLoginBar > div {
+  order: 0; flex: none; width: 37px; height: 37px; padding: 0 !important; justify-content: center;
+  border-radius: 10px !important; background: #141a2e !important; border: 1.5px solid #2f3b62 !important;
+}
+.mn-account.mn-signed #profileLoginBar > div span { display: none; }
+.mn-account.mn-signed #profileLoginBar > button {
+  order: 2; flex: none; height: 37px; padding: 0 12px !important; border-radius: 10px !important;
+  font-size: 0.74rem !important; letter-spacing: 0.3px !important; white-space: nowrap;
+}
+
 /* Sign-in popup: the three ways to sign in, over the menu */
 .mn-sign-pop {
   position: fixed; inset: 0; z-index: 1500; display: none;
