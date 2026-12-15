@@ -165,7 +165,13 @@
     var signed = !!(bar && bar.querySelector('button[onclick*="signOutProfile"]'));
     account.classList.toggle('mn-signed', signed);
     if (signed && popOpen) closeSignIn();
-    var label = signed ? 'SIGNED IN' : 'PLAYING AS GUEST';
+    var label = 'PLAYING AS GUEST';
+    if (signed) {
+      // Compact strip: the account name moves up into the label.
+      var who = bar.querySelector(':scope > div span');
+      who = who ? who.textContent.trim() : '';
+      label = 'SIGNED IN' + (who ? ' \u00b7 ' + who : '');
+    }
     if (accLabel.textContent !== label) accLabel.textContent = label;
   }
 
