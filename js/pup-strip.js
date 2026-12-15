@@ -10,6 +10,7 @@
   var prev = {};      // player key -> { pid: count }
   var fx = [];        // { key, pid, html, type: 'used' | 'new', until }
   var lastSig = '';
+  var lastSize = '', hiddenSize = '', lastScroll = 0;
   var armed = null;   // my power-up that is switched on but not scored with yet
 
   function byId(id) { return document.getElementById(id); }
@@ -67,7 +68,8 @@
   function fits(el) {
     var tray = byId('mlTray') || document.querySelector('.dice-section');
     if (!tray) return true;
-    return el.getBoundingClientRect().bottom <= tray.getBoundingClientRect().top + 1;
+    // Page position, so the answer does not change as the page scrolls.
+    return el.getBoundingClientRect().bottom + (window.scrollY || 0) <= tray.getBoundingClientRect().top + 1;
   }
 
   function chip(c, cls, tag) {
@@ -80,7 +82,7 @@
     if (!on()) {
       if (el) el.style.display = 'none';
       document.body.classList.remove('ml-pups-on');
-      prev = {}; fx = []; lastSig = ''; armed = null;
+      prev = {}; fx = []; lastSig = ''; lastSize = ''; hiddenSize = ''; armed = null;
       return;
     }
     el = host();
@@ -129,8 +131,16 @@
         label.innerHTML + '</div><div class="ml-pups-list">' + body + '</div></div>';
     }).join('');
 
-    var sig = html;
-    if (sig !== lastSig) { lastSig = sig; el.innerHTML = '<div class="ml-pups-in">' + html + '</div>'; }
+    var changed = html !== lastSig;
+    if (changed) { lastSig = html; el.innerHTML = '<div class="ml-pups-in">' + html + '</div>'; }
+    // Measuring forces a layout pass, so only do it when the chips or the
+    // screen size changed, and never while the page is being scrolled.
+    // (Reading sizes is cheap as long as nothing was changed first.)
+    var tray = byId('mlTray');
+    var size = window.innerWidth + 'x' + window.innerHeight + ':' + (tray ? tray.offsetHeight : 0) + ':' + (el.parentNode ? el.parentNode.offsetHeight - el.offsetHeight : 0);
+    if (!changed && size === lastSize && (el.style.display !== 'none' || hiddenSize === size)) return;
+    if (!changed && now - lastScroll < 500) return;
+    lastSize = size;
     el.style.display = '';
     document.body.classList.add('ml-pups-on');
     // Prefer one full line per player. If that is too tall, show only the
@@ -138,10 +148,13 @@
     el.classList.remove('ml-pups-tight');
     if (!fits(el)) {
       if (players.length === 2) el.classList.add('ml-pups-tight');
-      if (!fits(el)) { el.style.display = 'none'; document.body.classList.remove('ml-pups-on'); }
+      if (!fits(el)) { el.style.display = 'none'; hiddenSize = size; document.body.classList.remove('ml-pups-on'); }
     }
   }
 
-  function init() { tick(); setInterval(tick, 250); }
+  function init() {
+    tick(); setInterval(tick, 250);
+    window.addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
