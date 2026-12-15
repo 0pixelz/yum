@@ -30,9 +30,15 @@
       var chips = [];
       row.querySelectorAll('.lb-pups .lb-pup-icon').forEach(function (c) {
         var m = /×(\d+)\s*$/.exec(c.textContent || '');
+        var ic = c.firstElementChild ? c.firstElementChild.outerHTML : '';
+        var nm = document.createElement('span');
+        nm.className = 'pst-nm';
+        var bare = c.cloneNode(true);
+        if (bare.firstElementChild) bare.removeChild(bare.firstElementChild);
+        nm.textContent = (bare.textContent || '').replace(/\s*×\d+\s*$/, '').trim();
         chips.push({
           pid: c.getAttribute('title') || '', count: m ? +m[1] : 1,
-          html: c.innerHTML.replace(/\s*×\d+\s*$/, ''), active: c.classList.contains('lb-pup-active')
+          html: ic + nm.outerHTML, active: c.classList.contains('lb-pup-active')
         });
       });
       out.push({ key: (me ? 'me:' : 'p' + i + ':') + name, name: name, me: me, turn: row.classList.contains('lb-turn'), chips: chips });
@@ -124,10 +130,22 @@
     }).join('');
 
     var sig = html;
-    if (sig !== lastSig) { lastSig = sig; el.innerHTML = '<div class="' + (players.length === 2 ? 'ml-pups-grid' : '') + '">' + html + '</div>'; }
+    if (sig !== lastSig) { lastSig = sig; el.innerHTML = '<div class="ml-pups-in">' + html + '</div>'; }
     el.style.display = '';
     document.body.classList.add('ml-pups-on');
-    if (!fits(el)) { el.style.display = 'none'; document.body.classList.remove('ml-pups-on'); }
+    // A player with too many chips for one line gets icon-only chips.
+    el.querySelectorAll('.ml-pups-row').forEach(function (row) {
+      var list = row.querySelector('.ml-pups-list');
+      row.classList.remove('pst-icons');
+      if (list && list.scrollWidth > list.clientWidth + 1) row.classList.add('pst-icons');
+    });
+    // Prefer one full line per player. If that is too tall, put two players
+    // side by side with icon-only chips; if even that is too tall, hide.
+    el.classList.remove('ml-pups-tight');
+    if (!fits(el)) {
+      if (players.length === 2) el.classList.add('ml-pups-tight');
+      if (!fits(el)) { el.style.display = 'none'; document.body.classList.remove('ml-pups-on'); }
+    }
   }
 
   function init() { tick(); setInterval(tick, 250); }
