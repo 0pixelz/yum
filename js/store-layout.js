@@ -64,10 +64,13 @@
     };
   }
 
+  // Animated skins get their moving look from css/animated-skins.css.
+  var FX_SKINS = ['blaze', 'storm', 'plasma', 'vortex'];
   function dieHtml(skin, face, cls, extra) {
     var on = PIPS[face], cells = '';
     for (var i = 1; i <= 9; i++) cells += '<i' + (on.indexOf(i) !== -1 ? ' class="p"' : '') + '></i>';
-    return '<span class="ks-die ' + cls + (skin.halo ? ' ssu-preview-halo' : '') + '" style="' + esc(skin.style) + '"' + (extra || '') + '>' + cells + '</span>';
+    var fx = FX_SKINS.indexOf(skin.id) !== -1 ? ' ks-fx-' + skin.id : '';
+    return '<span class="ks-die ' + cls + fx + (skin.halo ? ' ssu-preview-halo' : '') + '" style="' + esc(skin.style) + '"' + (extra || '') + '>' + cells + '</span>';
   }
 
   function build(ov) {

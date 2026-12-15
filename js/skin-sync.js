@@ -23,7 +23,8 @@
     ocean:    PIP_FACES, midnight: PIP_FACES, lava:     PIP_FACES,
     rosegold: PIP_FACES, diamond:  PIP_FACES,
     celestial: PIP_FACES, inferno: PIP_FACES, venom: PIP_FACES,
-    eclipse:  PIP_FACES, prism:   PIP_FACES
+    eclipse:  PIP_FACES, prism:   PIP_FACES,
+    blaze:    PIP_FACES, storm:   PIP_FACES, plasma: PIP_FACES, vortex: PIP_FACES
   };
 
   function activeSkinId() {
@@ -356,7 +357,8 @@
       orange: 'Orange', pink: 'Pink', black: 'Black', teal: 'Teal', candy: 'Candy',
       ocean: 'Ocean', midnight: 'Midnight', lava: 'Lava', rosegold: 'Rose Gold',
       diamond: 'Diamond', celestial: 'Celestial', inferno: 'Inferno',
-      venom: 'Venom', eclipse: 'Eclipse', prism: 'Prism'
+      venom: 'Venom', eclipse: 'Eclipse', prism: 'Prism',
+      blaze: 'Blaze', storm: 'Storm', plasma: 'Plasma', vortex: 'Vortex'
     }[id] || 'Classic';
   }
 

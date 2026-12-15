@@ -329,6 +329,11 @@
     m.roughness = rich ? 0.55 : 0.32;
     m.metalness = rich ? 0.0 : 0.15;
     m.envMapIntensity = rich ? 0.16 : 0.45;
+    // Animated skins light their own faces; stepSkinFx() moves that light.
+    const fx = !!(theme && theme.fx);
+    m.emissiveMap = fx ? m.map : null;
+    if (!fx && m.emissive) { m.emissive.setHex(0x000000); m.emissiveIntensity = 1; }
+    m.needsUpdate = true;
   }
   // A single base colour expanded into a shaded face gradient + contrasting pip.
   // Holds the true colour across most of the face (only a soft top-left sheen
@@ -380,7 +385,12 @@
     inferno:  { stops: [[0,'#fde047'],[0.4,'#f97316'],[0.75,'#dc2626'],[1,'#7f1d1d']], pip:'#fff7ed', glow:'#f97316' },
     venom:    { stops: [[0,'#bef264'],[0.4,'#65a30d'],[0.75,'#166534'],[1,'#052e16']], pip:'#f7fee7', glow:'#84cc16' },
     eclipse:  { stops: [[0,'#fde68a'],[0.22,'#334155'],[0.62,'#0b1120'],[1,'#000000']], pip:'#fde68a', glow:'#facc15' },
-    prism:    { stops: [[0,'#f87171'],[0.3,'#fbbf24'],[0.55,'#22d3ee'],[0.8,'#a78bfa'],[1,'#f472b6']], pip:'#1f1147', glow:'#f472b6' }
+    prism:    { stops: [[0,'#f87171'],[0.3,'#fbbf24'],[0.55,'#22d3ee'],[0.8,'#a78bfa'],[1,'#f472b6']], pip:'#1f1147', glow:'#f472b6' },
+    // Animated tier — the faces glow and move while the dice are on the table.
+    blaze:    { stops: [[0,'#ffb347'],[0.35,'#e8480c'],[0.75,'#8f1408'],[1,'#2a0705']], pip:'#fff3b0', glow:'#fde047', fx:'blaze' },
+    storm:    { stops: [[0,'#4a69a8'],[0.4,'#1c2a4d'],[1,'#060a16']], pip:'#eaf6ff', glow:'#7dd3fc', fx:'storm' },
+    plasma:   { stops: [[0,'#ff5be0'],[0.4,'#7c3aed'],[0.75,'#1aa7c9'],[1,'#2a0f66']], pip:'#ffffff', glow:'#f0abfc', fx:'plasma' },
+    vortex:   { stops: [[0,'#000000'],[0.25,'#2a0f66'],[0.6,'#6d28d9'],[1,'#05010d']], pip:'#fdf4ff', glow:'#c084fc', fx:'vortex' }
   };
   // Flat colour skins — base colour + pip, expanded into a shaded gradient.
   const SOLID_THEMES = {
@@ -433,11 +443,44 @@
         if (m.map && m.map !== tex) { try { m.map.dispose(); } catch (_) {} }
         m.map = tex;
         tuneDieMaterial(m, theme);
+        // Animated skins light their own faces; stepSkinFx() moves that light.
         m.needsUpdate = true;
       });
     };
     update(dieMats);
     update(multiMats);
+    currentFx = theme.fx || null;
+  }
+
+  // ── Animated skins ──────────────────────────────────────────────
+  // Flicker (blaze), lightning flashes (storm), colour flow (plasma) and a slow
+  // breathing swirl (vortex), done by driving the faces' own glow every frame.
+  let currentFx = null, _fxFlashAt = 0, _fxFlash = 0;
+  function stepSkinFx(now) {
+    if (!currentFx || !THREE) return;
+    const t = now / 1000;
+    let r = 1, g = 1, b = 1, k = 0;
+    if (currentFx === 'blaze') {
+      const f = 0.5 + 0.25 * Math.sin(t * 9.1) + 0.15 * Math.sin(t * 23.7 + 1.3) + 0.1 * Math.sin(t * 41.3);
+      k = 0.35 + 0.4 * Math.max(0, f);
+      r = 1; g = 0.45 + 0.3 * Math.max(0, f); b = 0.08;
+    } else if (currentFx === 'storm') {
+      if (now > _fxFlashAt) { _fxFlash = 1; _fxFlashAt = now + 900 + Math.random() * 2200; }
+      _fxFlash *= 0.86;
+      const strobe = _fxFlash > 0.25 && Math.sin(t * 70) > 0 ? 1 : 0.55;
+      k = 0.12 + 2.2 * _fxFlash * strobe;
+      r = 0.7; g = 0.9; b = 1;
+    } else if (currentFx === 'plasma') {
+      const h = (t * 0.22) % 1;
+      r = 0.5 + 0.5 * Math.sin(6.283 * h); g = 0.5 + 0.5 * Math.sin(6.283 * (h + 0.33)); b = 0.5 + 0.5 * Math.sin(6.283 * (h + 0.66));
+      k = 0.55 + 0.2 * Math.sin(t * 3.1);
+    } else if (currentFx === 'vortex') {
+      const p = 0.5 + 0.5 * Math.sin(t * 1.6);
+      r = 0.6 + 0.4 * p; g = 0.3 + 0.5 * (1 - p); b = 1;
+      k = 0.25 + 0.6 * p;
+    }
+    const apply = mats => { if (mats) mats.forEach(m => { if (m && m.emissive) { m.emissive.setRGB(r, g, b); m.emissiveIntensity = k; } }); };
+    apply(dieMats); apply(multiMats);
   }
 
   // ── Free per-die colour palette ──────────────────────────────────
@@ -1237,6 +1280,7 @@
     }));
     dieMats.forEach(m => tuneDieMaterial(m, initTheme));
     currentThemeKey = themeSignature();
+    currentFx = (resolveDiceTheme() || {}).fx || null;
     dieMesh = new THREE.Mesh(geo, dieMats);
     dieMesh.castShadow = true;
     scene.add(dieMesh);
@@ -1673,6 +1717,7 @@
     }
     _stepCamera(dt);
     if (mode !== 'single') renderHeldMarkers();
+    stepSkinFx(performance.now());
     renderer.render(scene, camera);
 
     if (mode === 'single' && throwing) {

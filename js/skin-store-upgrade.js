@@ -26,7 +26,8 @@
     'emerald','ruby','sapphire','sunset','aurora',
     'obsidian','phantom','toxic','lava','frost',
     'royal','cosmic','dragon','mythic','diamond',
-    'celestial','inferno','venom','eclipse','prism'
+    'celestial','inferno','venom','eclipse','prism',
+    'blaze','storm','plasma','vortex'
   ];
 
   function getActive() {
@@ -144,7 +145,7 @@
       body.skin-prism .dice-section .die:not(.held) { background:conic-gradient(from 0deg,#f87171,#fbbf24,#a3e635,#22d3ee,#a78bfa,#f472b6,#f87171)!important;color:#1f1147!important;border:1px solid rgba(255,255,255,.7)!important;--halo:236,72,153;animation:skinUpgradeHeartbeat 1.5s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce){ body[class*="skin-"] .dice-section .die:not(.held){animation:none!important} }
       body.skin-classic .dice-section .die,
-      body:not(.skin-gold):not(.skin-neon):not(.skin-ice):not(.skin-fire):not(.skin-galaxy):not(.skin-emerald):not(.skin-ruby):not(.skin-sapphire):not(.skin-sunset):not(.skin-aurora):not(.skin-obsidian):not(.skin-phantom):not(.skin-toxic):not(.skin-lava):not(.skin-frost):not(.skin-royal):not(.skin-cosmic):not(.skin-dragon):not(.skin-mythic):not(.skin-diamond):not(.skin-celestial):not(.skin-inferno):not(.skin-venom):not(.skin-eclipse):not(.skin-prism) .dice-section .die {
+      body:not(.skin-gold):not(.skin-neon):not(.skin-ice):not(.skin-fire):not(.skin-galaxy):not(.skin-emerald):not(.skin-ruby):not(.skin-sapphire):not(.skin-sunset):not(.skin-aurora):not(.skin-obsidian):not(.skin-phantom):not(.skin-toxic):not(.skin-lava):not(.skin-frost):not(.skin-royal):not(.skin-cosmic):not(.skin-dragon):not(.skin-mythic):not(.skin-diamond):not(.skin-blaze):not(.skin-storm):not(.skin-plasma):not(.skin-vortex):not(.skin-celestial):not(.skin-inferno):not(.skin-venom):not(.skin-eclipse):not(.skin-prism) .dice-section .die {
         background: var(--yum-custom-die-bg, #f8f8f8) !important;
         color: var(--yum-custom-die-fg, #111) !important;
       }
