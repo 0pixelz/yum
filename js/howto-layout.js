@@ -93,36 +93,61 @@
 
   var clips = [], timer = null;
 
+  var LABELS = { roll: 'ROLL AND HOLD', score: 'PICK A SCORE', bonus: 'UPPER BONUS', pup: 'POWER-UPS' };
+  var TABS = ['play', 'score', 'pups', 'mega', 'tips'];
+  var tab = 'play';
+
   function build() {
-    var body = document.querySelector('#howToPlayOverlay .howto-body');
-    if (!body || body.dataset.hc) return;
-    body.dataset.hc = '1';
-    var secs = body.querySelectorAll('.howto-section');
-    function add(id, label, before) {
-      if (!before || !before.parentNode) return;
-      var el = clip(id, label, SCENES[id].html);
-      before.parentNode.insertBefore(el, before);
+    var sheet = document.querySelector('#howToPlayOverlay .howto-sheet');
+    if (!sheet || sheet.dataset.hc) return;
+    sheet.dataset.hc = '1';
+    sheet.querySelectorAll('[data-hc]').forEach(function (ph) {
+      var id = ph.dataset.hc;
+      if (!SCENES[id]) return;
+      var el = clip(id, LABELS[id], SCENES[id].html);
+      ph.parentNode.replaceChild(el, ph);
       var dots = el.querySelector('.hc-dots');
       SCENES[id].frames.forEach(function () { dots.appendChild(document.createElement('i')); });
       clips.push({ id: id, el: el, stage: el.querySelector('.hc-stage'), cap: el.querySelector('.hc-cap'), dots: dots.children, i: -1, at: 0 });
-    }
-    if (secs[0]) add('roll', 'ROLL AND HOLD', secs[0].querySelector('.howto-list'));
-    if (secs[1]) {
-      add('score', 'PICK A SCORE', secs[1].querySelector('.howto-table-wrap'));
-      add('bonus', 'UPPER BONUS', secs[1].querySelector('.howto-tip'));
-    }
-    var pu = byId('howtoPowerupSection');
-    if (pu) add('pup', 'POWER-UPS', pu.querySelector('.howto-list'));
-    // Number badges on section titles ("1 · Your Turn" -> badge + text).
-    body.querySelectorAll('.howto-section-title').forEach(function (t) {
-      var n = t.firstChild;
-      if (!n || n.nodeType !== 3) return;
-      var m = /^\s*(\d+)\s*·\s*(.*)$/.exec(n.textContent);
-      if (!m) return;
-      n.textContent = m[2] + ' ';
-      var b = document.createElement('span'); b.className = 'hc-num'; b.textContent = m[1];
-      t.insertBefore(b, n);
     });
+    sheet.querySelectorAll('.ht-dice').forEach(function (d) {
+      d.innerHTML = (d.dataset.dice || '').split(',').map(function (v) { return '<i>' + die(+v) + '</i>'; }).join('');
+    });
+    var tabs = byId('htTabs');
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.ht-tab') : null;
+      if (b) show(b.dataset.tab);
+    });
+    var next = byId('htNext');
+    if (next) {
+      next.removeAttribute('onclick');
+      next.addEventListener('click', function () {
+        var i = TABS.indexOf(tab);
+        if (i < TABS.length - 1) show(TABS[i + 1]); else if (window.closeHowToPlay) window.closeHowToPlay();
+      });
+    }
+  }
+
+  function show(name) {
+    if (TABS.indexOf(name) < 0) name = 'play';
+    tab = name;
+    var sheet = document.querySelector('#howToPlayOverlay .howto-sheet');
+    if (!sheet) return;
+    sheet.querySelectorAll('.ht-tab').forEach(function (b) {
+      var onn = b.dataset.tab === name;
+      b.classList.toggle('on', onn);
+      if (onn && b.scrollIntoView) try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    });
+    sheet.querySelectorAll('.ht-page').forEach(function (p) { p.classList.toggle('on', p.dataset.page === name); });
+    var body = sheet.querySelector('.howto-body');
+    if (body) body.scrollTop = 0;
+    var next = byId('htNext'), i = TABS.indexOf(name);
+    if (next) {
+      var nb = i < TABS.length - 1 ? sheet.querySelector('.ht-tab[data-tab="' + TABS[i + 1] + '"] span') : null;
+      next.textContent = nb ? 'NEXT: ' + nb.textContent.toUpperCase() : 'GOT IT';
+      next.classList.toggle('ht-last', !nb);
+    }
+    clips.forEach(function (c) { c.i = -1; c.at = 0; });
   }
 
   function step(c, now) {
@@ -138,7 +163,7 @@
   // Only clips on screen advance, so a hidden one starts from its first frame.
   function visible(c) {
     var r = c.el.getBoundingClientRect();
-    return r.bottom > 60 && r.top < window.innerHeight - 40;
+    return r.width > 0 && r.bottom > 60 && r.top < window.innerHeight - 40;
   }
 
   function tick() {
@@ -152,9 +177,9 @@
   }
   function start() {
     build();
-    clips.forEach(function (c) { c.i = -1; c.at = 0; });
-    var body = document.querySelector('#howToPlayOverlay .howto-body');
-    if (body) body.scrollTop = 0;
+    // In a Power-Up or Mega Yam game, open on that mode's page.
+    var pu = byId('howtoPowerupSection'), my = byId('howtoMegaYamSection');
+    show(pu && pu.classList.contains('howto-section-active') ? 'pups' : my && my.classList.contains('howto-section-active') ? 'mega' : 'play');
     if (!timer) timer = setInterval(tick, 120);
     setTimeout(tick, 60);
   }

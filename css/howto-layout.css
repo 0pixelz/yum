@@ -1,21 +1,102 @@
-/* How to Play: sheet restyle and animated demo clips (see js/howto-layout.js). */
+/* How to Play: full-height tabbed guide with animated demo clips
+   (see js/howto-layout.js). */
 #howToPlayOverlay { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-#howToPlayOverlay .howto-sheet { background: radial-gradient(120% 60% at 50% 0%, #1d2757 0%, #121834 55%, #0d1228 100%); border-top: 2px solid rgba(245,166,35,.55); box-shadow: 0 -18px 50px rgba(0,0,0,.55); }
-#howToPlayOverlay .howto-header { background: transparent; border-bottom: 1px solid rgba(255,255,255,.08); }
-#howToPlayOverlay .howto-header-title { font-size: 1.6rem; }
+#howToPlayOverlay .howto-sheet {
+  height: 94dvh; max-height: 94dvh; background: radial-gradient(120% 50% at 50% 0%, #212c63 0%, #121834 50%, #0c1126 100%);
+  border-top: 2px solid rgba(245,166,35,.6); box-shadow: 0 -18px 50px rgba(0,0,0,.6);
+}
+#howToPlayOverlay .howto-header { background: transparent; border: 0; padding: 14px 16px 8px; }
+#howToPlayOverlay .howto-header-title { font-size: 1.7rem; letter-spacing: 3px; }
 #howToPlayOverlay .howto-close { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.08); font-size: 1rem; color: #c3cbee; }
-#howToPlayOverlay .howto-intro { border-radius: 14px; font-weight: 700; }
-#howToPlayOverlay .howto-section { margin-bottom: 22px; }
-#howToPlayOverlay .howto-section-title { display: flex; align-items: center; gap: 9px; font-size: 1.3rem; margin-bottom: 10px; }
-.hc-num { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px; font-size: 1.05rem; color: #0d1228; background: linear-gradient(145deg, #8fe6df, #4ecdc4); box-shadow: 0 3px 0 #2b8a84; }
-#howToPlayOverlay .howto-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-#howToPlayOverlay .howto-list li { position: relative; margin: 0; padding: 9px 12px 9px 30px; border-radius: 11px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06); font-size: .86rem; line-height: 1.4; }
-#howToPlayOverlay .howto-list li::before { content: ''; position: absolute; left: 12px; top: 15px; width: 8px; height: 8px; border-radius: 3px; background: #4ecdc4; rotate: 45deg; }
-#howToPlayOverlay .howto-table-wrap { border-radius: 14px; }
-#howToPlayOverlay .howto-done-btn { min-height: 54px; border-radius: 16px; }
-#howToPlayOverlay.open .howto-intro, #howToPlayOverlay.open .howto-section, #howToPlayOverlay.open .howto-mode-banner { animation: hcRise .45s ease-out both; }
-#howToPlayOverlay.open .howto-section:nth-of-type(1) { animation-delay: .08s; }
-@keyframes hcRise { from { opacity: 0; transform: translateY(14px); } }
+
+.ht-tabs { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 4px 14px 12px; scrollbar-width: none; border-bottom: 1px solid rgba(255,255,255,.08); }
+.ht-tabs::-webkit-scrollbar { display: none; }
+.ht-tab {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; cursor: pointer;
+  font: 900 .78rem 'Nunito', sans-serif; letter-spacing: .5px; color: #aab4e0; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.1);
+  transition: background .2s ease, color .2s ease, border-color .2s ease, transform .15s cubic-bezier(.34,1.6,.64,1);
+}
+.ht-tab:active { transform: scale(.94); }
+.ht-tab.on { color: #0d1228; background: linear-gradient(180deg, #ffd98a, #f5a623); border-color: #f5a623; box-shadow: 0 3px 0 #a86a0c, 0 6px 14px rgba(245,166,35,.35); }
+
+#howToPlayOverlay .howto-body { flex: 1; padding: 16px 16px 20px; }
+.ht-page { display: none; }
+.ht-page.on { display: block; }
+.ht-page.on > * { animation: htIn .4s cubic-bezier(.2,.8,.2,1) both; }
+.ht-page.on > :nth-child(2) { animation-delay: .04s; } .ht-page.on > :nth-child(3) { animation-delay: .08s; }
+.ht-page.on > :nth-child(4) { animation-delay: .12s; } .ht-page.on > :nth-child(5) { animation-delay: .16s; }
+.ht-page.on > :nth-child(n+6) { animation-delay: .2s; }
+@keyframes htIn { from { opacity: 0; transform: translateY(16px); } }
+/* The old per-mode highlight boxes do not apply to pages. */
+#howToPlayOverlay .ht-page.howto-section-active, #howToPlayOverlay .ht-page.howto-section-dim { background: none; border: 0; padding: 0; margin: 0; opacity: 1; }
+
+.ht-h { margin: 2px 0 4px; font: 400 2.3rem/1 'Bebas Neue', cursive; letter-spacing: 2px; color: #fff; }
+.ht-h em { font-style: normal; color: #ffd470; text-shadow: 0 0 18px rgba(255,212,112,.45); }
+.ht-lead { margin: 0 0 14px; font: 700 .92rem/1.4 'Nunito', sans-serif; color: #aab4e0; }
+.ht-sub { margin: 18px 0 8px; font: 900 .68rem 'Nunito', sans-serif; letter-spacing: 2.5px; text-transform: uppercase; color: #4ecdc4; }
+.ht-page h3 { margin: 0; font: 900 .95rem 'Nunito', sans-serif; color: #fff; }
+.ht-page p { margin: 0; }
+.ht-page strong { color: #ffd470; font-weight: 900; }
+
+/* Numbered steps on a rail */
+.ht-steps { position: relative; display: grid; gap: 8px; margin: 4px 0 12px; }
+.ht-steps::before { content: ''; position: absolute; left: 21px; top: 20px; bottom: 20px; width: 2px; background: linear-gradient(#4ecdc4, rgba(78,205,196,.1)); }
+.ht-step { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 6px; border-radius: 14px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07); }
+.ht-step > b { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; font: 400 1.25rem 'Bebas Neue', cursive; color: #0d1228; background: linear-gradient(145deg, #8fe6df, #4ecdc4); box-shadow: 0 3px 0 #2b8a84; }
+.ht-step p, .ht-tip p, .ht-cat p { font: 700 .82rem/1.35 'Nunito', sans-serif; color: #aab4e0; margin-top: 1px; }
+
+/* Callouts */
+.ht-note { --n: #f5a623; display: flex; align-items: center; gap: 11px; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--n) 12%, transparent); border: 1.5px solid color-mix(in srgb, var(--n) 50%, transparent); }
+.ht-note.ht-teal { --n: #4ecdc4; } .ht-note.ht-red { --n: #e94560; }
+.ht-note > i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 1rem; color: #0d1228; background: var(--n); }
+.ht-note.ht-red > i { color: #fff; }
+.ht-note p { font: 700 .86rem/1.4 'Nunito', sans-serif; color: #fff; }
+
+/* Category cards with example dice */
+.ht-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ht-cat { padding: 11px 10px; border-radius: 14px; text-align: center; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.ht-cat h3 { margin-top: 8px; }
+.ht-cat.ht-wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; text-align: left; }
+.ht-cat.ht-wide h3 { margin-top: 0; }
+.ht-cat.ht-yam { background: rgba(245,166,35,.12); border-color: rgba(245,166,35,.5); }
+.ht-cat.ht-yam h3 { color: #ffd470; }
+.ht-dice { display: inline-flex; gap: 3px; flex: none; }
+.ht-dice i { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(145deg, #ffffff, #e4e1d6); box-shadow: 0 2px 0 #b9b5a6; }
+
+/* Power-up page */
+.ht-earn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.ht-earn div { padding: 10px 8px; border-radius: 14px; text-align: center; background: rgba(167,139,250,.1); border: 1.5px solid rgba(167,139,250,.4); }
+.ht-earn b { display: block; font: 400 1.25rem 'Bebas Neue', cursive; letter-spacing: 1.5px; color: #c4b5fd; }
+.ht-earn span { display: block; font: 700 .7rem/1.3 'Nunito', sans-serif; color: #c3cbee; }
+#howToPlayOverlay .howto-pup-grid { gap: 8px; margin-top: 0; }
+#howToPlayOverlay .howto-pup { border: 1px solid color-mix(in srgb, var(--pup-col) 35%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--pup-col) 8%, #141b3c); padding: 11px 12px; }
+#howToPlayOverlay .howto-pup-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; font-size: 1.3rem; color: #0d1228; background: linear-gradient(145deg, color-mix(in srgb, var(--pup-col) 65%, #fff), var(--pup-col)); }
+#howToPlayOverlay .howto-pup-name { font-size: .95rem; font-weight: 900; }
+#howToPlayOverlay .howto-pup-desc { font-size: .8rem; font-weight: 700; color: #aab4e0; }
+
+/* Mega Yam page */
+.ht-big { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px 16px; border-radius: 18px; text-align: center;
+  background: radial-gradient(100% 120% at 50% 0%, #5b2a8e 0%, #2a1650 70%); border: 2px solid #c084fc; box-shadow: 0 0 26px rgba(192,132,252,.35); }
+.ht-big .ht-dice i { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(145deg, #ffe08a, #f5b52e); box-shadow: 0 3px 0 #b86c0c; animation: hcHop 1.8s cubic-bezier(.34,1.7,.64,1) infinite; }
+.ht-big .ht-dice i:nth-child(2) { animation-delay: .08s; } .ht-big .ht-dice i:nth-child(3) { animation-delay: .16s; }
+.ht-big .ht-dice i:nth-child(4) { animation-delay: .24s; } .ht-big .ht-dice i:nth-child(5) { animation-delay: .32s; }
+.ht-big b { font: 400 3.6rem/1 'Bebas Neue', cursive; letter-spacing: 3px; color: #ffd470; text-shadow: 0 0 22px rgba(255,212,112,.6), 0 4px 0 rgba(0,0,0,.35); animation: htPulse 1.8s ease-in-out infinite; }
+.ht-big p { font: 800 .86rem 'Nunito', sans-serif; color: #e9d5ff; }
+@keyframes htPulse { 50% { transform: scale(1.07); } }
+.ht-pay { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 12px; }
+.ht-pay div { padding: 8px 4px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.ht-pay span { display: block; font: 800 .62rem 'Nunito', sans-serif; color: #aab4e0; }
+.ht-pay b { font: 400 1.4rem 'Bebas Neue', cursive; color: #c084fc; }
+
+/* Tips */
+.ht-tip { display: flex; align-items: center; gap: 13px; margin-bottom: 9px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.ht-tip > i { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; font-size: 1.3rem; color: #0d1228; background: linear-gradient(145deg, #ffd98a, #f5a623); box-shadow: 0 3px 0 #a86a0c; }
+
+/* Footer button: walks through the pages, then closes */
+.ht-foot { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(255,255,255,.08); background: rgba(12,17,38,.85); }
+#howToPlayOverlay .howto-done-btn { margin: 0; min-height: 52px; border-radius: 16px; letter-spacing: 2px; color: #0d1228; background: linear-gradient(180deg, #8fe6df, #4ecdc4); box-shadow: 0 5px 0 #2b8a84, 0 10px 22px rgba(78,205,196,.3); transition: transform .1s ease, box-shadow .1s ease; }
+#howToPlayOverlay .howto-done-btn.ht-last { color: #fff; background: linear-gradient(180deg, #ff6b81, #e94560); box-shadow: 0 5px 0 #9c2238, 0 10px 22px rgba(233,69,96,.3); }
+#howToPlayOverlay .howto-done-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b8a84; }
 
 /* ── Clip frame ── */
 .hc { margin: 0 0 12px; border-radius: 18px; padding: 8px; background: linear-gradient(180deg, #8a5a2b, #5e3b18); box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18); }
@@ -112,7 +193,7 @@
 .hc-dbl .hc-row-big b { background: #f5a623; color: #0d1228; border-color: #f5a623; animation: hcPop .5s cubic-bezier(.34,1.8,.64,1); }
 
 @media (prefers-reduced-motion: reduce) {
-  #howToPlayOverlay .hc *, #howToPlayOverlay .hc *::after, #howToPlayOverlay.open .howto-intro, #howToPlayOverlay.open .howto-section { animation: none !important; transition: none !important; }
+  #howToPlayOverlay .hc *, #howToPlayOverlay .hc *::after, .ht-page.on > *, .ht-big b, .ht-big .ht-dice i { animation: none !important; transition: none !important; }
 }
 .hc-cap { display: block; }
 .hc[data-clip="score"] .hc-stage { height: 204px; gap: 9px; }
@@ -123,3 +204,4 @@
 .hc[data-clip="score"] .hc-face { box-shadow: 0 3px 0 #b9b5a6, 0 5px 8px rgba(0,0,0,.35); }
 .hc-die.hc-held .hc-face { background: linear-gradient(145deg, #ffc65a, #f39a1c); box-shadow: 0 4px 0 #b86c0c, 0 0 14px rgba(245,166,35,.6); }
 .hc-win .hc-face { background: linear-gradient(145deg, #ffe08a, #f5b52e); box-shadow: 0 4px 0 #b86c0c, 0 0 18px rgba(255,212,112,.8); }
+.ht-page .ht-lead { margin: 0 0 14px; }
