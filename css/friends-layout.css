@@ -1,0 +1,130 @@
+/* Friends panel — "Table" look to match the lobby, store and profile.
+   Pure restyle of the drawer friends.js builds; no behaviour changes. */
+aside#friendsDrawer {
+  width: min(430px, 100vw);
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  font-family: 'Nunito', sans-serif;
+}
+#friendsDrawer .fr-head {
+  background: none; border-bottom: none;
+  padding: max(18px, env(safe-area-inset-top)) 18px 6px;
+}
+#friendsDrawer .fr-head-title {
+  font-size: 1.55rem; letter-spacing: 3px; color: #fff;
+  display: flex; align-items: center; gap: 9px;
+}
+#friendsDrawer .fr-head-title .icn { color: #ffd470; font-size: 1.15rem; }
+#friendsDrawer .fr-head-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+  color: #aab3d3; font-size: 0.85rem;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#friendsDrawer .fr-body { padding: 8px 18px 28px; }
+
+#friendsDrawer .fr-section-label {
+  font-family: 'Nunito', sans-serif; font-weight: 900;
+  font-size: 0.66rem; letter-spacing: 3px; color: #9aa3c7;
+  margin: 18px 2px 8px;
+}
+#friendsDrawer .fr-body > .fr-section-label:first-child { display: none; }
+
+/* Friend code on the felt */
+#friendsDrawer .fr-mycode-box {
+  position: relative; padding: 24px 20px 20px; border: none; border-radius: 24px; text-align: center;
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0.07) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #8a5a2b, #5d3a18);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+#friendsDrawer .fr-mycode-box::before {
+  content: ''; position: absolute; inset: 10px; border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #34477f, #1a2550);
+  border: 2px solid rgba(78,205,196,0.55);
+  box-shadow: inset 0 6px 18px rgba(0,0,0,0.35);
+}
+#friendsDrawer .fr-mycode-box > * { position: relative; }
+#friendsDrawer .fr-mycode-label {
+  font-size: 0.62rem; letter-spacing: 3px; font-weight: 900; color: #9aa3c7; margin: 4px 0 8px;
+}
+#friendsDrawer .fr-mycode-row { flex-wrap: wrap; justify-content: center; gap: 8px; }
+#friendsDrawer .fr-mycode-val {
+  flex: 1 0 100%; box-sizing: border-box; text-align: center;
+  background: rgba(8,12,28,0.55); border: 1px solid rgba(255,212,112,0.3); border-radius: 12px;
+  padding: 10px 12px; font-size: 0.9rem; letter-spacing: 0.5px; color: #ffd470;
+  text-shadow: 0 0 12px rgba(245,166,35,0.35);
+}
+#friendsDrawer .fr-mycode-btn {
+  min-width: 96px; height: 36px; padding: 0 18px; border-radius: 999px;
+  background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; font-weight: 900; font-size: 0.74rem; letter-spacing: 1px;
+}
+#friendsDrawer .fr-mycode-btn:last-of-type {
+  background: rgba(245,166,35,0.16); border-color: rgba(255,212,112,0.55); color: #ffd470;
+}
+#friendsDrawer .fr-mycode-btn:active { transform: scale(0.96); }
+#friendsDrawer .fr-mycode-hint { margin: 10px 0 2px; font-size: 0.68rem; color: #9aa3c7; }
+
+/* Add a friend: one pill with the button inside */
+#friendsDrawer .fr-add-row {
+  gap: 0; margin-top: 0; padding: 4px; border-radius: 999px;
+  background: rgba(8,12,28,0.55); border: 1px solid rgba(255,255,255,0.12);
+}
+#friendsDrawer .fr-add-row:focus-within { border-color: rgba(255,212,112,0.55); }
+#friendsDrawer .fr-add-input {
+  min-width: 0; background: none; border: none; padding: 0 12px 0 14px;
+  font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.85rem;
+}
+#friendsDrawer .fr-add-input::placeholder { color: #6f79a3; }
+#friendsDrawer .fr-add-btn {
+  height: 36px; padding: 0 22px; border: none; border-radius: 999px;
+  background: linear-gradient(180deg, #ffd470, #f5a623); color: #231a05;
+  font-size: 0.78rem; letter-spacing: 1px;
+  box-shadow: 0 3px 0 #a86b0c;
+}
+#friendsDrawer .fr-add-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a86b0c; }
+
+/* Player rows */
+#friendsDrawer .fr-list { gap: 7px; }
+#friendsDrawer .fr-row {
+  gap: 11px; padding: 9px 10px 9px 9px; border-radius: 16px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+}
+#friendsDrawer .fr-row.online { border-color: rgba(78,205,196,0.5); background: rgba(78,205,196,0.07); }
+#friendsDrawer .fr-row.in-game { border-color: rgba(255,212,112,0.45); background: rgba(245,166,35,0.07); }
+#friendsDrawer .fr-avatar {
+  width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; overflow: visible;
+  background: rgba(8,12,28,0.5); box-shadow: 0 0 0 2px rgba(255,255,255,0.12);
+}
+#friendsDrawer .fr-avatar > svg, #friendsDrawer .fr-avatar > img { border-radius: 50%; }
+#friendsDrawer .fr-row.online .fr-avatar { box-shadow: 0 0 0 2px #4ecdc4; }
+#friendsDrawer .fr-row.in-game .fr-avatar { box-shadow: 0 0 0 2px #ffd470; }
+#friendsDrawer .fr-avatar-dot { right: -1px; bottom: -1px; border-color: #141b3c; }
+#friendsDrawer .fr-name { font-size: 0.95rem; }
+#friendsDrawer .fr-status { font-size: 0.68rem; color: #9aa3c7; }
+#friendsDrawer .fr-invite-btn, #friendsDrawer .fr-add-recent-btn {
+  height: 32px; padding: 0 14px; border-radius: 999px; font-size: 0.7rem; letter-spacing: 1px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+#friendsDrawer .fr-add-recent-btn { background: rgba(245,166,35,0.14); border-color: rgba(255,212,112,0.55); color: #ffd470; }
+#friendsDrawer .fr-invite-btn:not(:disabled) {
+  background: linear-gradient(180deg, #5fe0d6, #36b3aa); border: none; color: #06302d;
+  box-shadow: 0 3px 0 #1f7d76;
+}
+#friendsDrawer .fr-invite-btn:disabled { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #7f89b3; opacity: 1; }
+#friendsDrawer .fr-remove-btn {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  background: rgba(255,255,255,0.06); color: #7f89b3; font-size: 0.95rem; line-height: 1;
+}
+
+/* Empty list: an open seat, like the lobby */
+#friendsDrawer .fr-empty {
+  padding: 22px 16px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.16);
+  font-size: 0.8rem; line-height: 1.5; color: #9aa3c7;
+}
+#friendsDrawer .fr-empty::before {
+  content: '+'; display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%;
+  border: 1.5px dashed rgba(255,255,255,0.25); color: #7f89b3; font-size: 1.2rem; font-weight: 800;
+}
