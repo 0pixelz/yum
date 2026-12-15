@@ -447,3 +447,25 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
   body.ml-on #botActionPopup .bap-box *,
   body.ml-on #botActionPopup .bap-box::after { animation: none !important; }
 }
+
+/* ── 3D roll: Roll-again row as a slim bar under the table ──
+   js/dice-3d-throw.js frames the tray above a strip kept free for it. */
+#dice3dOverlay .d3d-reroll { bottom: 12px; }
+#dice3dOverlay .d3d-rr-row { align-items: stretch; gap: 8px; }
+#dice3dOverlay .d3d-rr-btn {
+  flex-direction: row; align-items: center; gap: 10px;
+  padding: 0 20px; height: 48px; border-radius: 16px; white-space: nowrap;
+  font-size: 1.15rem; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  background: linear-gradient(135deg, rgba(20,60,70,.88), rgba(60,48,20,.82));
+}
+#dice3dOverlay .d3d-rr-card {
+  flex-direction: row; gap: 7px; padding: 0 14px; height: 48px; border-radius: 16px;
+  font-size: .95rem; line-height: 1; white-space: nowrap;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  background: linear-gradient(135deg, rgba(70,50,14,.88), rgba(40,30,12,.82));
+}
+#dice3dOverlay .d3d-rr-card br { display: none; }
+@media (max-height: 620px) {
+  #dice3dOverlay .d3d-reroll { bottom: 8px; }
+  #dice3dOverlay .d3d-rr-btn, #dice3dOverlay .d3d-rr-card { height: 40px; }
+}
