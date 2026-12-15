@@ -47,6 +47,7 @@
     purchaseSkin: ({ skinId }) => call('purchaseSkin', { skinId }),
     purchaseAvatar: ({ avatarId }) => call('purchaseAvatar', { avatarId }),
     grantAchievementCredits: ({ achievementId }) => call('grantAchievementCredits', { achievementId }),
-    setUsername: ({ name }) => call('setUsername', { name })
+    setUsername: ({ name }) => call('setUsername', { name }),
+    claimInviteReward: ({ inviterUid }) => call('claimInviteReward', { inviterUid })
   };
 })();

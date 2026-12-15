@@ -1108,6 +1108,8 @@
     attachFriendPresence(code);
     renderFriendList();
     showToast('<i class="icn icn-check"></i> Friend added!');
+    // A new player adding their inviter's code also counts as an invite.
+    try { if (window.YamioInvite) window.YamioInvite.setInviter(code); } catch (e) {}
   }
 
   function removeFriend(uidEnc) {
@@ -1369,10 +1371,10 @@
   // Native share sheet with the add-me link; falls back to copying it.
   async function shareLink() {
     const url = friendLink();
-    const text = 'Add me as a friend on Yamio!';
+    const text = 'Play Yamio with me! Join with my link and sign in, and we both get 25 free credits.';
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Add me on Yamio', text, url });
+        await navigator.share({ title: 'Play Yamio with me', text, url });
         closeShareModal();
         return;
       }
