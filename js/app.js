@@ -2149,13 +2149,52 @@ function showMpGameOver() {
 }
 
 let _toastTimer = null;
+
+// A power-up message becomes a card: the power-up's icon, its name, who used
+// it and what it does. Returns card HTML, or null for an ordinary message.
+function _toastPowerupCard(msg) {
+  if (typeof POWERUPS === 'undefined' || typeof powerupMode === 'undefined' || !powerupMode) return null;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = msg;
+  const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+  const low = text.toLowerCase();
+  let pup = null, at = -1;
+  POWERUPS.forEach(p => {
+    const i = low.indexOf(p.name.toLowerCase());
+    if (i !== -1 && (at === -1 || i < at)) { pup = p; at = i; }
+  });
+  const used = /^(.*?)\s+used\s+(.*)$/i.exec(text);
+  if (!pup && !used) return null;
+  const esc = window.escapeHtml || (x => x);
+  const trim = x => x.replace(/^[\s!.:,—–-]+/, '').replace(/^[a-z]/, c => c.toUpperCase());
+  let eyebrow = 'POWER-UP', name, sub;
+  if (used) {
+    eyebrow = used[1] + ' used';
+    if (pup) { name = pup.name; sub = trim(text.slice(at + pup.name.length)); }
+    else { const m = /^([^!→(—]+)(.*)$/.exec(used[2]) || [0, used[2], '']; name = m[1].trim(); sub = trim(m[2]); }
+  } else {
+    name = pup.name;
+    sub = at === 0 ? trim(text.slice(pup.name.length)) : text;
+  }
+  if (sub === '!' ) sub = '';
+  const ico = pup ? pup.icon : '<i class="icn icn-bolt"></i>';
+  const bg = pup ? pup.gradient : 'linear-gradient(135deg,#f5a623,#f39c12)';
+  return '<span class="tt-ico" style="background:' + bg + '">' + ico + '</span>' +
+    '<span class="tt-txt"><em>' + esc(eyebrow) + '</em><b>' + esc(name) + '</b>' +
+    (sub ? '<i>' + esc(sub) + '</i>' : '') + '</span>';
+}
+
 function showToast(msg) {
   const t = document.getElementById('mpToast');
   if (!t) return;
-  t.classList.remove('tt-turn', 'tt-bot');
-  t.innerHTML = msg; t.classList.add('show');
+  t.classList.remove('tt-turn', 'tt-bot', 'tt-card', 'tt-pup');
+  let card = null;
+  try { card = _toastPowerupCard(String(msg)); } catch (e) {}
+  if (card) { t.classList.add('tt-card', 'tt-pup'); t.innerHTML = card; }
+  else t.innerHTML = msg;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(()=>t.classList.remove('show'), 2800);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), card ? 3200 : 2800);
 }
 
 // Bigger announcement for who plays first. Styled in css/match-layout.css.
@@ -2163,11 +2202,12 @@ function showTurnToast(name, isBot) {
   const t = document.getElementById('mpToast');
   if (!t) return;
   const esc = window.escapeHtml || (x => x);
-  t.classList.add('tt-turn');
+  t.classList.remove('tt-pup');
+  t.classList.add('tt-card', 'tt-turn');
   t.classList.toggle('tt-bot', !!isBot);
   t.innerHTML =
     '<span class="tt-ico"><i class="icn ' + (isBot ? 'icn-bot' : 'icn-dice') + '"></i></span>' +
-    '<span class="tt-txt"><b>' + esc(name) + ' goes first</b><i>You play right after</i></span>';
+    '<span class="tt-txt"><em>First turn</em><b>' + esc(name) + ' goes first</b><i>You play right after</i></span>';
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(_toastTimer);
   _toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);

@@ -604,37 +604,103 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
   #dice3dOverlay .d3d-sug-pts { font-size: 1.05rem; }
   #dice3dOverlay .d3d-act-btn { height: 30px; }
 }
-}
 
-/* Toasts: a clearer pill for every message, and a two-line card with an
-   icon for "who goes first". */
+/* Toasts sit in the middle of the screen. Plain messages are a pill;
+   "who goes first" and power-up messages are a card with an icon. */
 #mpToast {
-  bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100vw - 28px);
-  padding: 11px 18px; border-radius: 16px; white-space: normal; text-align: center;
-  font: 800 .84rem/1.3 'Nunito', sans-serif; color: #fff;
+  top: 50%; bottom: auto; max-width: calc(100vw - 28px); width: max-content;
+  padding: 12px 20px; border-radius: 18px; white-space: normal; text-align: center;
+  font: 800 .9rem/1.3 'Nunito', sans-serif; color: #fff;
   background: linear-gradient(180deg, #24306a, #141b3c);
   border: 1px solid rgba(78,205,196,.55);
-  box-shadow: 0 12px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
-  transform: translate(-50%, 14px); transition: opacity .25s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
+  box-shadow: 0 16px 40px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12);
+  transform: translate(-50%, -50%) scale(.9);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.34,1.4,.64,1);
 }
-#mpToast.show { transform: translate(-50%, 0); }
-#mpToast.tt-turn {
-  display: flex; align-items: center; gap: 12px; text-align: left;
-  /* Sits above the dice tray so the dice stay visible. */
-  bottom: calc(236px + env(safe-area-inset-bottom));
-  width: max-content; padding: 10px 18px 10px 10px; border-radius: 20px;
-  border: 2px solid #4ecdc4; box-shadow: 0 14px 36px rgba(0,0,0,.6), 0 0 22px rgba(78,205,196,.35);
+#mpToast.show { transform: translate(-50%, -50%) scale(1); }
+#mpToast.tt-card {
+  display: flex; align-items: center; gap: 13px; text-align: left;
+  padding: 12px 20px 12px 12px; border-radius: 22px;
+  border: 2px solid #4ecdc4; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 26px rgba(78,205,196,.35);
 }
-#mpToast.tt-turn .tt-ico {
-  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center;
-  font-size: 1.4rem; color: #06211f; background: linear-gradient(145deg, #7fe8e0, #4ecdc4);
+#mpToast.tt-card .tt-ico {
+  width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; display: grid; place-items: center;
+  font-size: 1.7rem; color: #06211f; background: linear-gradient(145deg, #7fe8e0, #4ecdc4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
 }
-#mpToast.tt-turn .tt-txt { min-width: 0; }
-#mpToast.tt-turn .tt-txt b {
-  display: block; font: 400 1.35rem/1.05 'Bebas Neue', cursive; letter-spacing: 2px; text-transform: uppercase;
+#mpToast.tt-card .tt-txt { min-width: 0; }
+#mpToast.tt-card .tt-txt em {
+  display: block; font: 900 .58rem 'Nunito', sans-serif; font-style: normal; letter-spacing: 2px;
+  text-transform: uppercase; color: #4ecdc4; margin-bottom: 2px;
+}
+#mpToast.tt-card .tt-txt b {
+  display: block; font: 400 1.5rem/1.05 'Bebas Neue', cursive; letter-spacing: 2px; text-transform: uppercase;
+}
+#mpToast.tt-card .tt-txt i { display: block; margin-top: 3px; font: 700 .76rem/1.3 'Nunito', sans-serif; font-style: normal; color: #aab3d3; }
+#mpToast.tt-pup { border-color: #f5a623; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 26px rgba(245,166,35,.4); }
+#mpToast.tt-pup .tt-txt em { color: #ffd470; }
+#mpToast.tt-pup .tt-ico { color: #1a1206; }
+#mpToast.tt-bot { border-color: #a78bfa; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 26px rgba(167,139,250,.4); }
+#mpToast.tt-bot .tt-ico { background: linear-gradient(145deg, #c4b5fd, #8b5cf6); color: #1a0f3d; }
+#mpToast.tt-bot .tt-txt em { color: #c4b5fd; }
+@media (prefers-reduced-motion: reduce) { #mpToast, #mpToast.show { transition: opacity .2s; transform: translate(-50%, -50%); } }
+
+/* Power-up strip (js/pup-strip.js): both players' power-ups in the space
+   between the scorecard and the dice tray. On short screens there is no
+   such space, so the small text under the names stays instead. */
+.ml-pups { display: none; }
+@media (min-height: 681px) {
+  body.ml-pups-on #lbRows .lb-pups { display: none; }
+  body.ml-pups-on .new-game-btn { margin-top: 0; padding: 4px 14px; }
+  body.ml-pups-on .ml-pups {
+    display: block; margin: -10px 12px 0; padding: 5px 10px; border-radius: 14px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  }
+}
+.ml-pups-title { display: none; font: 900 .54rem 'Nunito', sans-serif; letter-spacing: 2.5px; color: #4ecdc4; margin: 0 2px 6px; }
+.ml-pups-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.ml-pups-row + .ml-pups-row { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
+.ml-pups-who {
+  flex: 0 0 52px; font: 900 .64rem 'Nunito', sans-serif; letter-spacing: .5px; color: #9aa3c7;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-#mpToast.tt-turn .tt-txt i { font: 700 .72rem 'Nunito', sans-serif; font-style: normal; color: #aab3d3; }
-#mpToast.tt-turn.tt-bot { border-color: #a78bfa; box-shadow: 0 14px 36px rgba(0,0,0,.6), 0 0 22px rgba(167,139,250,.4); }
-#mpToast.tt-turn.tt-bot .tt-ico { background: linear-gradient(145deg, #c4b5fd, #8b5cf6); color: #1a0f3d; }
-@media (prefers-reduced-motion: reduce) { #mpToast { transition: opacity .2s; transform: translate(-50%, 0); } }
+.ml-pups-row.me .ml-pups-who { color: #4ecdc4; }
+.ml-pups-list { flex: 1; min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; }
+.ml-pups-list::-webkit-scrollbar { display: none; }
+.pst {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; flex-shrink: 0;
+  font: 800 .68rem 'Nunito', sans-serif; color: #fff; white-space: nowrap;
+  background: rgba(245,166,35,.12); border: 1px solid rgba(245,166,35,.5);
+}
+.ml-pups-row:not(.me) .pst { background: rgba(167,139,250,.12); border-color: rgba(167,139,250,.55); }
+.pst-n { font-weight: 900; color: #ffd470; }
+.pst em {
+  font: 900 .5rem 'Nunito', sans-serif; font-style: normal; letter-spacing: 1px; padding: 1px 5px; border-radius: 99px;
+  background: #4ecdc4; color: #06211f;
+}
+.pst-armed { box-shadow: 0 0 0 2px rgba(245,166,35,.45), 0 0 12px rgba(245,166,35,.6); }
+.pst-none { font: 700 .68rem 'Nunito', sans-serif; color: #6f789c; }
+.pst-new { animation: pstNew 1.7s ease both; }
+@keyframes pstNew {
+  0% { transform: scale(.3); opacity: 0; }
+  18% { transform: scale(1.18); opacity: 1; box-shadow: 0 0 0 4px rgba(78,205,196,.5), 0 0 22px rgba(78,205,196,.9); }
+  34% { transform: scale(1); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(78,205,196,0); }
+}
+.pst-used { animation: pstUsed 1.7s ease both; }
+.pst-used em { background: #e94560; color: #fff; }
+.pst-used::after {
+  content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; border-radius: 2px;
+  background: #ff6b81; box-shadow: 0 0 8px #e94560; transform-origin: left center;
+  animation: pstStrike .45s .15s ease-out both;
+}
+@keyframes pstStrike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pstUsed {
+  0% { transform: scale(1.15); box-shadow: 0 0 0 4px rgba(233,69,96,.45), 0 0 20px rgba(233,69,96,.8); }
+  20% { transform: scale(1); }
+  70% { opacity: 1; box-shadow: none; }
+  100% { opacity: 0; transform: scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pst-new, .pst-used, .pst-used::after { animation-duration: .01s; animation-delay: 0s; }
+}
