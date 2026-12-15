@@ -1634,6 +1634,7 @@
       try { _onFrameCb(); } catch (_) {}
     }
     _stepCamera(dt);
+    if (mode !== 'single') renderHeldMarkers();
     renderer.render(scene, camera);
 
     if (mode === 'single' && throwing) {
@@ -1862,14 +1863,76 @@
 
   // Hide a kept die's 3D representation and park its body out of the way.
   function parkKeptBody(b, meshIdx) {
+    // A held die stays on the felt in its own front-row slot, value up, as a
+    // fixed obstacle the next throw bounces off. The gold "HELD" marker drawn
+    // over it (renderHeldMarkers) is what tells it apart.
     b.type = CANNON.Body.STATIC;
-    b.collisionResponse = false;
+    b.collisionResponse = true;
     b.velocity.set(0, 0, 0);
     b.angularVelocity.set(0, 0, 0);
-    b.position.set(0, -30, 0);
     b._spinAxis = null;
+    const wasResting = !!b._lined;
+    b._lined = true;
+    flyTweens = flyTweens.filter(t => t.body !== b);
+    const slot = lineSlot(meshIdx);
+    b.position.set(slot.x, slot.y, slot.z);
     const m = multiDiceMeshes[meshIdx];
-    if (m) m.visible = false;
+    if (m) {
+      m.visible = true;
+      // Canonical faces + value-up pose, unless the die is already showing its
+      // value where it stands (MP dice may carry remapped faces).
+      if (!authRollFn || !wasResting) {
+        m.material = multiPerDieMats ? multiPerDieMats[meshIdx] : (multiMats || m.material);
+        b.quaternion.copy(quatForFaceUp(b._value || 1, 0));
+      } else {
+        const q = squaredQuat(b);
+        b.quaternion.set(q.x, q.y, q.z, q.w);
+      }
+    }
+  }
+
+  // ── "HELD" markers ───────────────────────────────────────────────
+  // A gold glowing frame and a small HELD label drawn over each held die,
+  // positioned from the die's place on screen. `specHeld` carries the held
+  // flags when we are only watching an opponent.
+  let specHeld = null;
+  function heldFlags() {
+    if (mode === 'spectator') return specHeld || [];
+    return multiDiceBodies.map(b => !!(b && b._kept));
+  }
+  function renderHeldMarkers() {
+    if (!keptEl || !camera || !canvasEl) return;
+    const flags = heldFlags();
+    const w = canvasEl.clientWidth || 1, h = canvasEl.clientHeight || 1;
+    const v = new THREE.Vector3();
+    let any = false;
+    for (let i = 0; i < 5; i++) {
+      let el = keptEl.querySelector('[data-held="' + i + '"]');
+      const m = multiDiceMeshes[i];
+      if (!flags[i] || !m || mode === 'single') { if (el) el.remove(); continue; }
+      any = true;
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'd3d-held';
+        el.setAttribute('data-held', String(i));
+        el.innerHTML = '<span class="d3d-held-ring"></span><span class="d3d-held-tag"></span>';
+        keptEl.appendChild(el);
+      }
+      const frozen = !!(multiDiceBodies[i] && multiDiceBodies[i]._frozen);
+      const tag = el.lastChild, txt = frozen ? '❄ FROZEN' : 'HELD';
+      if (tag.textContent !== txt) tag.textContent = txt;
+      // Screen box of the die: project its eight corners.
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const hs = TURN_DIE_HALF;
+      for (let c = 0; c < 8; c++) {
+        v.set(c & 1 ? hs : -hs, c & 2 ? hs : -hs, c & 4 ? hs : -hs).applyQuaternion(m.quaternion).add(m.position).project(camera);
+        const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+      const st = 'left:' + x0.toFixed(1) + 'px;top:' + y0.toFixed(1) + 'px;width:' + (x1 - x0).toFixed(1) + 'px;height:' + (y1 - y0).toFixed(1) + 'px';
+      if (el._st !== st) { el._st = st; el.style.cssText = st; }
+    }
+    keptEl.classList.toggle('show', any);
   }
 
   // ── Settled dice line up along the front of the tray ───────────────
@@ -1877,7 +1940,7 @@
   // player, one fixed slot per die, so they are easy to read and to tap.
   const LINE_GAP = 0.86;
   function lineSlot(idx) {
-    const n = multiDiceBodies.length || 5;
+    const n = 5;
     return {
       x: clamp((idx - (n - 1) / 2) * LINE_GAP, -DRAG_X_LIMIT, DRAG_X_LIMIT),
       y: TURN_DIE_HALF,
@@ -1935,34 +1998,13 @@
   // body index that just flew up, so only it plays the fly-in animation.
   function renderKeptRow(animateIdx) {
     if (!keptEl) return;
-    const kept = keptIndices();
-    if (!kept.length) { keptEl.innerHTML = ''; keptEl.classList.remove('show'); return; }
-    const faceHtml = (v) => {
-      if (typeof dieIcon === 'function') { try { return dieIcon(v); } catch (_) {} }
-      if (typeof window.dieIcon === 'function') { try { return window.dieIcon(v); } catch (_) {} }
-      return '<span class="d3d-kept-glyph">' + (['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][v] || '') + '</span>';
-    };
-    const cells = kept.map(i => {
-      const frozen = !!multiDiceBodies[i]._frozen;
-      const cls = 'd3d-kept-die' + (i === animateIdx ? ' d3d-kept-in' : '') +
-        (frozen ? ' d3d-kept-frozen' : '');
-      const title = frozen ? 'Frozen — carries to next turn' : 'Tap to release';
-      const flake = frozen ? '<span class="d3d-kept-flake">❄</span>' : '';
-      return '<button class="' + cls + '" data-idx="' + i + '" title="' + title + '">' +
-        faceHtml(multiDiceBodies[i]._value) + flake + '</button>';
-    }).join('');
-    keptEl.innerHTML = '<span class="d3d-kept-label">KEPT · tap to release</span>' +
-      '<div class="d3d-kept-row">' + cells + '</div>';
-    keptEl.classList.add('show');
-    keptEl.querySelectorAll('.d3d-kept-die').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = parseInt(btn.getAttribute('data-idx'), 10);
-        if (!isNaN(idx)) unholdDie(idx);
-      });
-    });
+    if (keptEl.querySelector('.d3d-kept-row, .d3d-kept-label')) keptEl.innerHTML = '';
+    renderHeldMarkers();
+    _wakeRender(600);
   }
 
   function clearKept() {
+    specHeld = null;
     if (keptEl) { keptEl.innerHTML = ''; keptEl.classList.remove('show'); }
   }
 
@@ -1970,25 +2012,13 @@
   // is holding (streamed from their live3d.k), with no tap-to-release.
   function renderSpectatorKept(keptArr) {
     if (!keptEl) return;
-    const vals = [];
+    specHeld = [];
     if (Array.isArray(keptArr)) {
-      for (let i = 0; i < keptArr.length; i++) {
-        const v = keptArr[i] | 0;
-        if (v >= 1 && v <= 6) vals.push(v);
-      }
+      for (let i = 0; i < keptArr.length; i++) { const v = keptArr[i] | 0; specHeld[i] = v >= 1 && v <= 6; }
     }
-    if (!vals.length) { keptEl.innerHTML = ''; keptEl.classList.remove('show'); return; }
-    const faceHtml = (v) => {
-      if (typeof dieIcon === 'function') { try { return dieIcon(v); } catch (_) {} }
-      if (typeof window.dieIcon === 'function') { try { return window.dieIcon(v); } catch (_) {} }
-      return '<span class="d3d-kept-glyph">' + (['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][v] || '') + '</span>';
-    };
-    const cells = vals.map(v =>
-      '<span class="d3d-kept-die" style="pointer-events:none">' + faceHtml(v) + '</span>'
-    ).join('');
-    keptEl.innerHTML = '<span class="d3d-kept-label">KEPT</span>' +
-      '<div class="d3d-kept-row">' + cells + '</div>';
-    keptEl.classList.add('show');
+    if (keptEl.querySelector('.d3d-kept-row, .d3d-kept-label')) keptEl.innerHTML = '';
+    renderHeldMarkers();
+    _wakeRender(600);
   }
 
   // Smoothly move a (kinematic) die body from where it is to a target pose.
@@ -2096,6 +2126,8 @@
       if (!multiDiceBodies[i]._kept) nk.push(i);
     }
     const count = nk.length;
+    // Held dice keep the front row, so the dice to throw wait just behind it.
+    const anyKept = count < multiDiceBodies.length;
     multiLanes = [];
     for (let k = 0; k < count; k++) {
       const lane = count === 1 ? 0 : (k / (count - 1) - 0.5) * 2.0;
@@ -2109,7 +2141,7 @@
       b.angularVelocity.set(0, 0, 0);
       b._lined = false;
       flyTweens = flyTweens.filter(t => t.body !== b);
-      b.position.set(multiLanes[k].dx, TURN_DIE_HALF + 0.02, DRAG_Z_MAX - 0.2 + multiLanes[k].dz);
+      b.position.set(multiLanes[k].dx, TURN_DIE_HALF + 0.02, (anyKept ? WALL_FRONT - 2.25 : DRAG_Z_MAX - 0.2) + multiLanes[k].dz);
       // Back to canonical materials for the new throw (any re-skin from the
       // previous MP settle would skew the next remap). The orientation is
       // randomized on the next line, so the face change can't be seen.
@@ -2182,7 +2214,7 @@
     if (!hits.length) return;
     const idx = multiDiceMeshes.indexOf(hits[0].object);
     if (idx < 0) return;
-    if (multiDiceBodies[idx]._kept) return; // kept dice are released via their 2D face
+    if (multiDiceBodies[idx]._kept) { unholdDie(idx); return; }   // tap a held die again to release it
     if (luckyPending) { luckyBounce(idx); return; }
     if (freezePending) { freezeDie3D(idx); return; }
     holdDie(idx);
@@ -2196,8 +2228,8 @@
     if (!turnSettled || !statusEl) return;
     const rolled = multiDiceBodies.filter(b => !b._kept).map(b => b._value);
     statusEl.innerHTML = rolled.length
-      ? ('Rolled <b style="color:var(--gold)">' + rolled.join(' · ') + '</b> · tap a die to keep it')
-      : 'All dice kept — pick a score';
+      ? ('Rolled <b style="color:var(--gold)">' + rolled.join(' · ') + '</b> · tap a die to hold it')
+      : 'All dice held — pick a score';
   }
 
   // Dice have come to rest: lock in the rolled faces, show what the hand can
@@ -3378,6 +3410,18 @@
     // (fly to the shelf) or un-keep them — they don't start a new throw. During
     // Yam-or-Strike there's no keeping: the player flicks the lone armed die.
     if (!yamStrike3D && interactiveTurn && turnSettled) { _wakeRender(2500); handleSettleTap(ev); return; }
+    if (!multiThrowing && interactiveTurn && !yamStrike3D && raycaster) {
+      raycaster.setFromCamera(pointerNDC(ev), camera);
+      const hit = raycaster.intersectObjects(multiDiceMeshes, false)[0];
+      const hi = hit ? multiDiceMeshes.indexOf(hit.object) : -1;
+      if (hi >= 0 && multiDiceBodies[hi]._kept) {
+        ev.preventDefault();
+        _wakeRender(2500);
+        unholdDie(hi);
+        if (!multiDiceBodies[hi]._kept) armNonKept();   // it joins the dice waiting to be thrown
+        return;
+      }
+    }
     if (!multiReady || multiThrowing) return;
     ev.preventDefault();
     multiDragging = true;
