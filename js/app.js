@@ -2148,10 +2148,51 @@ function showMpGameOver() {
   showGameOver(players);
 }
 
+let _toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('mpToast');
+  if (!t) return;
+  t.classList.remove('tt-turn', 'tt-bot');
   t.innerHTML = msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 2800);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// Bigger announcement for who plays first. Styled in css/match-layout.css.
+function showTurnToast(name, isBot) {
+  const t = document.getElementById('mpToast');
+  if (!t) return;
+  const esc = window.escapeHtml || (x => x);
+  t.classList.add('tt-turn');
+  t.classList.toggle('tt-bot', !!isBot);
+  t.innerHTML =
+    '<span class="tt-ico"><i class="icn ' + (isBot ? 'icn-bot' : 'icn-dice') + '"></i></span>' +
+    '<span class="tt-txt"><b>' + esc(name) + ' goes first</b><i>You play right after</i></span>';
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+// True while the player is still choosing a power-up, so the bot must not
+// play its turn behind the picker.
+function botMustWaitForPlayer() {
+  const m = document.getElementById('powerupPickerModal');
+  return !!(m && m.classList.contains('open')) || !!window._pupRewardPickerPending;
+}
+
+// Bot won the roll-off: announce it and start its turn once the player is
+// actually on the board (after the starter power-up pick, if there is one).
+function startBotFirstTurn(name, isBot) {
+  let waited = false;
+  (function tick() {
+    if (!botMode || playerTurn) return;
+    if (botMustWaitForPlayer()) { waited = true; setTimeout(tick, 250); return; }
+    setTimeout(function () {
+      if (!botMode || playerTurn) return;
+      showTurnToast(name, isBot);
+      setTimeout(botTakeTurn, 1100);
+    }, waited ? 500 : 0);
+  })();
 }
 
 // Patch confirmScore to route multiplayer through the server.
@@ -2534,8 +2575,7 @@ function startVsBot(mode) {
       if(playerTurn) {
         // closeFirstRoll() now handles the smooth dice-roller transition and turn popup.
       } else {
-        showToast(window.__yumQuickMatch ? (botName + ' goes first!') : 'Bot goes first!');
-        setTimeout(botTakeTurn, 800);
+        startBotFirstTurn(window.__yumQuickMatch ? botName : 'Bot', !window.__yumQuickMatch);
       }
     }
   );
@@ -3218,8 +3258,7 @@ function rematch() {
         if(playerTurn) {
           showYourTurnPop('YOU GO FIRST!');
         } else {
-          showToast('Bot goes first!');
-          setTimeout(botTakeTurn, 800);
+          startBotFirstTurn(botName || 'Bot', true);
         }
       }
     );
