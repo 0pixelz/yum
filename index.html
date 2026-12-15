@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/rewards-layout.css">
 <link rel="stylesheet" href="css/modepick-layout.css">
 <link rel="stylesheet" href="css/confirm-layout.css">
+<link rel="stylesheet" href="css/howto-layout.css">
 <link rel="stylesheet" href="css/bonus-layout.css">
 
   <!-- PWA -->
@@ -528,135 +529,102 @@
       <button class="howto-close" onclick="closeHowToPlay()" aria-label="Close"><i class="icn icn-close"></i></button>
     </div>
 
+    <div class="ht-tabs" id="htTabs" role="tablist">
+      <button class="ht-tab on" data-tab="play"><i class="icn icn-dice"></i><span>Play</span></button>
+      <button class="ht-tab" data-tab="score"><i class="icn icn-target"></i><span>Scoring</span></button>
+      <button class="ht-tab" data-tab="pups"><i class="icn icn-bolt"></i><span>Power-Ups</span></button>
+      <button class="ht-tab" data-tab="mega"><i class="icn icn-trophy"></i><span>Mega Yam</span></button>
+      <button class="ht-tab" data-tab="tips"><i class="icn icn-orb"></i><span>Tips</span></button>
+    </div>
+
     <div class="howto-body">
       <div class="howto-mode-banner gm-classic" id="howtoModeBanner" style="display:none"></div>
-      <div class="howto-intro">
-        Yamio is a Yam-style dice game. Roll five dice, hold the ones you like,
-        and pick a category to score. Fill all 13 categories — biggest total wins.
-      </div>
 
-      <div class="howto-section">
-        <div class="howto-section-title">1 · Your Turn</div>
-        <ul class="howto-list">
-          <li>Tap <b>ROLL</b> to throw all five dice.</li>
-          <li>Tap <b>HOLD</b> under a dice to lock it for the next roll.</li>
-          <li>You get up to <b>3 rolls</b> per turn. You can stop early any time.</li>
-          <li>When you're done rolling, pick a category in your scorecard to bank the score.</li>
-        </ul>
-      </div>
-
-      <div class="howto-section">
-        <div class="howto-section-title">2 · Scoring Categories</div>
-        <div class="howto-table-wrap">
-          <table class="howto-table">
-            <thead>
-              <tr><th>Category</th><th>How to Score</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Ones – Sixes</td><td>Sum of dice matching that number</td></tr>
-              <tr><td>3 of a Kind</td><td>3+ matching dice → sum of all 5 dice</td></tr>
-              <tr><td>4 of a Kind</td><td>4+ matching dice → sum of all 5 dice</td></tr>
-              <tr><td>Full House</td><td>3 of one + 2 of another → <b>25</b></td></tr>
-              <tr><td>Small Straight</td><td>4 in a row → <b>30</b></td></tr>
-              <tr><td>Large Straight</td><td>5 in a row → <b>40</b></td></tr>
-              <tr><td>YAM!</td><td>All 5 dice the same → <b>30</b></td></tr>
-              <tr><td>Chance</td><td>Any combo → sum of all 5 dice</td></tr>
-            </tbody>
-          </table>
+      <section class="ht-page on" data-page="play">
+        <h2 class="ht-h">Roll. Hold. <em>Score.</em></h2>
+        <p class="ht-lead">Five dice, three rolls, thirteen rows to fill. The highest total wins.</p>
+        <div data-hc="roll"></div>
+        <div class="ht-steps">
+          <div class="ht-step"><b>1</b><div><h3>Roll</h3><p>Tap <strong>ROLL</strong> to throw all five dice.</p></div></div>
+          <div class="ht-step"><b>2</b><div><h3>Hold</h3><p>Tap the dice you want to keep. They turn gold and stay put.</p></div></div>
+          <div class="ht-step"><b>3</b><div><h3>Roll again</h3><p>You get up to <strong>3 rolls</strong> a turn. Stop early whenever you like.</p></div></div>
+          <div class="ht-step"><b>4</b><div><h3>Score</h3><p>Tap a row on your scorecard and confirm to bank the points.</p></div></div>
         </div>
-        <div class="howto-tip">
-          <b>Upper Bonus:</b> score <b>63+</b> in the Ones–Sixes section to earn a
-          <b>+35</b> bonus. The Upper Bonus Helper shows how many of each number
-          you still need.
+        <div class="ht-note ht-gold"><i class="icn icn-trophy"></i><p>The game ends when all <strong>13 rows</strong> are filled. Biggest total takes it.</p></div>
+      </section>
+
+      <section class="ht-page" data-page="score">
+        <h2 class="ht-h">Every row, <em>once.</em></h2>
+        <p class="ht-lead">Each roll can go in one row. Pick the one that pays best.</p>
+        <div data-hc="score"></div>
+        <h4 class="ht-sub">Upper section</h4>
+        <div class="ht-cat ht-wide"><span class="ht-dice" data-dice="4,4,4,2,6"></span><div><h3>Ones to Sixes</h3><p>Add up the dice that match the row. Three 4s in Fours is <strong>12</strong>.</p></div></div>
+        <div data-hc="bonus"></div>
+        <div class="ht-note ht-teal"><i class="icn icn-gift"></i><p>Reach <strong>63</strong> in the upper section for a <strong>+25 bonus</strong>. That is three of each number.</p></div>
+        <h4 class="ht-sub">Lower section</h4>
+        <div class="ht-cats">
+          <div class="ht-cat"><span class="ht-dice" data-dice="3,3,3,4,6"></span><h3>3 of a Kind</h3><p>Sum of all dice</p></div>
+          <div class="ht-cat"><span class="ht-dice" data-dice="5,5,5,5,2"></span><h3>4 of a Kind</h3><p>Sum of all dice</p></div>
+          <div class="ht-cat"><span class="ht-dice" data-dice="2,2,6,6,6"></span><h3>Full House</h3><p><strong>25</strong> points</p></div>
+          <div class="ht-cat"><span class="ht-dice" data-dice="1,2,3,4,6"></span><h3>Small Straight</h3><p><strong>30</strong> points</p></div>
+          <div class="ht-cat"><span class="ht-dice" data-dice="2,3,4,5,6"></span><h3>Large Straight</h3><p><strong>40</strong> points</p></div>
+          <div class="ht-cat ht-yam"><span class="ht-dice" data-dice="6,6,6,6,6"></span><h3>YAM!</h3><p><strong>30</strong> points</p></div>
+          <div class="ht-cat ht-wide"><span class="ht-dice" data-dice="1,3,4,5,6"></span><div><h3>Chance</h3><p>Anything goes. Sum of all dice.</p></div></div>
         </div>
-      </div>
+        <div class="ht-note ht-red"><i class="icn icn-close"></i><p>Nothing fits? <strong>Strike</strong> a row for 0 points. It is gone for the rest of the game.</p></div>
+      </section>
 
-      <div class="howto-section">
-        <div class="howto-section-title">3 · End of Game</div>
-        <ul class="howto-list">
-          <li>Each category can only be used <b>once</b>.</li>
-          <li>If a category doesn't fit, you can <b>scratch</b> it for 0 points.</li>
-          <li>Game ends when all 13 categories are filled. Highest total wins.</li>
-        </ul>
-      </div>
-
-      <div class="howto-section" id="howtoPowerupSection">
-        <div class="howto-section-title">4 · Power-Up Mode <span class="howto-badge"><i class="icn icn-bolt"></i> OPTIONAL</span></div>
-        <p class="howto-para">
-          Power-Up Mode is a fun alternate mode for vs Bot and multiplayer.
-          Pick it from the mode selector in the bot/match menu or the waiting room.
-        </p>
-        <ul class="howto-list">
-          <li><b>Start:</b> choose <b>1 power-up</b> before the first roll.</li>
-          <li><b>Earn more</b> by rolling a <b>YAM</b> (5-of-a-kind) or reaching the <b>+35 upper bonus</b>.</li>
-          <li>Tap a power-up in your power-up bar to <b>activate</b> it. Some ask you to tap a dice.</li>
-          <li>Each power-up can only be used <b>once</b> per copy.</li>
-        </ul>
-
+      <section class="ht-page" data-page="pups" id="howtoPowerupSection">
+        <h2 class="ht-h">Bend the <em>rules.</em></h2>
+        <p class="ht-lead">Power-Up is an optional mode for bot and online games. Choose it when you pick a game mode.</p>
+        <div data-hc="pup"></div>
+        <div class="ht-earn">
+          <div><b>Start</b><span>Pick 1 before the first roll</span></div>
+          <div><b>YAM</b><span>Roll one to earn another</span></div>
+          <div><b>Bonus</b><span>Upper or lower bonus gives +1</span></div>
+        </div>
+        <div class="ht-note ht-gold"><i class="icn icn-bolt"></i><p>Tap a power-up above your dice to use it. Each one works <strong>once</strong>.</p></div>
+        <h4 class="ht-sub">The eight power-ups</h4>
         <div class="howto-pup-grid">
-          <div class="howto-pup" style="--pup-col:#4ecdc4">
-            <div class="howto-pup-icon"><i class="icn icn-dice"></i></div>
-            <div><div class="howto-pup-name">Extra Roll</div><div class="howto-pup-desc">Get one bonus reroll this turn</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#f5a623">
-            <div class="howto-pup-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="display:inline-block;vertical-align:-0.16em"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="#f0f0f0"/><text x="12" y="12.9" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="11" fill="#141428">×2</text></svg></div>
-            <div><div class="howto-pup-name">Double Points</div><div class="howto-pup-desc">Double the score for your next category</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#ffcf5c">
-            <div class="howto-pup-icon"><i class="icn icn-dice-stack"></i></div>
-            <div><div class="howto-pup-name">Golden Dice</div><div class="howto-pup-desc">Set one dice to any value you choose</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#9b59b6">
-            <div class="howto-pup-icon"><i class="icn icn-volcano"></i></div>
-            <div><div class="howto-pup-name">Chance Roll</div><div class="howto-pup-desc">Reroll ALL dice — next positive score doubles, no more rolls this turn</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#e74c3c">
-            <div class="howto-pup-icon"><i class="icn icn-skull"></i></div>
-            <div><div class="howto-pup-name">Yam or Strike</div><div class="howto-pup-desc">First roll only: forces 4×1s + 2 rerolls on the last dice — YAM or strike YAM!</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#f39c12">
-            <div class="howto-pup-icon"><i class="icn icn-target"></i></div>
-            <div><div class="howto-pup-name">Wildcard</div><div class="howto-pup-desc">Roll a combo you already scored to add it to that category again — then strike an empty one as the cost</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#f5c542">
-            <div class="howto-pup-icon"><i class="icn icn-coin"></i></div>
-            <div><div class="howto-pup-name">+25 Bonus</div><div class="howto-pup-desc">Instantly adds 25 points to your total score</div></div>
-          </div>
-          <div class="howto-pup" style="--pup-col:#e056fd">
-            <div class="howto-pup-icon"><i class="icn icn-clipboard"></i></div>
-            <div><div class="howto-pup-name">Copycat</div><div class="howto-pup-desc">Mirror your opponent's last score ×2 into the same category — strike an empty one if you already filled it. Copied scores never earn a power-up.</div></div>
-          </div>
+          <div class="howto-pup" style="--pup-col:#4ecdc4"><div class="howto-pup-icon"><i class="icn icn-dice"></i></div><div><div class="howto-pup-name">Extra Roll</div><div class="howto-pup-desc">One more roll this turn.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#f5a623"><div class="howto-pup-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="display:inline-block;vertical-align:-0.16em"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="#f0f0f0"/><text x="12" y="12.9" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="11" fill="#141428">×2</text></svg></div><div><div class="howto-pup-name">Double Points</div><div class="howto-pup-desc">Your next score counts twice.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#ffcf5c"><div class="howto-pup-icon"><i class="icn icn-dice-stack"></i></div><div><div class="howto-pup-name">Golden Dice</div><div class="howto-pup-desc">Set one dice to any number you want.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#9b59b6"><div class="howto-pup-icon"><i class="icn icn-volcano"></i></div><div><div class="howto-pup-name">Chance Roll</div><div class="howto-pup-desc">Reroll all five dice. If you score, it doubles. No more rolls this turn.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#e74c3c"><div class="howto-pup-icon"><i class="icn icn-skull"></i></div><div><div class="howto-pup-name">Yam or Strike</div><div class="howto-pup-desc">First roll only. Four 1s are set, and you get two tries at the fifth. Hit it for a YAM, miss and YAM is struck.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#f39c12"><div class="howto-pup-icon"><i class="icn icn-target"></i></div><div><div class="howto-pup-name">Wildcard</div><div class="howto-pup-desc">Roll a combo you already scored and add it to that row again. The price: strike an empty row.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#f5c542"><div class="howto-pup-icon"><i class="icn icn-coin"></i></div><div><div class="howto-pup-name">+25 Bonus</div><div class="howto-pup-desc">25 points added to your total, right away.</div></div></div>
+          <div class="howto-pup" style="--pup-col:#e056fd"><div class="howto-pup-icon"><i class="icn icn-clipboard"></i></div><div><div class="howto-pup-name">Copycat</div><div class="howto-pup-desc">Copy your opponent's last score, doubled, into the same row. Already filled it? Strike an empty row instead. Copied scores never earn a power-up.</div></div></div>
         </div>
-      </div>
+      </section>
 
-      <div class="howto-section" id="howtoMegaYamSection">
-        <div class="howto-section-title">5 · Mega Yam Mode <span class="howto-badge"><i class="icn icn-trophy"></i> OPTIONAL</span></div>
-        <p class="howto-para">
-          Mega Yam is an alternate scoring mode for vs Bot and multiplayer.
-          Pick it from the mode selector in the bot menu or the multiplayer
-          waiting room. Standard rules apply — but rolling more than one YAM
-          really pays off.
-        </p>
-        <ul class="howto-list">
-          <li>Uses pro scoring: <b>YAM 50</b>, <b>Small Straight 30</b>, <b>Large Straight 40</b>, <b>upper bonus +35</b> (the rest is unchanged).</li>
-          <li>Score your first <b>YAM</b> (5-of-a-kind) in the YAM! box as usual.</li>
-          <li>Every <b>extra YAM</b> you roll after that earns a <b>+100 Mega Yam bonus</b>.</li>
-          <li>The YAM! box is already used, so you must <b>strike the extra YAM into another open category</b> (it scores there too — e.g. five 4s in Fours, or as a Full House).</li>
-          <li>No bonus if your YAM! box was <b>struck for 0</b> — you have to bank a real YAM first.</li>
-        </ul>
-      </div>
+      <section class="ht-page" data-page="mega" id="howtoMegaYamSection">
+        <h2 class="ht-h">One YAM is <em>not enough.</em></h2>
+        <p class="ht-lead">Mega Yam is an optional mode for bot and online games. Same turns, bigger payouts.</p>
+        <div class="ht-big"><span class="ht-dice" data-dice="6,6,6,6,6"></span><b>+100</b><p>for every extra YAM after your first</p></div>
+        <div class="ht-pay">
+          <div><span>YAM</span><b>50</b></div>
+          <div><span>Sm. Straight</span><b>30</b></div>
+          <div><span>Lg. Straight</span><b>40</b></div>
+          <div><span>Upper bonus</span><b>+35</b></div>
+        </div>
+        <div class="ht-steps">
+          <div class="ht-step"><b>1</b><div><h3>Bank your first YAM</h3><p>Score it in the YAM! row as usual.</p></div></div>
+          <div class="ht-step"><b>2</b><div><h3>Roll another</h3><p>Every extra YAM pays the <strong>+100</strong> bonus.</p></div></div>
+          <div class="ht-step"><b>3</b><div><h3>Place it</h3><p>The YAM! row is taken, so put the dice in another open row. Five 4s score in Fours, or as a Full House.</p></div></div>
+        </div>
+        <div class="ht-note ht-red"><i class="icn icn-close"></i><p>No bonus if you <strong>struck</strong> the YAM! row. You need a real YAM in it first.</p></div>
+      </section>
 
-      <div class="howto-section">
-        <div class="howto-section-title">6 · Tips</div>
-        <ul class="howto-list">
-          <li>In multiplayer, tap an opponent's name to peek at their scorecard.</li>
-          <li>Save big categories (YAM, Large Straight) for when you actually roll them — scratch a low Ones early if you must.</li>
-          <li>Watch the Upper Bonus tracker — that +35 often decides the game.</li>
-        </ul>
-      </div>
-
-      <button class="howto-done-btn" onclick="closeHowToPlay()">GOT IT</button>
+      <section class="ht-page" data-page="tips">
+        <h2 class="ht-h">Play it <em>smart.</em></h2>
+        <p class="ht-lead">Three habits that win games.</p>
+        <div class="ht-tip"><i class="icn icn-gift"></i><div><h3>Chase the upper bonus</h3><p>Those extra points often decide the game. Watch the tracker under your upper section.</p></div></div>
+        <div class="ht-tip"><i class="icn icn-trophy"></i><div><h3>Save the big rows</h3><p>Keep YAM and Large Straight for when you really roll them. If you must strike, strike Ones.</p></div></div>
+        <div class="ht-tip"><i class="icn icn-eye"></i><div><h3>Watch your opponent</h3><p>Tap a player's name to see their scorecard and what they still need.</p></div></div>
+      </section>
     </div>
+
+    <div class="ht-foot"><button class="howto-done-btn" id="htNext" onclick="closeHowToPlay()">GOT IT</button></div>
   </div>
 </div>
 
@@ -738,5 +706,6 @@
 <script src="js/store-layout.js"></script>
 <script src="js/pup-strip.js"></script>
 <script src="js/bonus-layout.js"></script>
+<script src="js/howto-layout.js"></script>
 </body>
 </html>
