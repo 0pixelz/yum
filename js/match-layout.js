@@ -112,6 +112,34 @@
       if (v > bestVal) { bestVal = v; best = row; }
     });
     if (best) best.classList.add('ml-best');
+    pickFx(sec);
+  }
+
+  // A row that has just been scored gets a light sweep and a score pop.
+  // Rows are rebuilt on every render, so the running animation is resumed
+  // from where it was instead of restarting.
+  var PICK_MS = 950, seenFilled = null, picked = null;
+  function pickFx(sec) {
+    var now = Date.now(), filled = {}, count = 0, fresh = [];
+    sec.querySelectorAll('.score-row.filled[data-cat]').forEach(function (r) {
+      var c = r.getAttribute('data-cat');
+      filled[c] = 1; count++;
+      if (seenFilled && !seenFilled[c]) fresh.push(c);
+    });
+    // Exactly one new row and none lost: a score was taken (not a new game
+    // or a switch to another player's sheet).
+    if (seenFilled && fresh.length === 1 && count === Object.keys(seenFilled).length + 1) {
+      picked = { cat: fresh[0], at: now };
+    }
+    seenFilled = filled;
+    if (!picked) return;
+    var age = now - picked.at;
+    if (age >= PICK_MS) { picked = null; return; }
+    var row = sec.querySelector('.score-row.filled[data-cat="' + picked.cat + '"]');
+    if (row && !row.classList.contains('ml-picked')) {
+      row.style.setProperty('--ml-pick-at', (-age) + 'ms');
+      row.classList.add('ml-picked');
+    }
   }
 
   // "2/13" under each player chip doubles as a thin progress bar.
