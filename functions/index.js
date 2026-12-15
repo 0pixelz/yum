@@ -838,3 +838,92 @@ exports.grantAchievementCredits = onCall(async (req) => {
     earned: after.creditWallet.earned
   };
 });
+
+// ─── claimInviteReward ───────────────────────────────────────────────
+// "Invite a friend, you both get credits." The NEW player calls this with
+// the uid of the friend who invited them (carried by the ?friend= link or
+// typed as a friend code). Both wallets are credited here, server-side.
+//
+// Guards against farming:
+//   • the caller must be signed in with a real account (not anonymous)
+//   • the caller's account must be recent (INVITE_NEW_ACCOUNT_DAYS)
+//   • each account can be "invited" only once, ever
+//   • you can't invite yourself, and the inviter must be a real user
+//   • an inviter is paid for at most INVITE_MAX_REWARDED invites
+const INVITE_REWARD = 25;
+const INVITE_MAX_REWARDED = 20;
+const INVITE_NEW_ACCOUNT_DAYS = 14;
+const UID_RE = /^[A-Za-z0-9:_-]{6,64}$/;
+
+function addCredits(u, amount, reason) {
+  const wallet = u.creditWallet || { credits: 0, earned: 0, spent: 0 };
+  const earned = Math.min(MAX_CREDITS, (Number(wallet.earned) || 0) + amount);
+  const spent = Math.min(MAX_CREDITS, Number(wallet.spent) || 0);
+  u.creditWallet = {
+    credits: Math.max(0, Math.min(MAX_CREDITS, earned - spent)),
+    earned,
+    spent,
+    lastReason: reason,
+    updatedAt: SERVER_TIMESTAMP
+  };
+}
+
+exports.claimInviteReward = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const inviterUid = (req.data || {}).inviterUid;
+  if (typeof inviterUid !== 'string' || !UID_RE.test(inviterUid)) {
+    throw new HttpsError('invalid-argument', 'bad inviterUid');
+  }
+  if (inviterUid === uid) {
+    throw new HttpsError('failed-precondition', 'cannot invite yourself');
+  }
+  const provider = req.auth.token && req.auth.token.firebase && req.auth.token.firebase.sign_in_provider;
+  if (!provider || provider === 'anonymous') {
+    throw new HttpsError('permission-denied', 'sign in to claim');
+  }
+
+  let me;
+  try {
+    me = await admin.auth().getUser(uid);
+    await admin.auth().getUser(inviterUid);
+  } catch (e) {
+    throw new HttpsError('not-found', 'unknown inviter');
+  }
+  const createdAt = Date.parse(me.metadata.creationTime) || 0;
+  if (Date.now() - createdAt > INVITE_NEW_ACCOUNT_DAYS * 86400000) {
+    throw new HttpsError('failed-precondition', 'account is not new');
+  }
+
+  // 1) The invited player: mark as invited (once, ever) and credit.
+  const mine = await db().ref('users/' + uid).transaction((curr) => {
+    const u = curr || {};
+    if (u.referral && u.referral.by) return;          // already claimed
+    u.referral = { by: inviterUid, at: SERVER_TIMESTAMP };
+    addCredits(u, INVITE_REWARD, 'invite-welcome');
+    return u;
+  });
+  if (!mine.committed) {
+    throw new HttpsError('failed-precondition', 'already claimed');
+  }
+
+  // 2) The inviter: credit, up to the cap.
+  let inviterRewarded = false;
+  const theirs = await db().ref('users/' + inviterUid).transaction((curr) => {
+    const u = curr || {};
+    const r = u.referrals || {};
+    const count = Number(r.count) || 0;
+    if (count >= INVITE_MAX_REWARDED) return;         // cap reached, no credit
+    u.referrals = { count: count + 1, lastAt: SERVER_TIMESTAMP };
+    addCredits(u, INVITE_REWARD, 'invite-reward');
+    return u;
+  });
+  inviterRewarded = !!theirs.committed;
+
+  const after = mine.snapshot.val();
+  return {
+    reward: INVITE_REWARD,
+    inviterRewarded,
+    credits: after.creditWallet.credits,
+    earned: after.creditWallet.earned
+  };
+});

@@ -128,3 +128,26 @@ aside#friendsDrawer {
   width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%;
   border: 1.5px dashed rgba(255,255,255,0.25); color: #7f89b3; font-size: 1.2rem; font-weight: 800;
 }
+
+/* Invite card: "you both get credits" */
+#friendsDrawer .fr-invite-card {
+  display: flex; align-items: center; gap: 11px;
+  margin: 14px 0 0; padding: 11px 12px;
+  border-radius: 16px; border: 1px solid rgba(255,212,112,0.5);
+  background: linear-gradient(135deg, rgba(245,166,35,0.2), rgba(245,166,35,0.06));
+}
+#friendsDrawer .fr-ic-coin {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.05rem; color: #1a1300;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, #ffd470 45%, #f5a623);
+  box-shadow: 0 0 12px rgba(245,166,35,0.45);
+}
+#friendsDrawer .fr-ic-text { flex: 1; min-width: 0; line-height: 1.25; }
+#friendsDrawer .fr-ic-text b { display: block; font-size: 0.84rem; font-weight: 800; color: #fff; }
+#friendsDrawer .fr-ic-text small { display: block; margin-top: 2px; font-size: 0.68rem; color: #c9cfe8; }
+#friendsDrawer .fr-ic-btn {
+  flex: none; border: 0; border-radius: 999px; padding: 9px 15px 8px; cursor: pointer;
+  font: 400 0.95rem 'Bebas Neue', sans-serif; letter-spacing: 1.5px; color: #1a1300;
+  background: linear-gradient(#ffd470, #f5a623); box-shadow: 0 3px 0 #a86b0c;
+}
+#friendsDrawer .fr-ic-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a86b0c; }
