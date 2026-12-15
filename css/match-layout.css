@@ -469,3 +469,62 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
   #dice3dOverlay .d3d-reroll { bottom: 8px; }
   #dice3dOverlay .d3d-rr-btn, #dice3dOverlay .d3d-rr-card { height: 40px; }
 }
+
+/* ── 3D roll: no backdrop behind the kept dice ──
+   The strip used to lay a blue fade over the far end of the table. */
+#dice3dOverlay .d3d-kept { background: none; min-height: 0; padding: 6px 12px 0; gap: 4px; }
+#dice3dOverlay .d3d-kept-label { text-shadow: 0 1px 4px #000; }
+
+/* ── 3D roll: score picker as a two-column list ──
+   Best option full width on top, the rest in two equal columns with the
+   points right-aligned, then Scorecard / Done as one even row. */
+#dice3dOverlay .d3d-suggest {
+  align-items: stretch; gap: 6px; width: 100%; max-width: 460px; margin: 0 auto;
+  padding: 10px 12px 0; box-sizing: border-box;
+}
+#dice3dOverlay .d3d-sug-title { text-align: center; font-size: .78rem; letter-spacing: 2px; }
+#dice3dOverlay .d3d-sug-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: none;
+}
+#dice3dOverlay .d3d-sug-chip {
+  display: flex; justify-content: flex-start; gap: 7px; min-width: 0;
+  padding: 0 12px; height: 36px; border-radius: 12px; font-size: .86rem; font-weight: 800;
+  background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12);
+}
+#dice3dOverlay .d3d-sug-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dice3dOverlay .d3d-sug-pts {
+  order: 3; margin-left: auto; padding-left: 6px;
+  font: 400 1.25rem/1 'Bebas Neue', cursive; letter-spacing: 1px;
+}
+#dice3dOverlay .d3d-sug-badge { flex-shrink: 0; font-size: .56rem; font-weight: 900; padding: 2px 6px; }
+#dice3dOverlay .d3d-sug-chip.d3d-sug-best {
+  grid-column: 1 / -1; height: 44px; font-size: .98rem; padding: 0 14px;
+  border-color: rgba(78,205,196,.7);
+  background: linear-gradient(135deg, rgba(78,205,196,.26), rgba(245,166,35,.16));
+  box-shadow: 0 0 14px rgba(78,205,196,.18);
+}
+#dice3dOverlay .d3d-sug-chip.d3d-sug-best .d3d-sug-pts { font-size: 1.6rem; }
+/* A chip left alone on the last row takes the whole row. */
+#dice3dOverlay .d3d-sug-list:has(.d3d-sug-best) .d3d-sug-chip:last-child:nth-child(even),
+#dice3dOverlay .d3d-sug-list:not(:has(.d3d-sug-best)) .d3d-sug-chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#dice3dOverlay .d3d-sug-chip.d3d-sug-strike { background: rgba(233,69,96,.07); border-color: rgba(233,69,96,.45); }
+#dice3dOverlay .d3d-sug-strike .d3d-sug-badge { margin-left: auto; }
+
+#dice3dOverlay .d3d-actions {
+  align-items: stretch; width: 100%; max-width: 460px; margin: 0 auto;
+  padding: 8px 12px 0; box-sizing: border-box;
+}
+#dice3dOverlay .d3d-act-row { display: flex; flex-wrap: nowrap; gap: 6px; }
+#dice3dOverlay .d3d-act-btn {
+  flex: 1 1 0; justify-content: center; height: 38px; padding: 0 10px; border-radius: 12px;
+  font-size: 1rem; letter-spacing: 1.5px;
+}
+#dice3dOverlay .d3d-status { font-size: .74rem; color: #9aa3c7; padding: 7px 16px 8px; }
+@media (max-height: 620px) {
+  #dice3dOverlay .d3d-suggest { gap: 4px; padding-top: 6px; }
+  #dice3dOverlay .d3d-sug-list { gap: 4px; }
+  #dice3dOverlay .d3d-sug-chip { height: 34px; }
+  #dice3dOverlay .d3d-sug-chip.d3d-sug-best { height: 40px; }
+  #dice3dOverlay .d3d-actions { padding-top: 5px; }
+  #dice3dOverlay .d3d-act-btn { height: 34px; }
+}

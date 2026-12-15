@@ -1872,6 +1872,47 @@
     if (m) m.visible = false;
   }
 
+  // ── Settled dice line up along the front of the tray ───────────────
+  // Once a throw comes to rest the in-play dice hop into a tidy row near the
+  // player, one fixed slot per die, so they are easy to read and to tap.
+  const LINE_GAP = 0.86;
+  function lineSlot(idx) {
+    const n = multiDiceBodies.length || 5;
+    return {
+      x: clamp((idx - (n - 1) / 2) * LINE_GAP, -DRAG_X_LIMIT, DRAG_X_LIMIT),
+      y: TURN_DIE_HALF,
+      z: WALL_FRONT - 1.0
+    };
+  }
+  // The die's current pose turned about the vertical axis so its sides sit
+  // square to the tray. Keeps whichever face is up (used in MP, where the face
+  // textures may be remapped and the geometric top face can't be trusted).
+  function squaredQuat(b) {
+    const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    let best = null, bestH = -1;
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(a => {
+      const v = new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(q);
+      const h = Math.hypot(v.x, v.z);
+      if (h > bestH) { bestH = h; best = v; }
+    });
+    const ang = Math.atan2(best.x, best.z);
+    const snapped = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2);
+    const fix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), snapped - ang);
+    return fix.multiply(q);
+  }
+  function lineUpDice() {
+    let k = 0;
+    for (let i = 0; i < multiDiceBodies.length; i++) {
+      const b = multiDiceBodies[i];
+      if (!b || b._kept) continue;
+      b._lined = true;
+      const toQ = authRollFn ? squaredQuat(b) : quatForFaceUp(b._value || 1, 0);
+      startFly(b, lineSlot(i), toQ, null, { dur: 0.38 + k * 0.05 });
+      k++;
+    }
+    if (k) _wakeRender(1500);
+  }
+
   // Return a die to the felt (value-up) so it can be re-thrown next roll.
   function placeFloorDie(b, meshIdx) {
     const m = multiDiceMeshes[meshIdx];
@@ -1880,9 +1921,9 @@
     b.collisionResponse = true;
     b.velocity.set(0, 0, 0);
     b.angularVelocity.set(0, 0, 0);
-    const nonKept = multiDiceBodies.filter(x => !x._kept).length;
-    const x = clamp(((nonKept - 1) - 2) * 0.7, -DRAG_X_LIMIT, DRAG_X_LIMIT);
-    b.position.set(x, TURN_DIE_HALF, 0.4);
+    const slot = lineSlot(meshIdx);   // back to its own place in the front row
+    b.position.set(slot.x, slot.y, slot.z);
+    b._lined = true;
     // Drop any face re-skin first: quatForFaceUp orients the GEOMETRIC face,
     // which only shows _value when the materials are in canonical order.
     const _pfm = multiDiceMeshes[meshIdx];
@@ -2066,6 +2107,8 @@
       b.type = CANNON.Body.KINEMATIC;
       b.velocity.set(0, 0, 0);
       b.angularVelocity.set(0, 0, 0);
+      b._lined = false;
+      flyTweens = flyTweens.filter(t => t.body !== b);
       b.position.set(multiLanes[k].dx, TURN_DIE_HALF + 0.02, DRAG_Z_MAX - 0.2 + multiLanes[k].dz);
       // Back to canonical materials for the new throw (any re-skin from the
       // previous MP settle would skew the next remap). The orientation is
@@ -2102,7 +2145,10 @@
     b._kept = true;
     // MP: _value already holds the server value and the die may be re-skinned,
     // so the geometric top face no longer matches what the player sees.
-    b._value = (authRollFn && b._value) ? b._value : topFaceFor(b);
+    // A lined-up die may still be turning into its slot, so trust the value
+    // read when it settled rather than its momentary top face.
+    b._value = ((authRollFn || b._lined) && b._value) ? b._value : topFaceFor(b);
+    flyTweens = flyTweens.filter(t => t.body !== b);
     parkKeptBody(b, idx);
     renderKeptRow(idx);   // animate this die flying up to the row
     turnSfx('hold');
@@ -2267,6 +2313,7 @@
       }
     }
     if (yamStrike3D) { settleYamStrike(); return; }
+    lineUpDice();
     updateSettleStatus();
     renderKeptRow();
     const hand = fullHandValues();
