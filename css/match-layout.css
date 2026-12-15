@@ -134,7 +134,7 @@ body.ml-on #scoreSection .score-row.scratched .score-value::after {
 /* Scores you can take now (value copied to data-ml-s by match-layout.js) */
 body.ml-on #scoreSection .score-value[data-ml-s] span { display: none; }
 body.ml-on #scoreSection .score-value[data-ml-s]::after {
-  content: attr(data-ml-s);
+  content: '+' attr(data-ml-s);
   display: inline-block; min-width: 34px; box-sizing: border-box;
   padding: 3px 9px 2px; border-radius: 999px; text-align: center; line-height: 1.15;
   font-size: 1rem;
@@ -143,20 +143,30 @@ body.ml-on #scoreSection .score-value[data-ml-s]::after {
 }
 body.ml-on #scoreSection .score-row.ml-zero .score-name,
 body.ml-on #scoreSection .score-row.ml-zero .score-icon { opacity: 0.45; }
+/* Options worth nothing right now: a quiet cross instead of a 0 */
 body.ml-on #scoreSection .score-row.ml-zero .score-value::after {
-  color: rgba(255,255,255,0.3); background: none; border-color: transparent;
+  content: '\2715'; font-family: system-ui, sans-serif; font-size: 0.8rem;
+  color: rgba(255,255,255,0.32); background: none; border-color: transparent;
 }
-body.ml-on #scoreSection .score-row.ml-best { background: rgba(245,166,35,0.1); }
+/* Rows already scored sit darker, so open rows stand out */
+body.ml-on #scoreSection .score-row.filled { background: rgba(8,12,28,0.45); }
+/* Best pick: a taller row with a readable "BEST PICK" line above the name */
+body.ml-on #scoreSection .score-row.ml-best {
+  position: relative; padding-top: 19px; padding-bottom: 5px;
+  background: linear-gradient(90deg, rgba(245,166,35,0.2), rgba(245,166,35,0.07));
+  box-shadow: inset 3px 0 0 #ffd470;
+}
 body.ml-on #scoreSection .score-row.ml-best .score-value::after {
-  color: #1a1300; background: var(--ml-orange); border-color: var(--ml-orange);
-  box-shadow: 0 0 10px rgba(245,166,35,0.45);
+  color: #1a1300; background: linear-gradient(#ffd470, var(--ml-orange)); border-color: var(--ml-orange);
+  font-size: 1.15rem; padding: 3px 11px 2px;
+  box-shadow: 0 0 12px rgba(245,166,35,0.55);
   animation: mlBestPop 0.35s ease-out;
 }
 body.ml-on #scoreSection .score-row.ml-best::after {
-  content: 'BEST';
-  position: absolute; top: 0; right: 9px;
-  font-family: 'Bebas Neue', cursive; font-size: 7px; letter-spacing: 1px;
-  color: var(--ml-orange); line-height: 1;
+  content: '\2605  BEST PICK';
+  position: absolute; top: 5px; left: 10px;
+  font: 900 10px/1 'Nunito', sans-serif; letter-spacing: 1.5px;
+  color: #ffd470; white-space: pre;
 }
 @keyframes mlBestPop { 0% { transform: scale(0.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
