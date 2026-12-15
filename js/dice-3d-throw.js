@@ -1112,6 +1112,9 @@
     camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
     camera.position.set(0, 7.5, 7);
     camera.lookAt(0, 0.2, -1.3);
+    // Fresh camera: forget the previous framing so the next resize re-fits it.
+    _camNow = null; _camGoal = null; _lastFitKey = ''; onResize._w = 0; onResize._h = 0;
+    fitCamera(true);
 
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1270,13 +1273,98 @@
     dieBody.wakeUp();
   }
 
+  // ── Camera framing ─────────────────────────────────────────────────
+  // The camera is placed so the whole tray fills the canvas whatever its
+  // shape: no empty band above the table, no clipped corners, and a strip
+  // kept free at the bottom for the Roll-again row. The view tilts lower as
+  // the canvas gets shorter (e.g. once the score chips appear underneath).
+  let _camGoal = null, _camNow = null, _fitCam = null, _lastFitKey = '';
+  function _computeFit(w, h) {
+    const side = 6, top = 26, bottom = h > 380 ? 74 : 52;
+    const availW = Math.max(40, w - side * 2), availH = Math.max(40, h - top - bottom);
+    const ax = availW / w, yt = 1 - 2 * top / h, yb = -1 + 2 * bottom / h;
+    const depth = (WALL_FRONT - WALL_BACK) + TRAY_RIM_W * 2, width = (WALL_SIDE + TRAY_RIM_W) * 2;
+    const sinE = Math.max(Math.sin(50 * Math.PI / 180), Math.min(Math.sin(68 * Math.PI / 180), (availH / availW) / (depth / width)));
+    const elev = Math.asin(sinE), cosE = Math.cos(elev);
+    const pts = [];
+    trayOutline(TRAY_RIM_W).forEach(q => { pts.push([q[0], 0, -q[1]]); pts.push([q[0], TRAY_RIM_H, -q[1]]); });
+    if (!_fitCam) _fitCam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    _fitCam.aspect = w / h; _fitCam.updateProjectionMatrix();
+    const v = new THREE.Vector3();
+    let d = 11, tz = (WALL_FRONT + WALL_BACK) / 2;
+    for (let i = 0; i < 24; i++) {
+      _fitCam.position.set(0, d * sinE, tz + d * cosE);
+      _fitCam.lookAt(0, 0, tz);
+      _fitCam.updateMatrixWorld(true);
+      let xm = 0, y0 = Infinity, y1 = -Infinity;
+      for (let k = 0; k < pts.length; k++) {
+        v.set(pts[k][0], pts[k][1], pts[k][2]).project(_fitCam);
+        xm = Math.max(xm, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+      }
+      const scale = Math.max(xm / ax, (y1 - y0) / (yt - yb));
+      d = Math.max(4, Math.min(40, d * (1 + (scale - 1) * 0.9)));
+      // Shift the look-at point along the table so the tray sits centred in
+      // the free area (moving it back lowers the picture).
+      tz -= ((y0 + y1) / 2 - (yt + yb) / 2) * d * 0.4142 / sinE * 0.8;
+    }
+    return { px: 0, py: d * sinE, pz: tz + d * cosE, tz: tz };
+  }
+  function _applyCam(c) {
+    camera.position.set(c.px, c.py, c.pz);
+    camera.lookAt(0, 0, c.tz);
+    // Keep the fog behind the far rim however far back the camera sits.
+    if (scene && scene.fog) {
+      const d = Math.hypot(c.py, c.pz - c.tz);
+      scene.fog.near = d + 8; scene.fog.far = d + 26;
+    }
+  }
+  function fitCamera(snap) {
+    if (!camera || !canvasEl) return;
+    const w = canvasEl.clientWidth || 1, h = canvasEl.clientHeight || 1;
+    if (w < 20 || h < 20) return;
+    const key = w + 'x' + h;
+    if (key === _lastFitKey && !snap) return;
+    _lastFitKey = key;
+    const goal = _computeFit(w, h);
+    if (snap || !_camNow) { _camNow = goal; _camGoal = null; _applyCam(goal); }
+    else { _camGoal = goal; _wakeRender(900); }
+  }
+  // Ease the camera to its new framing (called every rendered frame).
+  function _stepCamera(dt) {
+    if (!_camGoal || !_camNow) return;
+    const k = 1 - Math.exp(-dt * 9);
+    let far = 0;
+    ['px', 'py', 'pz', 'tz'].forEach(f => {
+      _camNow[f] += (_camGoal[f] - _camNow[f]) * k;
+      far = Math.max(far, Math.abs(_camGoal[f] - _camNow[f]));
+    });
+    if (far < 0.004) { _camNow = _camGoal; _camGoal = null; }
+    else _wakeRender(120);
+    _applyCam(_camNow);
+  }
+
+  let _resizeObs = null;
+  function _watchCanvasSize() {
+    if (_resizeObs || typeof ResizeObserver !== 'function' || !canvasEl || !canvasEl.parentNode) return;
+    _resizeObs = new ResizeObserver(() => onResize());
+    _resizeObs.observe(canvasEl.parentNode);
+  }
   function onResize() {
     if (!renderer) return;
     const w = canvasEl.clientWidth || 1;
     const h = canvasEl.clientHeight || 1;
+    if (w < 20 || h < 20) return;   // overlay hidden — keep the last good size
+    _watchCanvasSize();
+    if (onResize._w === w && onResize._h === h) return;
+    const first = !onResize._w;
+    onResize._w = w; onResize._h = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    fitCamera(first);
+    // setSize clears the canvas; draw straight away so it never flashes empty.
+    try { renderer.render(scene, camera); } catch (_) {}
+    _wakeRender(300);
   }
 
   function pointerNDC(ev) {
@@ -1545,6 +1633,7 @@
     if ((mode === 'multi' || mode === 'spectator') && _onFrameCb) {
       try { _onFrameCb(); } catch (_) {}
     }
+    _stepCamera(dt);
     renderer.render(scene, camera);
 
     if (mode === 'single' && throwing) {
