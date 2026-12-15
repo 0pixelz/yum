@@ -1,0 +1,95 @@
+/* Score confirm sheet: category header, a score card with the dice and a
+   meter, a strike card, and a confirm button that follows the choice. */
+#modalBackdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#modalBackdrop .modal {
+  position: relative; overflow: hidden; padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 80% at 50% 0%, #24306a 0%, #161d44 55%, #10152f 100%);
+  border-top: 2px solid rgba(78,205,196,.55); box-shadow: 0 -18px 50px rgba(0,0,0,.55);
+  --cf-col: #4ecdc4;
+}
+#modalBackdrop .modal.cf-is-dbl { --cf-col: #f5a623; }
+#modalBackdrop .modal.cf-is-strike { --cf-col: #e94560; }
+#modalBackdrop .modal { border-top-color: color-mix(in srgb, var(--cf-col) 60%, transparent); transition: transform .3s cubic-bezier(.34,1.56,.64,1), border-color .2s ease; }
+#modalBackdrop .modal::before {
+  content: ''; display: block; width: 44px; height: 5px; border-radius: 3px; margin: 0 auto 12px; background: rgba(255,255,255,.22);
+}
+#modalBackdrop .modal h3 { display: flex; align-items: center; gap: 10px; font-size: 1.75rem; margin: 0; line-height: 1; }
+#modalBackdrop .modal h3 > :first-child {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; font-size: 1.3rem;
+  background: rgba(245,166,35,.14); border: 1.5px solid rgba(245,166,35,.45);
+}
+#modalBackdrop .modal-hint { margin: 6px 0 14px; font-size: .82rem; }
+#modalBackdrop .quick-scores { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; margin-bottom: 16px; }
+
+#modalBackdrop .cf-opt {
+  --c: #4ecdc4; position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 14px 44px 14px 14px; border-radius: 16px; font-size: 1rem;
+  background: color-mix(in srgb, var(--c) 9%, #141b3c); border: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+  box-shadow: none; opacity: .72;
+  transition: transform .16s cubic-bezier(.34,1.5,.64,1), opacity .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+#modalBackdrop .cf-opt.cf-dbl { --c: #f5a623; }
+#modalBackdrop .cf-opt.cf-strike { --c: #e94560; padding-top: 11px; padding-bottom: 11px; }
+#modalBackdrop .cf-opt:active { transform: scale(.975); }
+#modalBackdrop .cf-opt.active {
+  opacity: 1; background: color-mix(in srgb, var(--c) 20%, #141b3c); border-color: var(--c);
+  box-shadow: 0 6px 18px rgba(0,0,0,.4), 0 0 18px color-mix(in srgb, var(--c) 45%, transparent);
+}
+#modalBackdrop .cf-opt > * { pointer-events: none; }
+.cf-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.cf-dice { display: flex; gap: 4px; }
+.cf-die { width: 28px; height: 28px; display: block; }
+.cf-die svg { width: 100%; height: 100%; display: block; }
+.cf-meter { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.cf-meter i { display: block; height: 100%; width: var(--cf-p); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c)); }
+.cf-sub { font-size: .72rem; font-weight: 700; color: #9aa6d6; }
+.cf-name { font-weight: 900; font-size: 1rem; color: var(--c); }
+.cf-pts { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--c); }
+.cf-pts b { font-family: 'Bebas Neue', cursive; font-size: 2.6rem; font-weight: 400; letter-spacing: 1px; }
+.cf-pts small { font-size: .62rem; font-weight: 900; letter-spacing: 2px; opacity: .85; }
+.cf-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; font-size: 1.05rem; color: #fff; background: linear-gradient(145deg, #ff7a8f, #e94560); }
+.cf-tick {
+  position: absolute; right: 12px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; display: grid; place-items: center;
+  font-size: .7rem; color: transparent; border: 2px solid rgba(255,255,255,.25); transition: background .16s ease, border-color .16s ease;
+}
+.cf-opt.active .cf-tick { background: var(--c); border-color: var(--c); color: #0d1228; animation: cfTick .3s cubic-bezier(.34,1.7,.64,1); }
+.cf-none { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 2px; color: #9aa6d6; font-size: .85rem; font-weight: 700; }
+.cf-none .cf-die { opacity: .55; }
+
+#modalBackdrop .modal-actions { gap: 10px; align-items: stretch; }
+#modalBackdrop .btn-confirm {
+  position: relative; overflow: hidden; min-height: 54px; border-radius: 16px; font-size: 1.02rem; letter-spacing: 1.5px; color: #0d1228;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cf-col) 70%, #fff), var(--cf-col));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--cf-col) 55%, #000), 0 10px 24px color-mix(in srgb, var(--cf-col) 40%, transparent);
+  transition: background .2s ease, box-shadow .2s ease, transform .1s ease;
+}
+#modalBackdrop .modal.cf-is-strike .btn-confirm { color: #fff; }
+#modalBackdrop .btn-confirm:active { transform: translateY(3px); box-shadow: 0 2px 0 color-mix(in srgb, var(--cf-col) 55%, #000); }
+#modalBackdrop .btn-confirm::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform: translateX(-140%);
+}
+#modalBackdrop .btn-skip { border-radius: 16px; padding: 10px 20px; background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.12); color: #c3cbee; }
+
+/* Motion: everything arrives in order each time the sheet opens. */
+#modalBackdrop.open .modal h3 { animation: cfRise .35s .08s ease-out both; }
+#modalBackdrop.open .modal h3 > :first-child { animation: cfIco .5s .12s cubic-bezier(.34,1.7,.64,1) both; }
+#modalBackdrop.open .modal-hint { animation: cfRise .35s .12s ease-out both; }
+#modalBackdrop.open .cf-opt, #modalBackdrop.open .cf-none { animation: cfCard .42s .16s cubic-bezier(.34,1.4,.64,1) both; }
+#modalBackdrop.open .cf-opt.cf-strike { animation-delay: .24s; }
+#modalBackdrop.open .modal-actions { animation: cfRise .35s .32s ease-out both; }
+#modalBackdrop.open .cf-die { animation: cfDie .45s cubic-bezier(.34,1.7,.64,1) both; }
+#modalBackdrop.open .cf-meter i { animation: cfFill .7s .35s cubic-bezier(.2,.8,.2,1) both; }
+#modalBackdrop.open .cf-pts b { animation: cfPts .5s .4s cubic-bezier(.34,1.8,.64,1) both; }
+#modalBackdrop.open .btn-confirm::after { animation: cfSheen 2.8s 1s ease-in-out infinite; }
+@keyframes cfRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cfIco { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes cfCard { from { opacity: 0; transform: translateY(18px) scale(.95); } }
+@keyframes cfDie { from { opacity: 0; transform: translateY(-14px) rotate(-40deg) scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes cfFill { from { width: 0; } }
+@keyframes cfPts { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes cfTick { from { transform: scale(.3); } to { transform: none; } }
+@keyframes cfSheen { 0% { transform: translateX(-140%); } 40%, 100% { transform: translateX(420%); } }
+@media (prefers-reduced-motion: reduce) {
+  #modalBackdrop.open .modal *, #modalBackdrop.open .modal *::after { animation: none !important; }
+}

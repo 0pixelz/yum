@@ -95,3 +95,99 @@
 @media (prefers-reduced-motion: reduce) {
   #ppOpp, #ppShow.pp-swap .pp-icon, #ppShow.pp-swap .pp-name, #ppShow.pp-swap .pp-desc { animation: none; }
 }
+
+/* ── Animated pass ─────────────────────────────────────────────
+   Entrance: title, tray, tiles and button arrive one after another.
+   Showcase: slow rays and a breathing glow behind a floating icon.
+   Tiles: icon on a coloured tile; the selected one lifts with a ring.
+   Confirm: takes the power-up's colour, with a sheen. */
+#powerupPickerModal.open .pup-picker-title { animation: ppDrop .4s cubic-bezier(.34,1.4,.64,1) both; }
+#powerupPickerModal.open .pup-picker-sub { animation: ppRise .35s .1s ease-out both; }
+#powerupPickerModal.open #ppShow { animation: ppTray .5s .12s cubic-bezier(.34,1.3,.64,1) both; }
+#powerupPickerModal.open #ppConfirm { animation: ppRise .4s .55s ease-out both; }
+#powerupPickerModal.open .pup-pick-btn { animation: ppTile .4s cubic-bezier(.34,1.5,.64,1) both; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(1) { animation-delay: .22s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(2) { animation-delay: .26s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(3) { animation-delay: .30s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(4) { animation-delay: .34s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(5) { animation-delay: .38s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(6) { animation-delay: .42s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(7) { animation-delay: .46s; }
+#powerupPickerModal.open .pup-pick-btn:nth-child(8) { animation-delay: .50s; }
+@keyframes ppDrop { from { opacity: 0; transform: translateY(-14px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes ppTray { from { opacity: 0; transform: translateY(22px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes ppTile { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+
+#ppShow .pp-felt { position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--pup-col) 70%, transparent); transition: border-color .25s ease; }
+#ppShow .pp-felt > * { position: relative; }
+#ppShow .pp-rays {
+  position: absolute; left: 50%; top: 42%; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--pup-col) 26%, transparent) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 62%); mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+  animation: ppSpin 22s linear infinite;
+}
+@keyframes ppSpin { to { rotate: 360deg; } }
+#ppShow .pp-icon {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--pup-col) 65%, #fff), var(--pup-col));
+  animation: ppFloat 2.8s ease-in-out infinite;
+}
+@keyframes ppFloat {
+  0%, 100% { translate: 0 0; box-shadow: 0 6px 0 color-mix(in srgb, var(--pup-col) 55%, #000), 0 0 22px color-mix(in srgb, var(--pup-col) 45%, transparent); }
+  50% { translate: 0 -6px; box-shadow: 0 12px 0 -2px color-mix(in srgb, var(--pup-col) 45%, #000), 0 0 40px color-mix(in srgb, var(--pup-col) 75%, transparent); }
+}
+/* Switching power-up: the icon flips in, the text follows. */
+#ppShow.pp-swap .pp-icon { animation: ppFlip .42s cubic-bezier(.34,1.5,.64,1) both, ppFloat 2.8s .42s ease-in-out infinite; }
+#ppShow.pp-swap .pp-name { animation: ppPop .3s .06s ease-out both; }
+#ppShow.pp-swap .pp-desc { animation: ppPop .3s .12s ease-out both; }
+@keyframes ppFlip { from { transform: rotateY(90deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Confirmed: the icon bursts before the picker closes. */
+#ppShow.pp-take .pp-icon { animation: ppTake .42s ease-in both; }
+#ppShow.pp-take .pp-rays { animation: ppSpin 1.2s linear infinite; }
+@keyframes ppTake {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35) rotate(-8deg); box-shadow: 0 0 0 10px color-mix(in srgb, var(--pup-col) 35%, transparent), 0 0 60px var(--pup-col); }
+  100% { transform: scale(.2) translateY(60px) rotate(20deg); opacity: 0; }
+}
+
+#powerupPickerModal .pup-pick-btn { position: relative; transition: transform .15s cubic-bezier(.34,1.5,.64,1), box-shadow .15s ease, background .15s ease; }
+#powerupPickerModal .pup-pick-btn:active { transform: scale(.93); }
+#powerupPickerModal .pup-pick-icon {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 1.25rem; color: #0d1228;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--pup-col) 65%, #fff), var(--pup-col));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+#powerupPickerModal .pup-pick-btn.pp-sel {
+  background: color-mix(in srgb, var(--pup-col) 30%, #141b3c); border: 2px solid var(--pup-col);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 18px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, var(--pup-col) 60%, transparent);
+}
+#powerupPickerModal .pup-pick-btn.pp-sel .pup-pick-icon { color: #0d1228; }
+#powerupPickerModal .pup-pick-btn.pp-sel .pup-pick-name { color: #fff; }
+#powerupPickerModal .pup-pick-btn.pp-sel::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 19px; pointer-events: none;
+  border: 2px solid var(--pup-col); animation: ppRing 1.6s ease-out infinite;
+}
+@keyframes ppRing { from { opacity: .8; transform: scale(.96); } to { opacity: 0; transform: scale(1.12); } }
+#powerupPickerModal .pup-pick-btn.pup-pick-disabled { opacity: .35; filter: grayscale(1); }
+
+#ppConfirm {
+  --pup-col: #e94560; position: relative; overflow: hidden; color: #0d1228;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pup-col) 70%, #fff), var(--pup-col));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--pup-col) 55%, #000), 0 10px 24px color-mix(in srgb, var(--pup-col) 40%, transparent);
+  transition: background .25s ease, box-shadow .25s ease, transform .1s ease;
+}
+#ppConfirm:active { transform: translateY(3px) scale(.99); box-shadow: 0 2px 0 color-mix(in srgb, var(--pup-col) 55%, #000); }
+#ppConfirm::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+  transform: translateX(-140%); animation: ppSheen 2.8s 1s ease-in-out infinite;
+}
+@keyframes ppSheen { 0% { transform: translateX(-140%); } 40%, 100% { transform: translateX(420%); } }
+@media (max-height: 640px) {
+  #powerupPickerModal .pup-pick-icon { width: 30px; height: 30px; font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #powerupPickerModal.open .pup-picker-title, #powerupPickerModal.open .pup-picker-sub, #powerupPickerModal.open #ppShow,
+  #powerupPickerModal.open #ppConfirm, #powerupPickerModal.open .pup-pick-btn, #ppShow .pp-rays, #ppShow .pp-icon,
+  #ppShow.pp-swap .pp-icon, #powerupPickerModal .pup-pick-btn.pp-sel::after, #ppConfirm::after { animation: none !important; }
+}

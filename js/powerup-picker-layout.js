@@ -19,7 +19,7 @@
     opp.id = 'ppOpp';
     show = document.createElement('div');
     show.id = 'ppShow';
-    show.innerHTML = '<div class="pp-felt"><div class="pp-icon"></div><div class="pp-name"></div><div class="pp-desc"></div></div>';
+    show.innerHTML = '<div class="pp-felt"><div class="pp-rays"></div><div class="pp-icon"></div><div class="pp-name"></div><div class="pp-desc"></div></div>';
     sheet.insertBefore(opp, grid);
     sheet.insertBefore(show, grid);
 
@@ -40,10 +40,21 @@
       if (!btn.disabled) select(btn, true);
     }, true);
 
+    // Confirm: a short "taken" burst on the showcase, then the tile's own
+    // handler runs (it closes the picker).
+    var taking = false;
     confirmBtn.addEventListener('click', function () {
       var btn = selected;
-      if (!btn || btn.disabled || !document.body.contains(btn) || typeof btn.onclick !== 'function') return;
-      btn.onclick.call(btn, new MouseEvent('click'));
+      if (taking || !btn || btn.disabled || !document.body.contains(btn) || typeof btn.onclick !== 'function') return;
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (still) { btn.onclick.call(btn, new MouseEvent('click')); return; }
+      taking = true;
+      show.classList.add('pp-take');
+      setTimeout(function () {
+        show.classList.remove('pp-take');
+        taking = false;
+        if (document.body.contains(btn) && typeof btn.onclick === 'function') btn.onclick.call(btn, new MouseEvent('click'));
+      }, 420);
     });
 
     new MutationObserver(reset).observe(grid, { childList: true });
@@ -80,6 +91,7 @@
     // The picker opens at game start ("start") or as a reward during play.
     var starting = /'start'/.test(btn.getAttribute('onclick') || '');
     confirmBtn.textContent = (starting ? 'START WITH ' : 'TAKE ') + name.toUpperCase();
+    confirmBtn.style.setProperty('--pup-col', btn.style.getPropertyValue('--pup-col') || '#4ecdc4');
     confirmBtn.disabled = false;
   }
 
