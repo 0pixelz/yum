@@ -568,64 +568,55 @@ function openModal(id) {
     const _dbl = (typeof window.isDoublePointsActive === 'function' && window.isDoublePointsActive());
     const _shownScore = _dbl ? rolled_score * 2 : rolled_score;
 
+    const diceRow = dice.map((v,i) => `<span class="cf-die" style="animation-delay:${0.12 + i*0.06}s">${dieIcon(v)}</span>`).join('');
     if(rolled_score > 0) {
       // Show score option only if dice actually score points
       btns += `
-        <div style="width:100%;margin-bottom:8px">
-          <button class="quick-btn ${val===rolled_score?'active':''}"
-            onclick="selectScore(${rolled_score})"
-            style="width:100%;text-align:left;padding:14px 16px;font-size:1rem;border-radius:12px;
-                   background:rgba(78,205,196,0.12);border-color:rgba(78,205,196,0.4)">
-            <div style="font-size:1.1rem;margin-bottom:4px">${diceIcons}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span style="color:${_dbl?'var(--gold)':'var(--green)'}">Score ${_shownScore} pts</span>
-              <span style="font-size:0.75rem;color:var(--muted)">${pct}% of max</span>
-            </div>
-          </button>
-        </div>`;
+        <button class="quick-btn cf-opt cf-score ${_dbl?'cf-dbl':''} ${(val===undefined||val===rolled_score)?'active':''}"
+          data-cf="${_shownScore} PTS" onclick="selectScore(${rolled_score})">
+          <span class="cf-main">
+            <span class="cf-dice">${diceRow}</span>
+            <span class="cf-meter"><i style="--cf-p:${Math.max(4, Math.min(100, pct))}%"></i></span>
+            <span class="cf-sub">${_dbl ? 'Double Points active' : pct + '% of max'}</span>
+          </span>
+          <span class="cf-pts"><b>${_shownScore}</b><small>PTS</small></span>
+          <span class="cf-tick"><i class="icn icn-check"></i></span>
+        </button>`;
       selectedScore = val !== undefined ? val : rolled_score;
     } else {
       // No points scored — only show strike, auto-select it
       selectedScore = 0;
+      btns += `<div class="cf-none"><span class="cf-dice">${diceRow}</span><span>No matching dice for this one</span></div>`;
     }
 
     // Strike option — always shown
-    const strikeLabel = rolled_score === 0
-      ? '<i class="icn icn-close"></i> Strike — no matching dice (0 pts)'
-      : '<i class="icn icn-close"></i> Strike (0 pts)';
     btns += `
-      <div style="width:100%">
-        <button class="quick-btn ${(val===0||rolled_score===0)?'active':''}"
-          onclick="selectScore(0)"
-          style="width:100%;text-align:left;padding:12px 16px;border-radius:12px;
-                 background:rgba(233,69,96,0.08);border-color:rgba(233,69,96,0.3)">
-          <span style="color:var(--accent)">${strikeLabel}</span>
-          <span style="font-size:0.72rem;color:var(--muted);display:block;margin-top:2px">
-            Scratch this category — can't use it again
-          </span>
-        </button>
-      </div>`;
+      <button class="quick-btn cf-opt cf-strike ${(val===0||rolled_score===0)?'active':''}"
+        data-cf="STRIKE" onclick="selectScore(0)">
+        <span class="cf-x"><i class="icn icn-close"></i></span>
+        <span class="cf-main">
+          <span class="cf-name">Strike (0 pts)</span>
+          <span class="cf-sub">Scratch this category. You can't use it again</span>
+        </span>
+        <span class="cf-tick"><i class="icn icn-check"></i></span>
+      </button>`;
   } else {
     // Dice not fully set — only show strike option
     btns += `
-      <div style="color:var(--muted);font-size:0.85rem;margin-bottom:12px;text-align:center">
-        <i class="icn icn-dice"></i> Roll your dice first to see your score
-      </div>
-      <div style="width:100%">
-        <button class="quick-btn ${val===0?'active':''}"
-          onclick="selectScore(0)"
-          style="width:100%;text-align:left;padding:12px 16px;border-radius:12px;
-                 background:rgba(233,69,96,0.08);border-color:rgba(233,69,96,0.3)">
-          <span style="color:var(--accent)"><i class="icn icn-close"></i> Strike (0 pts)</span>
-          <span style="font-size:0.72rem;color:var(--muted);display:block;margin-top:2px">
-            Scratch this category — can't use it again
-          </span>
-        </button>
-      </div>`;
+      <div class="cf-none"><span><i class="icn icn-dice"></i> Roll your dice first to see your score</span></div>
+      <button class="quick-btn cf-opt cf-strike active" data-cf="STRIKE" onclick="selectScore(0)">
+        <span class="cf-x"><i class="icn icn-close"></i></span>
+        <span class="cf-main">
+          <span class="cf-name">Strike (0 pts)</span>
+          <span class="cf-sub">Scratch this category. You can't use it again</span>
+        </span>
+        <span class="cf-tick"><i class="icn icn-check"></i></span>
+      </button>`;
     selectedScore = 0; // only option is strike, pre-select it
   }
 
   qs.innerHTML = btns;
+  _syncConfirmSheet();
 
   const backdrop = document.getElementById('modalBackdrop');
   backdrop.classList.add('open');
@@ -634,7 +625,21 @@ function openModal(id) {
 function selectScore(v) {
   selectedScore = v;
   document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
-  event.target.classList.add('active');
+  const btn = event.target.closest ? (event.target.closest('.quick-btn') || event.target) : event.target;
+  btn.classList.add('active');
+  _syncConfirmSheet();
+}
+
+// The confirm button follows the chosen option: green "CONFIRM 26 PTS" or
+// red "CONFIRM STRIKE".
+function _syncConfirmSheet() {
+  const sheet = document.querySelector('#modalBackdrop .modal');
+  const sel = document.querySelector('#quickScores .quick-btn.active');
+  const lbl = document.getElementById('modalConfirmLabel');
+  if(!sheet) return;
+  sheet.classList.toggle('cf-is-strike', !!sel && sel.classList.contains('cf-strike'));
+  sheet.classList.toggle('cf-is-dbl', !!sel && sel.classList.contains('cf-dbl'));
+  if(lbl) lbl.textContent = sel ? 'CONFIRM ' + sel.dataset.cf : 'CONFIRM';
 }
 
 function confirmScore() {
