@@ -136,13 +136,72 @@
   let _mmStatsToken   = 0;      // guards against a stale async fetch overwriting a newer reveal
   let _mmReadyStatsFor = null;  // opponent id the ready-card stats currently show
 
+  // Rank from online wins, shown as a small chip under the record.
+  function _mmTier(wins, total) {
+    if (total <= 0) return { id: 'new', name: 'NEW' };
+    if (wins >= 100) return { id: 'diamond', name: 'DIAMOND' };
+    if (wins >= 40)  return { id: 'gold',    name: 'GOLD' };
+    if (wins >= 15)  return { id: 'silver',  name: 'SILVER' };
+    if (wins >= 5)   return { id: 'bronze',  name: 'BRONZE' };
+    return { id: 'rookie', name: 'ROOKIE' };
+  }
+
   function _fmtOppStats(wins, losses) {
     const total = wins + losses;
-    if (total <= 0) return '<span class="mm-stats-new">New player</span>';
+    const tier = _mmTier(wins, total);
+    const chip = '<div class="mm-tier mm-tier-' + tier.id + '">' + tier.name + '</div>';
+    if (total <= 0) {
+      return '<div class="mm-rate mm-stats-new"><b>NEW</b><small>NO GAMES YET</small></div>';
+    }
     const rate = Math.round((wins / total) * 100);
-    return '<span class="mm-stats-rate">' + rate + '%</span> · ' +
-           '<span class="mm-stats-wl-w">' + wins + 'W</span>–' +
-           '<span class="mm-stats-wl-l">' + losses + 'L</span>';
+    return '<div class="mm-rate"><b class="mm-stats-rate">' + rate + '%</b><small>WIN RATE</small></div>' +
+           '<div class="mm-wl"><span class="mm-stats-wl-w">' + wins + 'W</span>' +
+           '<span class="mm-stats-wl-l">' + losses + 'L</span></div>' + chip;
+  }
+
+  // Write a record into a stats element and mirror it on the card, so CSS can
+  // draw the win-rate ring and the match-up bar can compare both players.
+  function paintStats(node, wins, losses) {
+    if (!node) return;
+    const card = node.closest('.mm-card');
+    if (wins == null) {
+      node.innerHTML = '';
+      if (card) { card.removeAttribute('data-mm-games'); card.style.removeProperty('--mm-rate'); }
+    } else {
+      node.innerHTML = _fmtOppStats(wins, losses);
+      if (card) {
+        const total = wins + losses;
+        card.setAttribute('data-mm-games', total);
+        card.setAttribute('data-mm-wins', wins);
+        card.style.setProperty('--mm-rate', total > 0 ? Math.round(wins / total * 100) : 0);
+      }
+    }
+    updateMatchup(node.closest('.mm-search-box'));
+  }
+
+  // "Match-up" bar between the two cards: who is the favourite on win rate.
+  // Smoothed (two phantom wins in four games) so a 1–0 record isn't "100%".
+  function updateMatchup(box) {
+    if (!box) return;
+    const vs = box.querySelector('.mm-vs');
+    if (!vs) return;
+    let bar = box.querySelector('.mm-matchup');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'mm-matchup';
+      bar.innerHTML = '<div class="mm-mu-label"></div><div class="mm-mu-bar"><span></span></div>';
+      vs.parentNode.insertBefore(bar, vs.nextSibling);
+    }
+    const me = box.querySelector('.mm-card-me'), opp = box.querySelector('.mm-card-opp');
+    const ready = me && opp && me.hasAttribute('data-mm-games') && opp.hasAttribute('data-mm-games') &&
+                  (opp.classList.contains('mm-found') || box.classList.contains('mm-ready-box'));
+    bar.classList.toggle('mm-mu-show', !!ready);
+    if (!ready) return;
+    const p = c => ((+c.getAttribute('data-mm-wins') || 0) + 2) / ((+c.getAttribute('data-mm-games') || 0) + 4);
+    const share = p(me) / (p(me) + p(opp));
+    const label = share > 0.55 ? 'YOU\u2019RE THE FAVOURITE' : share < 0.45 ? 'YOU\u2019RE THE UNDERDOG' : 'EVEN MATCH';
+    bar.querySelector('.mm-mu-label').textContent = label;
+    bar.querySelector('.mm-mu-bar span').style.width = Math.round(share * 100) + '%';
   }
 
   // Deterministic, believable stats for a Quick-Match opponent (no real row),
@@ -166,17 +225,17 @@
     const lb = window.YumLeaderboard;
     if (oppUid && lb && typeof lb.getPlayerStats === 'function') {
       const token = ++_mmStatsToken;
-      node.innerHTML = '<span class="mm-stats-new">…</span>';
+      paintStats(node, null);
       lb.getPlayerStats(oppUid).then(function (row) {
         if (token !== _mmStatsToken) return; // superseded by a newer reveal
         const rec = lb.modeRecord(row, mmMode);
-        node.innerHTML = _fmtOppStats(rec.wins, rec.losses);
-      }).catch(function () { node.innerHTML = ''; });
+        paintStats(node, rec.wins, rec.losses);
+      }).catch(function () { paintStats(node, null); });
     } else if (botHandle) {
       const s = _synthOppStats(botHandle);
-      node.innerHTML = _fmtOppStats(s.wins, s.losses);
+      paintStats(node, s.wins, s.losses);
     } else {
-      node.innerHTML = '';
+      paintStats(node, null);
     }
   }
 
@@ -187,9 +246,9 @@
     const lb = window.YumLeaderboard;
     if (lb && typeof lb.getMyRecord === 'function') {
       const rec = lb.getMyRecord(mmMode);
-      node.innerHTML = _fmtOppStats(rec.wins, rec.losses);
+      paintStats(node, rec.wins, rec.losses);
     } else {
-      node.innerHTML = '';
+      paintStats(node, null);
     }
   }
 
@@ -485,6 +544,7 @@
       }
     }
     if (name) name.textContent = 'Searching…';
+    paintStats(el('mmOppStats'), null);
   }
 
   function revealOpponent(oppName, oppAvatar, oppUid) {
@@ -1088,7 +1148,7 @@
     if (oppNameEl) oppNameEl.textContent = oppName || 'Opponent';
     // Clear any stale record; watchRoomForReady fills it once the opp id is known.
     _mmReadyStatsFor = null;
-    const stEl = el('mmReadyOppStats'); if (stEl) stEl.innerHTML = '';
+    paintStats(el('mmReadyOppStats'), null);
     if (oppAvatar) setOppMatchmakingAvatar(oppAvatar, oppName);
     setReadyMode(mmMode);
     setReadyTag('me', 'pending');
