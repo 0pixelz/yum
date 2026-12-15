@@ -1,0 +1,109 @@
+/* ─── FIND MATCH: search + ready-check screens ────────────────────────────
+   Restyles the boxes built in index.html / js/matchmaking.js. Each player
+   card shows a win-rate ring around the avatar, the win rate in large type,
+   the W/L record and a rank chip. A match-up bar appears once both records
+   are known. */
+#mmSearchOverlay, #mmReadyOverlay {
+  background: radial-gradient(circle at 50% 30%, #232a5c, #0d1020 70%);
+}
+#mmSearchOverlay .mm-search-box, #mmReadyOverlay .mm-search-box {
+  max-width: 400px; padding: 22px 16px 18px; border-radius: 26px;
+  background: linear-gradient(180deg, #1e2440, #161a33);
+  border: 1px solid rgba(78,205,196,0.35);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 50px rgba(78,205,196,0.1);
+}
+.mm-search-box .mm-search-title {
+  font-size: 2rem; letter-spacing: 5px; line-height: 1; margin-bottom: 6px;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: #fff; text-shadow: 0 0 22px rgba(78,205,196,0.35);
+}
+.mm-search-box .mm-search-sub { font-size: 0.8rem; color: #9aa3c7; margin-bottom: 10px; }
+.mm-search-box .mm-mode-badge { margin-bottom: 16px; padding: 5px 14px 4px; font-size: 0.9rem; }
+
+/* cards */
+.mm-search-box .mm-vs { gap: 4px; align-items: stretch; margin-bottom: 12px; }
+.mm-search-box .mm-vs-mid { display: flex; align-items: center; }
+.mm-search-box .mm-card {
+  gap: 0; padding: 16px 6px 12px; border-radius: 20px;
+  background: rgba(8,12,28,0.45); border: 1.5px solid rgba(78,205,196,0.55);
+}
+.mm-search-box .mm-card-opp { border: 1.5px dashed rgba(255,255,255,0.2); }
+.mm-search-box .mm-card-opp.mm-found {
+  border: 1.5px solid rgba(192,132,252,0.7);
+  background: linear-gradient(180deg, rgba(192,132,252,0.14), rgba(8,12,28,0.45));
+  animation: mmFoundIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.mm-search-box .mm-card-me { background: linear-gradient(180deg, rgba(78,205,196,0.13), rgba(8,12,28,0.45)); }
+@keyframes mmFoundIn { 0% { transform: scale(0.9); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+
+/* avatar with a win-rate ring */
+.mm-search-box .mm-card-avatar { width: 62px; height: 62px; margin-bottom: 9px; }
+.mm-search-box .mm-card-avatar::before {
+  content: ''; position: absolute; inset: -7px; border-radius: 50%;
+  background: conic-gradient(var(--mm-ring, #4ecdc4) calc(var(--mm-rate, 0) * 1%), rgba(255,255,255,0.1) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
+}
+.mm-search-box .mm-card-opp { --mm-ring: #c084fc; }
+.mm-search-box .mm-card-avatar-mystery { border: 0; }
+.mm-search-box .mm-card-avatar-mystery::before {
+  background: conic-gradient(#c084fc 0 25%, rgba(255,255,255,0.1) 0);
+  animation: mmRingSpin 1.1s linear infinite;
+}
+@keyframes mmRingSpin { to { transform: rotate(360deg); } }
+.mm-search-box .mm-card-name { font-size: 0.95rem; margin-bottom: 6px; }
+
+/* record: big win rate, W/L, rank */
+.mm-search-box .mm-card-stats {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  margin: 0 0 8px; min-height: 76px; justify-content: center; white-space: normal;
+}
+.mm-rate { line-height: 1; }
+.mm-rate b {
+  display: block; font: 400 1.9rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px;
+  color: #ffd470 !important;
+}
+.mm-rate small { display: block; margin-top: 2px; font-size: 0.56rem; letter-spacing: 2px; color: #9aa3c7; font-weight: 800; }
+.mm-rate.mm-stats-new b { color: #fff !important; font-size: 1.5rem; }
+.mm-wl { display: flex; gap: 5px; font-size: 0.7rem; font-weight: 800; }
+.mm-wl span { padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); }
+.mm-tier {
+  font: 400 0.72rem/1 'Bebas Neue', sans-serif; letter-spacing: 2px;
+  padding: 3px 9px 2px; border-radius: 6px; color: #1a1300; background: #9aa3c7;
+}
+.mm-tier-new     { background: rgba(255,255,255,0.14); color: #fff; }
+.mm-tier-rookie  { background: #7dd3c8; }
+.mm-tier-bronze  { background: linear-gradient(#e0a070, #b9723f); }
+.mm-tier-silver  { background: linear-gradient(#eef1f7, #aeb6c9); }
+.mm-tier-gold    { background: linear-gradient(#ffd470, #f5a623); }
+.mm-tier-diamond { background: linear-gradient(#b8f3ff, #6cc6ff); }
+.mm-search-box .mm-card-tag { font-size: 0.72rem; letter-spacing: 2.5px; margin-top: auto; }
+.mm-search-box .mm-card-opp.mm-found .mm-card-tag { color: #c084fc; }
+
+/* match-up bar */
+.mm-matchup { display: none; margin: 0 4px 12px; }
+.mm-matchup.mm-mu-show { display: block; animation: mlPopFade 0.35s ease-out both; }
+.mm-mu-label { font: 400 0.9rem/1 'Bebas Neue', sans-serif; letter-spacing: 2.5px; color: #fff; margin-bottom: 6px; }
+.mm-mu-bar { height: 8px; border-radius: 99px; overflow: hidden; background: #c084fc; }
+.mm-mu-bar span {
+  display: block; height: 100%; width: 50%; background: #4ecdc4;
+  border-right: 2px solid #161a33; transition: width 0.5s ease-out;
+}
+
+/* footer */
+.mm-search-box .mm-search-stats { background: rgba(8,12,28,0.5); border-radius: 14px; }
+.mm-search-box .mm-stat-val { color: #fff; }
+.mm-search-box .mm-progress-bar { background: linear-gradient(90deg, #4ecdc4, #c084fc); }
+.mm-search-box .mm-search-cancel { border-radius: 999px; }
+@media (max-height: 640px) {
+  .mm-search-box .mm-card-stats { min-height: 64px; gap: 3px; }
+  .mm-rate b { font-size: 1.6rem; }
+  .mm-search-box .mm-card-avatar { width: 52px; height: 52px; }
+  .mm-search-box .mm-mode-badge { margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-search-box .mm-card-avatar-mystery::before, .mm-search-box .mm-card-opp.mm-found { animation: none; }
+}
+@media (max-width: 380px) {
+  .mm-search-box .mm-search-title { font-size: 1.7rem; letter-spacing: 3px; white-space: nowrap; }
+}
