@@ -1,0 +1,97 @@
+/* Choose game mode / match type popups. Pure restyle of the markup in
+   index.html (#botModeModal, #findMatchModeModal): a centred card, one
+   coloured tile per mode (colour comes from --pup-col on each button),
+   and a staggered entrance. */
+#botModeModal, #findMatchModeModal { align-items: center; padding: 14px; background: rgba(4,6,16,.86); }
+#botModeModal .pup-picker-sheet, #findMatchModeModal .pup-picker-sheet {
+  width: 100%; max-width: 430px; max-height: calc(100dvh - 28px); overflow-y: auto; border-radius: 24px;
+  background: radial-gradient(120% 70% at 50% 0%, #24306a 0%, #141b3c 55%, #0d1228 100%);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px #000;
+  padding: 20px 14px 14px;
+  transform: translateY(18px) scale(.96); opacity: 0;
+  transition: transform .28s cubic-bezier(.34,1.3,.64,1), opacity .2s ease;
+}
+#botModeModal.open .pup-picker-sheet, #findMatchModeModal.open .pup-picker-sheet { transform: none; opacity: 1; }
+
+#botModeModal .pup-picker-title, #findMatchModeModal .pup-picker-title {
+  font: 400 1.7rem/1 'Bebas Neue', cursive; letter-spacing: 3px; color: #fff; text-align: center;
+}
+#botModeModal .pup-picker-title .icn, #findMatchModeModal .pup-picker-title .icn { color: #f5a623; margin-right: 4px; }
+#botModeModal .pup-picker-sub, #findMatchModeModal .pup-picker-sub {
+  margin: 6px 0 14px; text-align: center; font: 700 .78rem 'Nunito', sans-serif; color: #9aa3c7;
+}
+#botModeModal .pup-picker-grid, #findMatchModeModal .pup-picker-grid { display: flex; flex-direction: column; gap: 10px; }
+
+#botModeModal .pup-pick-btn, #findMatchModeModal .pup-pick-btn {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 13px; width: 100%;
+  padding: 12px 34px 12px 12px; margin: 0; border-radius: 18px; text-align: left; cursor: pointer;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--pup-col) 16%, #172045), #172045 70%);
+  border: 1.5px solid color-mix(in srgb, var(--pup-col) 55%, transparent);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+}
+#botModeModal .pup-pick-btn:active, #findMatchModeModal .pup-pick-btn:active {
+  transform: scale(.97); border-color: var(--pup-col);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pup-col) 30%, transparent), 0 0 22px color-mix(in srgb, var(--pup-col) 55%, transparent);
+}
+/* Arrow on the right */
+#botModeModal .pup-pick-btn::before, #findMatchModeModal .pup-pick-btn::before {
+  content: '\203A'; position: absolute; right: 13px; top: 50%; translate: 0 -54%;
+  font: 900 1.5rem/1 'Nunito', sans-serif; color: var(--pup-col); opacity: .85;
+}
+/* Light sweep after the card lands */
+#botModeModal .pup-pick-btn::after, #findMatchModeModal .pup-pick-btn::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent);
+  transform: translateX(-130%);
+}
+#botModeModal .pup-pick-icon, #findMatchModeModal .pup-pick-icon {
+  width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; display: grid; place-items: center;
+  font-size: 1.6rem; color: #0d1228;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--pup-col) 70%, #fff), var(--pup-col));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px color-mix(in srgb, var(--pup-col) 40%, transparent);
+}
+#botModeModal .pup-pick-icon .icn, #findMatchModeModal .pup-pick-icon .icn { color: inherit; }
+#botModeModal .pup-pick-info, #findMatchModeModal .pup-pick-info { min-width: 0; }
+#botModeModal .pup-pick-name, #findMatchModeModal .pup-pick-name {
+  font: 400 1.35rem/1.05 'Bebas Neue', cursive; letter-spacing: 2px; color: #fff; text-transform: uppercase;
+}
+#botModeModal .pup-pick-desc, #findMatchModeModal .pup-pick-desc {
+  margin-top: 3px; font: 700 .74rem/1.3 'Nunito', sans-serif; color: #aab3d3;
+}
+
+/* Cancel: a quiet text button */
+#botModeModal .lobby-btn, #findMatchModeModal .lobby-btn {
+  display: block; width: auto !important; max-width: none !important; margin: 12px auto 0 !important;
+  padding: 9px 22px; border-radius: 99px; background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.14); box-shadow: none;
+  font: 900 .74rem 'Nunito', sans-serif; letter-spacing: 1.5px; color: #aab3d3;
+}
+
+/* Entrance: cards slide in one after another, icons pop, then a sweep. */
+#botModeModal.open .pup-pick-btn, #findMatchModeModal.open .pup-pick-btn { animation: mpIn .45s cubic-bezier(.34,1.35,.64,1) both; }
+#botModeModal.open .pup-pick-btn:nth-child(1), #findMatchModeModal.open .pup-pick-btn:nth-child(1) { animation-delay: .08s; }
+#botModeModal.open .pup-pick-btn:nth-child(2), #findMatchModeModal.open .pup-pick-btn:nth-child(2) { animation-delay: .17s; }
+#botModeModal.open .pup-pick-btn:nth-child(3), #findMatchModeModal.open .pup-pick-btn:nth-child(3) { animation-delay: .26s; }
+#botModeModal.open .pup-pick-btn:nth-child(4), #findMatchModeModal.open .pup-pick-btn:nth-child(4) { animation-delay: .35s; }
+#botModeModal.open .pup-pick-btn:nth-child(1) .pup-pick-icon, #findMatchModeModal.open .pup-pick-btn:nth-child(1) .pup-pick-icon { animation: mpIco .5s .2s cubic-bezier(.34,1.7,.64,1) both, mpBob 2.6s 1s ease-in-out infinite; }
+#botModeModal.open .pup-pick-btn:nth-child(2) .pup-pick-icon, #findMatchModeModal.open .pup-pick-btn:nth-child(2) .pup-pick-icon { animation: mpIco .5s .29s cubic-bezier(.34,1.7,.64,1) both, mpBob 2.6s 1.3s ease-in-out infinite; }
+#botModeModal.open .pup-pick-btn:nth-child(3) .pup-pick-icon, #findMatchModeModal.open .pup-pick-btn:nth-child(3) .pup-pick-icon { animation: mpIco .5s .38s cubic-bezier(.34,1.7,.64,1) both, mpBob 2.6s 1.6s ease-in-out infinite; }
+#botModeModal.open .pup-pick-btn:nth-child(4) .pup-pick-icon, #findMatchModeModal.open .pup-pick-btn:nth-child(4) .pup-pick-icon { animation: mpIco .5s .47s cubic-bezier(.34,1.7,.64,1) both, mpBob 2.6s 1.9s ease-in-out infinite; }
+#botModeModal.open .pup-pick-btn:nth-child(1)::after, #findMatchModeModal.open .pup-pick-btn:nth-child(1)::after { animation: mpSweep .8s .5s ease-out both; }
+#botModeModal.open .pup-pick-btn:nth-child(2)::after, #findMatchModeModal.open .pup-pick-btn:nth-child(2)::after { animation: mpSweep .8s .62s ease-out both; }
+#botModeModal.open .pup-pick-btn:nth-child(3)::after, #findMatchModeModal.open .pup-pick-btn:nth-child(3)::after { animation: mpSweep .8s .74s ease-out both; }
+#botModeModal.open .pup-pick-btn:nth-child(4)::after, #findMatchModeModal.open .pup-pick-btn:nth-child(4)::after { animation: mpSweep .8s .86s ease-out both; }
+@keyframes mpIn { from { opacity: 0; transform: translateX(-26px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes mpIco { from { scale: 0; rotate: -30deg; } to { scale: 1; rotate: 0deg; } }
+@keyframes mpBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes mpSweep { to { transform: translateX(360%); } }
+@media (max-width: 380px) {
+  #botModeModal .pup-pick-icon, #findMatchModeModal .pup-pick-icon { width: 46px; height: 46px; font-size: 1.4rem; }
+  #botModeModal .pup-pick-name, #findMatchModeModal .pup-pick-name { font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #botModeModal.open .pup-pick-btn, #findMatchModeModal.open .pup-pick-btn,
+  #botModeModal.open .pup-pick-icon, #findMatchModeModal.open .pup-pick-icon,
+  #botModeModal.open .pup-pick-btn::after, #findMatchModeModal.open .pup-pick-btn::after { animation: none !important; }
+}
