@@ -6,7 +6,13 @@
   'use strict';
 
   function byId(id) { return document.getElementById(id); }
-  function die(v) { return (typeof window.dieIcon === 'function') ? window.dieIcon(v) : '<b>' + v + '</b>'; }
+  // Same look as the dice on the table: white with dark pips.
+  var PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+    5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]] };
+  function die(v) {
+    var dots = (PIPS[v] || []).map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9.5"/>'; }).join('');
+    return '<svg class="hc-svg" viewBox="0 0 100 100" aria-hidden="true">' + dots + '</svg>';
+  }
   function diceHtml() {
     var h = '';
     for (var i = 0; i < 5; i++) h += '<span class="hc-die" data-i="' + i + '"><span class="hc-face"></span><em>HELD</em></span>';
