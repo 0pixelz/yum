@@ -2539,43 +2539,43 @@
     // Only push the "strike a tough one" options when this hand can't score well.
     const smart = (bestPts < SMART_STRIKE_MAX) ? smartStrikeSuggestions(hand) : [];
 
+    // Icon tiles: each option is a small square — the category's own icon, the
+    // points and a short name. Best glows gold, strikes are red.
+    const icon = cat => {
+      try {
+        if (typeof renderIcon === 'function' && cat.icon) return renderIcon(cat.icon);
+      } catch (_) {}
+      return '';
+    };
+    const tile = (cat, cls, value) =>
+      '<button class="d3d-sug-chip' + cls + '" data-cat="' + _escSug(cat.id) + '">' +
+        '<span class="d3d-sug-ic">' + icon(cat) + '</span>' +
+        '<span class="d3d-sug-pts">' + value + '</span>' +
+        '<span class="d3d-sug-name">' + _escSug(cat.name) + '</span>' +
+      '</button>';
     let html = '';
+    let tiles = '';
+    let title = 'Tap to score';
     if (opts.length) {
-      const chips = opts.slice(0, 6).map(({ cat, points }, i) => {
-        const best = i === 0 ? ' d3d-sug-best' : '';
-        const badge = i === 0 ? '<span class="d3d-sug-badge">Best</span>' : '';
-        return '<button class="d3d-sug-chip' + best + '" data-cat="' + _escSug(cat.id) + '">' +
-          '<span class="d3d-sug-name">' + _escSug(cat.name) + '</span>' +
-          '<span class="d3d-sug-pts">' + (points | 0) + '</span>' + badge +
-          '</button>';
-      }).join('');
-      html += '<div class="d3d-sug-title">Tap to score</div>' +
-        '<div class="d3d-sug-list">' + chips + '</div>';
+      tiles += opts.slice(0, 6).map(({ cat, points }, i) =>
+        tile(cat, i === 0 ? ' d3d-sug-best' : '', points | 0)).join('');
     }
     if (smart.length) {
-      const chips = smart.map((cat, i) => {
-        const badge = i === 0 ? '<span class="d3d-sug-badge">Tough</span>' : '';
-        return '<button class="d3d-sug-chip d3d-sug-strike" data-cat="' + _escSug(cat.id) + '">' +
-          '<span class="d3d-sug-name">Strike ' + _escSug(cat.name) + '</span>' + badge + '</button>';
-      }).join('');
-      html += '<div class="d3d-sug-title d3d-sug-strike-title">' +
-        (opts.length ? 'Or sacrifice a tough one' : 'No score — strike a tough one') +
-        '</div><div class="d3d-sug-list">' + chips + '</div>';
+      tiles += smart.map(cat => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
+      if (!opts.length) title = 'No score — strike a tough one';
     }
     if (!opts.length && !smart.length) {
       // No score and nothing tough to sacrifice — surface the cheapest strike.
       const strikes = turnStrikes() || [];
-      if (strikes.length) {
-        const chips = strikes.slice(0, 6).map(({ cat }, i) => {
-          const best = i === 0 ? ' d3d-sug-best' : '';
-          const badge = i === 0 ? '<span class="d3d-sug-badge">Cheapest</span>' : '';
-          return '<button class="d3d-sug-chip d3d-sug-strike' + best + '" data-cat="' +
-            _escSug(cat.id) + '"><span class="d3d-sug-name">' + _escSug(cat.name) +
-            '</span>' + badge + '</button>';
-        }).join('');
-        html += '<div class="d3d-sug-title d3d-sug-strike-title">No score — strike one</div>' +
-          '<div class="d3d-sug-list">' + chips + '</div>';
-      }
+      tiles += strikes.slice(0, 5).map(({ cat }) => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
+      title = 'No score — strike one';
+    }
+    if (tiles) {
+      // One row up to six tiles; more than that splits into two even rows.
+      const count = (tiles.match(/d3d-sug-chip/g) || []).length;
+      const cols = count <= 6 ? Math.max(count, 4) : Math.ceil(count / 2);
+      html = '<div class="d3d-sug-title' + (opts.length ? '' : ' d3d-sug-strike-title') + '">' +
+        title + '</div><div class="d3d-sug-list" style="--d3d-cols:' + cols + '">' + tiles + '</div>';
     }
 
     if (!html) { el.innerHTML = ''; el.classList.remove('show'); return; }
