@@ -538,7 +538,9 @@
       btn.onclick = openHub;
       document.body.appendChild(btn);
     }
-    btn.innerHTML = `<i class="icn icn-gift"></i> ${credits()}`;
+    const label = `${credits()} ${credits() === 1 ? 'credit' : 'credits'}`;
+    if (btn.textContent !== label) btn.textContent = label;
+    btn.setAttribute('aria-label', label + ', open rewards');
   }
 
   function init() {
