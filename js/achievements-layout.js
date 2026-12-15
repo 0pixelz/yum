@@ -10,6 +10,28 @@
   function set(el, v) { if (el && el.textContent !== v) el.textContent = v; }
 
   var selected = -1;   // index of the badge shown in the detail panel
+  var shown = -1;      // badge the detail panel last animated for
+  var ringAt = 0, ringKey = '', ringRaf = 0;
+
+  // The hero ring counts up from zero each time the screen opens.
+  function ringTo(n, total) {
+    var key = n + '/' + total;
+    if (key === ringKey) return;
+    ringKey = key;
+    var ring = byId('alRing'), count = byId('alCount');
+    if (!ring || !count) return;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!ringAt) ringAt = Date.now() + 250;
+    cancelAnimationFrame(ringRaf);
+    (function frame() {
+      var t = still ? 1 : Math.max(0, Math.min(1, (Date.now() - ringAt) / 900));
+      var e = 1 - Math.pow(1 - t, 3);
+      set(count, String(Math.round(n * e)));
+      ring.style.setProperty('--al-p', String(Math.round(n / total * 100 * e)));
+      if (t < 1) ringRaf = requestAnimationFrame(frame);
+      else ring.classList.add('al-ring-done');
+    })();
+  }
 
   function build(ov) {
     var sheet = ov.querySelector('.ach-sheet'), head = ov.querySelector('.ach-header');
@@ -77,7 +99,7 @@
 
   function sync() {
     var ov = byId('achOverlay');
-    if (!ov || !ov.classList.contains('open')) { selected = -1; return; }
+    if (!ov || !ov.classList.contains('open')) { selected = -1; shown = -1; ringAt = 0; ringKey = ''; return; }
     build(ov);
     var grid = byId('achGrid');
     if (!grid || !byId('alHero')) return;
@@ -98,11 +120,16 @@
       if (card.classList.contains('al-sel') !== (i === selected)) card.classList.toggle('al-sel', i === selected);
     });
     showDetail(cards[selected]);
+    // Replay the detail panel's pop whenever another badge is chosen.
+    if (shown !== selected) {
+      var det = byId('alDetail');
+      if (det && shown >= 0) { det.classList.remove('al-pop'); void det.offsetWidth; det.classList.add('al-pop'); }
+      shown = selected;
+    }
 
     var total = cards.length, left = total - unlocked;
-    set(byId('alCount'), String(unlocked));
     set(byId('alOf'), 'OF ' + total);
-    byId('alRing').style.setProperty('--al-p', String(Math.round(unlocked / total * 100)));
+    ringTo(unlocked, total);
     set(byId('alTitle'), unlocked + ' unlocked');
     var cm = /(\d+)\s*credit/.exec(text(byId('openSkinStoreBtn')));
     set(byId('alSub'), (left ? left + ' to go' : 'All done!') + (cm ? ' · ' + cm[1] + ' store credit' + (cm[1] === '1' ? '' : 's') : ''));

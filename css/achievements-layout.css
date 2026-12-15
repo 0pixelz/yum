@@ -123,3 +123,103 @@
   #achOverlay.al-on .ach-icon { width: 42px; height: 42px; font-size: 1.05rem; }
   .al-detail { padding: 8px 10px; }
 }
+
+/* ── Animated pass ─────────────────────────────────────────────
+   The tray drops in, badges pop onto the wall one by one, earned ones
+   shine, the chosen one bounces with a pulse ring, and the detail
+   panel pops each time you pick another badge. */
+#achOverlay.al-on.open .ach-header { animation: alDrop .4s cubic-bezier(.34,1.4,.64,1) both; }
+#achOverlay.al-on.open .al-tray { animation: alTray .5s .06s cubic-bezier(.34,1.3,.64,1) both; }
+#achOverlay.al-on.open .al-detail { animation: alRise .45s .5s ease-out both; }
+@keyframes alDrop { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes alTray { from { opacity: 0; transform: translateY(20px) scale(.95); } }
+@keyframes alRise { from { opacity: 0; transform: translateY(18px); } }
+
+.al-felt { position: relative; overflow: hidden; }
+.al-felt::before {
+  content: ''; position: absolute; left: 53px; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,212,112,.16) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 14%, transparent 60%); mask-image: radial-gradient(circle, #000 14%, transparent 60%);
+  animation: alSpin 24s linear infinite;
+}
+.al-felt > * { position: relative; }
+@keyframes alSpin { to { rotate: 360deg; } }
+.al-ring { box-shadow: 0 0 0 0 rgba(255,212,112,0); }
+.al-ring.al-ring-done { animation: alGlow 2.6s ease-in-out infinite; }
+@keyframes alGlow { 50% { box-shadow: 0 0 22px 2px rgba(255,212,112,.45); } }
+.al-pill { position: relative; overflow: hidden; transition: transform .12s ease; }
+.al-pill:active { transform: scale(.95); }
+.al-pill::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: translateX(-150%);
+  animation: alSheen 3.2s 1.2s ease-in-out infinite;
+}
+@keyframes alSheen { 0% { transform: translateX(-150%); } 35%, 100% { transform: translateX(380%); } }
+
+/* Badges arrive in rows */
+#achOverlay.al-on.open .ach-card { animation: alBadge .45s cubic-bezier(.34,1.6,.64,1) both; }
+#achOverlay.al-on.open .ach-card:nth-child(5n+1) { animation-delay: .18s; }
+#achOverlay.al-on.open .ach-card:nth-child(5n+2) { animation-delay: .22s; }
+#achOverlay.al-on.open .ach-card:nth-child(5n+3) { animation-delay: .26s; }
+#achOverlay.al-on.open .ach-card:nth-child(5n+4) { animation-delay: .30s; }
+#achOverlay.al-on.open .ach-card:nth-child(5n+5) { animation-delay: .34s; }
+#achOverlay.al-on.open .ach-card:nth-child(n+6) { animation-duration: .5s; }
+#achOverlay.al-on.open .ach-card:nth-child(n+11) { animation-duration: .58s; }
+@keyframes alBadge { from { opacity: 0; transform: scale(.3) translateY(10px); } }
+
+#achOverlay.al-on .ach-icon { position: relative; transition: transform .2s cubic-bezier(.34,1.7,.64,1), box-shadow .2s ease; }
+#achOverlay.al-on .ach-card:active .ach-icon { transform: scale(.9); }
+/* Earned badges: a medal with a slow shine */
+#achOverlay.al-on .ach-card.unlocked .ach-icon {
+  overflow: hidden; box-shadow: 0 3px 0 #a86a0c, 0 0 14px rgba(245,166,35,.45), inset 0 1px 0 rgba(255,255,255,.55);
+}
+#achOverlay.al-on .ach-card.unlocked .ach-icon::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%);
+  transform: translateX(-120%); animation: alShine 3.6s ease-in-out infinite;
+}
+#achOverlay.al-on .ach-card.unlocked:nth-child(3n+2) .ach-icon::after { animation-delay: .5s; }
+#achOverlay.al-on .ach-card.unlocked:nth-child(3n) .ach-icon::after { animation-delay: 1s; }
+@keyframes alShine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+/* The chosen badge */
+#achOverlay.al-on .ach-card.al-sel .ach-icon { transform: translateY(-4px) scale(1.1); outline: 0; box-shadow: 0 0 0 2.5px #4ecdc4, 0 8px 16px rgba(0,0,0,.45), 0 0 16px rgba(78,205,196,.55); }
+#achOverlay.al-on .ach-card.al-sel.unlocked .ach-icon { box-shadow: 0 0 0 2.5px #ffd470, 0 8px 16px rgba(0,0,0,.45), 0 0 18px rgba(255,212,112,.7); }
+#achOverlay.al-on .ach-card { position: relative; }
+#achOverlay.al-on .ach-card.al-sel::before {
+  content: ''; position: absolute; left: 50%; top: -4px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; pointer-events: none;
+  border: 2px solid #4ecdc4; animation: alPulse 1.6s ease-out infinite;
+}
+#achOverlay.al-on .ach-card.al-sel.unlocked::before { border-color: #ffd470; }
+@keyframes alPulse { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.55); } }
+
+/* Detail panel */
+.al-detail { position: relative; overflow: hidden; padding: 13px 14px; background: linear-gradient(180deg, rgba(36,48,106,.9), rgba(16,21,47,.95)); border-width: 1.5px; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.al-dicon { width: 50px; height: 50px; border-radius: 14px; font-size: 1.45rem; }
+.al-dname { font-size: 1.02rem; }
+.al-ddesc { font-size: .76rem; }
+.al-dbar { height: 8px; }
+.al-dbar i { transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.al-detail.al-pop { animation: alPop .32s cubic-bezier(.34,1.5,.64,1); }
+.al-detail.al-pop .al-dicon { animation: alIcon .45s cubic-bezier(.34,1.8,.64,1); }
+.al-detail.al-pop .al-dval { animation: alIcon .45s .08s cubic-bezier(.34,1.8,.64,1) both; }
+@keyframes alPop { from { transform: scale(.96); opacity: .5; } }
+@keyframes alIcon { from { transform: scale(.4) rotate(-20deg); } }
+.al-detail.al-done { box-shadow: 0 10px 26px rgba(0,0,0,.45), 0 0 18px rgba(245,166,35,.25); }
+.al-detail.al-done .al-dicon { box-shadow: 0 3px 0 #a86a0c; }
+
+@media (max-height: 640px) {
+  #achOverlay.al-on .ach-card.al-sel::before { width: 42px; height: 42px; margin-left: -21px; }
+  .al-dicon { width: 42px; height: 42px; font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #achOverlay.al-on.open .ach-header, #achOverlay.al-on.open .al-tray, #achOverlay.al-on.open .al-detail, #achOverlay.al-on.open .ach-card,
+  .al-felt::before, .al-ring.al-ring-done, .al-pill::after, #achOverlay.al-on .ach-card.unlocked .ach-icon::after,
+  #achOverlay.al-on .ach-card.al-sel::before, .al-detail.al-pop, .al-detail.al-pop .al-dicon, .al-detail.al-pop .al-dval { animation: none !important; }
+}
+/* Tall screens: bigger badges so the wall fills the space. */
+@media (min-height: 720px) {
+  #achOverlay.al-on .ach-grid { gap: 18px 4px; margin: 20px 0 14px; }
+  #achOverlay.al-on .ach-icon { width: 58px; height: 58px; font-size: 1.45rem; }
+  #achOverlay.al-on .ach-name { font-size: .6rem; }
+  #achOverlay.al-on .ach-card.al-sel::before { width: 58px; height: 58px; margin-left: -29px; }
+}
