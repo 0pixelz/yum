@@ -66,7 +66,7 @@
     main.appendChild(accLabel);
     main.appendChild(name);
     row.appendChild(main);
-    row.appendChild(btn('mn-sign-btn', 'SIGN IN', function () { account.classList.toggle('mn-open'); }));
+    row.appendChild(btn('mn-sign-btn', 'SIGN IN', openSignIn));
     account.appendChild(row);
     account.appendChild(bar);
 
@@ -122,13 +122,49 @@
     return true;
   }
 
+  // Sign-in choices open as a small popup over the menu, so the menu itself
+  // never grows. The real sign-in bar is moved into the popup while it is open.
+  var signPop = null, signBox = null;
+  function openSignIn() {
+    var bar = byId('profileLoginBar');
+    if (!bar) return;
+    if (!signPop) {
+      signPop = el('div', 'mn-sign-pop');
+      signPop.id = 'mnSignPop';
+      signBox = el('div', 'mn-sign-box');
+      signBox.setAttribute('role', 'dialog');
+      signBox.setAttribute('aria-label', 'Sign in');
+      signBox.appendChild(btn('mn-sign-x', '\u2715', closeSignIn));
+      signBox.appendChild(el('div', 'mn-sign-title', 'SIGN IN'));
+      signBox.appendChild(el('div', 'mn-sign-sub', 'Save your progress, skins and credits'));
+      signPop.appendChild(signBox);
+      signPop.addEventListener('click', function (e) {
+        if (e.target === signPop) { closeSignIn(); return; }
+        // Picking a way to sign in hands over to that flow; get out of its way.
+        if (e.target.closest && e.target.closest('#profileLoginBar button')) setTimeout(closeSignIn, 0);
+      });
+      document.body.appendChild(signPop);
+    }
+    signBox.appendChild(bar);
+    signPop.classList.add('mn-open');
+  }
+  function closeSignIn() {
+    if (!signPop || !signPop.classList.contains('mn-open')) return;
+    signPop.classList.remove('mn-open');
+    var bar = byId('profileLoginBar');
+    if (bar && account) account.appendChild(bar);
+  }
+
   function sync() {
     if (!account) return;
     var bar = byId('profileLoginBar');
     // Another script may re-create the bar next to the name field; keep it in the strip.
-    if (bar && bar.parentNode !== account) account.appendChild(bar);
+    var popOpen = !!(signPop && signPop.classList.contains('mn-open'));
+    var home = popOpen ? signBox : account;
+    if (bar && bar.parentNode !== home) home.appendChild(bar);
     var signed = !!(bar && bar.querySelector('button[onclick*="signOutProfile"]'));
     account.classList.toggle('mn-signed', signed);
+    if (signed && popOpen) closeSignIn();
     var label = signed ? 'SIGNED IN' : 'PLAYING AS GUEST';
     if (accLabel.textContent !== label) accLabel.textContent = label;
   }
