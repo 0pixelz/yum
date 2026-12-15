@@ -1280,11 +1280,11 @@
   // the canvas gets shorter (e.g. once the score chips appear underneath).
   let _camGoal = null, _camNow = null, _fitCam = null, _lastFitKey = '';
   function _computeFit(w, h) {
-    const side = 6, top = 26, bottom = h > 380 ? 74 : 52;
+    const side = 6, top = 16, bottom = h > 380 ? 74 : 52;
     const availW = Math.max(40, w - side * 2), availH = Math.max(40, h - top - bottom);
     const ax = availW / w, yt = 1 - 2 * top / h, yb = -1 + 2 * bottom / h;
     const depth = (WALL_FRONT - WALL_BACK) + TRAY_RIM_W * 2, width = (WALL_SIDE + TRAY_RIM_W) * 2;
-    const sinE = Math.max(Math.sin(50 * Math.PI / 180), Math.min(Math.sin(68 * Math.PI / 180), (availH / availW) / (depth / width)));
+    const sinE = Math.max(Math.sin(44 * Math.PI / 180), Math.min(Math.sin(68 * Math.PI / 180), (availH / availW) / (depth / width)));
     const elev = Math.asin(sinE), cosE = Math.cos(elev);
     const pts = [];
     trayOutline(TRAY_RIM_W).forEach(q => { pts.push([q[0], 0, -q[1]]); pts.push([q[0], TRAY_RIM_H, -q[1]]); });
