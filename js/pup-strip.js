@@ -133,14 +133,8 @@
     if (sig !== lastSig) { lastSig = sig; el.innerHTML = '<div class="ml-pups-in">' + html + '</div>'; }
     el.style.display = '';
     document.body.classList.add('ml-pups-on');
-    // A player with too many chips for one line gets icon-only chips.
-    el.querySelectorAll('.ml-pups-row').forEach(function (row) {
-      var list = row.querySelector('.ml-pups-list');
-      row.classList.remove('pst-icons');
-      if (list && list.scrollWidth > list.clientWidth + 1) row.classList.add('pst-icons');
-    });
-    // Prefer one full line per player. If that is too tall, put two players
-    // side by side with icon-only chips; if even that is too tall, hide.
+    // Prefer one full line per player. If that is too tall, show only the
+    // opponent's line (mine are in the dice tray); if even that is too tall, hide.
     el.classList.remove('ml-pups-tight');
     if (!fits(el)) {
       if (players.length === 2) el.classList.add('ml-pups-tight');

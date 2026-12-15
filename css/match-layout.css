@@ -693,13 +693,13 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
     background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
   }
 .ml-pups-title { display: none; font: 900 .54rem 'Nunito', sans-serif; letter-spacing: 2.5px; color: #4ecdc4; margin: 0 2px 6px; }
-/* Tight mode (set by the script when a line per player does not fit): two
-   players side by side, chips show the icon only. */
-.ml-pups-tight .ml-pups-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
-.ml-pups-tight .ml-pups-row + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.09); }
-.ml-pups-tight .ml-pups-who { flex-basis: auto; max-width: 44px; }
-.ml-pups-tight .pst-nm, .pst-icons .pst-nm { display: none; }
-.ml-pups-tight .pst, .pst-icons .pst { padding: 4px 8px; font-size: .8rem; }
+/* Tight mode (set by the script when a line per player does not fit): only
+   the opponent's line is shown, since your own power-ups are already in the
+   dice tray. Chips keep their names; a long row scrolls sideways and fades
+   at the right edge to show there is more. */
+.ml-pups-list { -webkit-overflow-scrolling: touch; mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); padding-right: 16px; }
+.ml-pups-tight .ml-pups-row.me { display: none; }
+.ml-pups-tight .ml-pups-row + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; }
 .ml-pups { overflow: hidden; }
 .ml-pups-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .ml-pups-row + .ml-pups-row { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
