@@ -425,35 +425,12 @@
     </div>`;
   }
 
+  // Skins are bought and equipped in the dice showcase (store-layout.js);
+  // the hub only links to it so there is one store for everyone.
   function renderSkinSection() {
-    const c = credits();
-    const list = owned();
-    const active = activeSkin();
-    const cards = SKINS.map(skin => {
-      const isOwned = list.includes(skin.id);
-      const isActive = active === skin.id;
-      const haloCls = skin.halo ? ' rh-halo' : '';
-      const haloVar = skin.halo ? `;--halo:${skin.halo}` : '';
-      const preview = DOT_FACES.map(f => `<span class="${haloCls.trim()}" style="${skin.style}${haloVar}">${f}</span>`).join('');
-      let action;
-      if (isActive) {
-        action = `<button class="rh-skin-action active" disabled><i class="icn icn-check"></i> EQUIPPED</button>`;
-      } else if (isOwned) {
-        action = `<button class="rh-skin-action" onclick="window.rhEquipSkin('${skin.id}')">EQUIP</button>`;
-      } else if (c >= skin.cost) {
-        action = `<button class="rh-skin-action" onclick="window.rhBuySkin('${skin.id}')">UNLOCK · ${skin.cost} CREDITS</button>`;
-      } else {
-        action = `<button class="rh-skin-action locked" disabled>LOCKED · NEED ${skin.cost} CREDITS</button>`;
-      }
-      return `<div class="rh-skin-card ${isActive ? 'active' : ''}">
-        <div class="rh-skin-top"><div class="rh-skin-name">${skin.name}</div><div class="rh-skin-cost">${skin.cost} credits</div></div>
-        <div class="rh-skin-preview">${preview}</div>
-        ${action}
-      </div>`;
-    }).join('');
     return `<div class="rh-section">
-      <div class="rh-section-title"><i class="icn icn-palette icn-gold"></i> SKIN STORE</div>
-      <div class="rh-skins">${cards}</div>
+      <div class="rh-section-title"><i class="icn icn-palette icn-gold"></i> DICE SKINS</div>
+      <button class="rh-claim-btn" onclick="window.rhOpenSkins()"><i class="icn icn-palette"></i> OPEN THE DICE STORE</button>
     </div>`;
   }
 
@@ -469,7 +446,7 @@
       </div>`
       : `<div class="rh-sheet">
         <div class="rh-header">
-          <div class="rh-header-title"><i class="icn icn-gift"></i> REWARDS &amp; STORE</div>
+          <div class="rh-header-title"><i class="icn icn-gift"></i> REWARDS</div>
           <span class="rh-wallet"><i class="icn icn-coin"></i> ${credits()}</span>
           <button class="rh-close" onclick="window.rhCloseHub()"><i class="icn icn-close"></i></button>
         </div>
@@ -542,6 +519,10 @@
   window.rhClaimChallenge = claimChallengeFromHub;
   window.rhEquipSkin = equipSkinFromHub;
   window.rhBuySkin = buySkinFromHub;
+  window.rhOpenSkins = function() {
+    closeHub();
+    if (typeof window.openSkinStore === 'function') window.openSkinStore();
+  };
 
   function refreshHubButton() {
     const profileBar = document.getElementById('profileLoginBar');

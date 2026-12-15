@@ -102,9 +102,9 @@
     var tabs = el('div', 'mn-tabs');
     tabs.appendChild(btn('mn-tab', IC.trophy + '<span>Awards</span>', call('openAchievements')));
     tabs.appendChild(btn('mn-tab', IC.bag + '<span>Store</span>', function () {
-      var signed = account.classList.contains('mn-signed');
-      if (signed && typeof window.openRewardsHub === 'function') window.openRewardsHub();
-      else if (typeof window.openSkinStore === 'function') window.openSkinStore();
+      // Everyone gets the dice showcase. Daily rewards live behind the
+      // credits pill, so signed-in players no longer land on the old list.
+      if (typeof window.openSkinStore === 'function') window.openSkinStore();
       else if (typeof window.openRewardsHub === 'function') window.openRewardsHub();
     }));
     tabs.appendChild(btn('mn-tab', IC.help + '<span>How to play</span>', call('openHowToPlay')));
