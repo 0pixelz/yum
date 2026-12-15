@@ -37,6 +37,34 @@
 .mn-account.mn-signed .mn-sign-btn { display: none; }
 #lobbyOverlay.mn-on #profileLoginBar { margin: 10px 0 2px !important; max-width: none !important; }
 .mn-account:not(.mn-signed):not(.mn-open) #profileLoginBar { display: none !important; }
+/* Sign-in choices: one tidy stack of equal buttons under a short heading */
+.mn-account.mn-open:not(.mn-signed) #profileLoginBar {
+  flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 7px !important;
+  margin: 12px 0 2px !important; padding-top: 11px; border-top: 1px solid rgba(255,255,255,0.09);
+}
+.mn-account.mn-open:not(.mn-signed) #profileLoginBar > div { display: none !important; }
+.mn-account.mn-open:not(.mn-signed) #profileLoginBar::before {
+  content: 'SAVE YOUR PROGRESS, SKINS AND CREDITS';
+  text-align: center; font-size: 0.6rem; font-weight: 900; letter-spacing: 1.6px; color: #9aa4c4; margin-bottom: 2px;
+}
+.mn-account:not(.mn-signed) #profileLoginBar .social-login-btn {
+  position: relative; display: flex; flex-shrink: 0; width: 100%; height: 44px; padding: 0 44px; box-sizing: border-box;
+  border-radius: 12px; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.2px;
+  transition: transform 0.08s, filter 0.15s;
+}
+.mn-account:not(.mn-signed) #profileLoginBar .social-login-btn:active { transform: scale(0.98); filter: brightness(0.92); }
+/* icon pinned to the left, label centred */
+.mn-account:not(.mn-signed) #profileLoginBar .social-login-btn > svg,
+.mn-account:not(.mn-signed) #profileLoginBar .social-login-btn > i {
+  position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+  width: 19px; height: 19px; font-size: 1rem; line-height: 19px; text-align: center;
+}
+.mn-account:not(.mn-signed) #profileLoginBar button[onclick*="signInWithGoogle"] {
+  background: #fff; border: 1px solid #fff; color: #1f1f1f;
+}
+.mn-account:not(.mn-signed) #profileLoginBar #emailSignInBtn {
+  background: rgba(78,205,196,0.1); border: 1.5px solid rgba(78,205,196,0.55); color: #4ecdc4;
+}
 #lobbyOverlay.mn-on #lobbyErr { align-self: center; }
 
 /* ── Hero ── */
