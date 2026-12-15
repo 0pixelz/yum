@@ -747,3 +747,8 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
 @media (prefers-reduced-motion: reduce) {
   .pst-new, .pst-used, .pst-used::after { animation-duration: .01s; animation-delay: 0s; }
 }
+/* Opponents first: if anything ever ends up under the dice tray it is my own
+   line, and my power-ups are already shown as buttons in the tray. */
+.ml-pups-in { display: flex; flex-direction: column; }
+.ml-pups-row.me:first-child { order: 2; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
+.ml-pups-row.me:first-child + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; }
