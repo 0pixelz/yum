@@ -42,11 +42,20 @@
   border: 2px solid rgba(78,205,196,.5); box-shadow: inset 0 4px 14px rgba(0,0,0,.45);
 }
 .ks-die {
-  display: inline-grid; place-items: center; border-radius: 22%; line-height: 1;
-  font-family: Arial, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.4); box-sizing: border-box;
+  position: relative; display: inline-grid; box-sizing: border-box;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; flex-shrink: 0;
+  border-radius: 24%; box-shadow: 0 4px 9px rgba(0,0,0,.45);
 }
+/* Soft light from the top-left, shade at the bottom-right, like the game dice. */
+.ks-die::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(150deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,.2) 100%);
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.45);
+}
+.ks-die i { position: relative; margin: auto; width: 78%; height: 78%; border-radius: 50%; }
+.ks-die i.p { background: currentColor; box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
 .ks-big { display: flex; justify-content: center; gap: 8px; }
-.ks-bigdie { width: 54px; height: 54px; font-size: 40px; }
+.ks-bigdie { width: 54px; height: 54px; padding: 7px; }
 .ks-bigdie:nth-child(2) { rotate: -7deg; }
 .ks-bigdie:nth-child(4) { rotate: 6deg; }
 .ks-pick { cursor: pointer; rotate: none !important; }
@@ -90,7 +99,7 @@
 }
 .ks-tile.ks-act { border-color: rgba(78,205,196,.7); }
 .ks-tile.ks-sel { border-color: #ffd470; box-shadow: 0 0 0 1px #ffd470; background: rgba(245,166,35,.1); }
-.ks-tiledie { width: 40px; height: 40px; font-size: 30px; }
+.ks-tiledie { width: 40px; height: 40px; }
 .ks-tile.ks-far .ks-tiledie { opacity: .8; }
 .ks-tile i { font-style: normal; font-weight: 800; font-size: .68rem; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-tile b { font-size: .6rem; font-weight: 900; letter-spacing: .5px; }
@@ -104,7 +113,7 @@
   #skinStoreUpgradeOverlay.ks-on .ssu-sheet { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
   #skinStoreUpgradeOverlay.ks-on .ssu-head { margin-bottom: 8px; }
   .ks-felt { padding: 10px 10px 9px; }
-  .ks-bigdie { width: 44px; height: 44px; font-size: 32px; }
+  .ks-bigdie { width: 44px; height: 44px; padding: 6px; }
   .ks-name { font-size: 1.25rem; margin-top: 7px; }
   .ks-sub, .ks-swatches { min-height: 24px; }
   .ks-btn { padding: 9px; }

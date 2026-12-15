@@ -6,7 +6,8 @@
 (function () {
   'use strict';
 
-  var FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  // Pip positions on a 3x3 grid for faces 1-6 (index 0 = one pip).
+  var PIPS = [[5], [3, 7], [3, 5, 7], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
   var SHOW = [4, 2, 5, 0, 3];
   var PALETTE = [
     ['#f8f8f8', '#111'], ['#ef4444', '#fff'], ['#f97316', '#fff'], ['#f5a623', '#251400'], ['#22c55e', '#07130a'],
@@ -64,7 +65,9 @@
   }
 
   function dieHtml(skin, face, cls, extra) {
-    return '<span class="ks-die ' + cls + (skin.halo ? ' ssu-preview-halo' : '') + '" style="' + esc(skin.style) + '"' + (extra || '') + '>' + FACES[face] + '</span>';
+    var on = PIPS[face], cells = '';
+    for (var i = 1; i <= 9; i++) cells += '<i' + (on.indexOf(i) !== -1 ? ' class="p"' : '') + '></i>';
+    return '<span class="ks-die ' + cls + (skin.halo ? ' ssu-preview-halo' : '') + '" style="' + esc(skin.style) + '"' + (extra || '') + '>' + cells + '</span>';
   }
 
   function build(ov) {
