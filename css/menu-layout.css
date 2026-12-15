@@ -192,3 +192,11 @@
   20% { translate: 0 1px; }
 }
 @media (prefers-reduced-motion: reduce) { .mn-felt .mn-die { animation: none; } }
+
+/* Credits pill on the main menu: same look as the one in the Rewards popup. */
+body button.main-rewards-hub-btn {
+  padding: 6px 12px; border-radius: 99px; white-space: nowrap; gap: 0;
+  font: 900 .74rem 'Nunito', sans-serif; letter-spacing: 0; color: #ffd470;
+  border: 1px solid rgba(245,166,35,.45); background: rgba(245,166,35,.1);
+  box-shadow: none;
+}
