@@ -350,30 +350,31 @@
     return ov;
   }
 
+  // Markup below is styled by css/rewards-layout.css ("chips on the table",
+  // matching the daily bonus popup). The claim rules live elsewhere.
   function renderBonusSection() {
     const info = streakInfo();
-    const cycleDay = info.claimed
-      ? (((info.streak - 1) % 7) + 1)
-      : (((info.nextStreak - 1) % 7) + 1);
+    const shown = info.claimed ? info.streak : info.nextStreak;
+    const cycleDay = ((shown - 1) % 7) + 1;
     const days = Array.from({ length: 7 }, (_, i) => {
       const dayNum = i + 1;
       const isToday = dayNum === cycleDay;
       const isClaimed = info.claimed ? dayNum <= cycleDay : dayNum < cycleDay;
-      const reward = rewardForStreakDay(dayNum);
       const isBonus = dayNum === 7;
-      const icon = isClaimed
-        ? '<i class="icn icn-check icn-green"></i>'
-        : (isBonus ? '<i class="icn icn-gift icn-gold"></i>' : '<i class="icn icn-star icn-gold"></i>');
-      const cls = ['rh-day', isClaimed ? 'claimed' : '', isToday ? 'today' : '', isBonus ? 'bonus' : '']
+      const cls = ['rw-day', isClaimed ? 'claimed' : '', isToday ? 'today' : '', isBonus && !isClaimed ? 'gift' : '']
         .filter(Boolean).join(' ');
-      return `<div class="${cls}"><div class="rh-day-num">DAY ${dayNum}</div><div class="rh-day-icon">${icon}</div><div class="rh-day-amt">+${reward}</div></div>`;
+      const chip = isClaimed ? '<i class="icn icn-check"></i>' : `+${rewardForStreakDay(dayNum)}`;
+      return `<div class="${cls}"><div class="rw-chip">${chip}</div><div class="rw-dlab">${isToday && !isClaimed ? 'TODAY' : 'DAY ' + dayNum}</div></div>`;
     }).join('');
     const claimBtn = info.claimed
-      ? `<button class="rh-claim-btn green" disabled><i class="icn icn-check"></i> CLAIMED TODAY · COME BACK TOMORROW</button>`
-      : `<button class="rh-claim-btn" onclick="window.rhClaimDailyBonus()"><i class="icn icn-gift"></i> CLAIM +${info.reward} CREDITS</button>`;
-    return `<div class="rh-section">
-      <div class="rh-section-title"><i class="icn icn-gift icn-gold"></i> DAILY BONUS</div>
-      <div class="rh-streak-grid">${days}</div>
+      ? `<div class="rw-done"><i class="icn icn-check"></i> Claimed today. Come back tomorrow.</div>`
+      : `<button class="rw-btn" onclick="window.rhClaimDailyBonus()"><i class="icn icn-gift"></i> CLAIM +${info.reward} ${info.reward === 1 ? 'CREDIT' : 'CREDITS'}</button>`;
+    return `<div class="rw-block">
+      <div class="rw-label">DAILY BONUS</div>
+      <div class="rw-tray"><div class="rw-felt">
+        <div class="rw-streak"><b>${shown}</b><span>DAY<br>STREAK</span></div>
+        <div class="rw-days">${days}</div>
+      </div></div>
       ${claimBtn}
     </div>`;
   }
@@ -385,53 +386,42 @@
         ? [window.getYumDailyChallengeStatus()].filter(Boolean)
         : []);
     if (!list.length) {
-      return `<div class="rh-section">
-        <div class="rh-section-title"><i class="icn icn-target icn-gold"></i> DAILY CHALLENGES</div>
+      return `<div class="rw-block">
+        <div class="rw-label">DAILY CHALLENGES</div>
         <div class="rh-empty">Daily challenges not available right now</div>
       </div>`;
     }
+    const done = list.filter(x => x.claimed).length;
     const cards = list.map(status => {
-      const pct = Math.round((status.progress / status.target) * 100);
-      const claimBtn = status.claimed
-        ? `<button class="rh-claim-btn green" disabled><i class="icn icn-check"></i> REWARD CLAIMED</button>`
+      const target = Math.max(1, Number(status.target) || 1);
+      const progress = Math.min(target, Math.max(0, Number(status.progress) || 0));
+      const pct = Math.round((progress / target) * 100);
+      const state = status.claimed ? 'claimed' : status.complete ? 'ready' : '';
+      const side = status.claimed
+        ? `<div class="rw-ch-side rw-ch-got"><i class="icn icn-check"></i></div>`
         : status.complete
-          ? `<button class="rh-claim-btn" onclick="window.rhClaimChallenge('${status.id}')"><i class="icn icn-flag"></i> CLAIM +${status.reward} CREDITS</button>`
-          : `<button class="rh-claim-btn" disabled>KEEP PLAYING · ${status.progress} / ${status.target}</button>`;
-      const subtitle = status.claimed
-        ? 'Reward claimed.'
-        : status.complete
-          ? 'Mission complete! Tap to collect.'
-          : 'Complete today to earn credits.';
-      return `<div class="rh-mission-card">
-        <div class="rh-mission-row">
-          <div class="rh-mission-icon"><i class="icn icn-target"></i></div>
-          <div class="rh-mission-info">
-            <div class="rh-mission-name">${status.title}</div>
-            <div class="rh-mission-desc">${subtitle}</div>
-          </div>
-          <div class="rh-mission-reward">
-            <div class="rh-mission-reward-amt">+${status.reward}</div>
-            <div class="rh-mission-reward-lbl">CREDITS</div>
-          </div>
+          ? `<button class="rw-ch-claim" onclick="window.rhClaimChallenge('${status.id}')">CLAIM +${status.reward}</button>`
+          : `<div class="rw-ch-side"><b>+${status.reward}</b><span>${status.reward === 1 ? 'CREDIT' : 'CREDITS'}</span></div>`;
+      const ring = status.claimed ? '<i class="icn icn-check"></i>' : `${progress}/${target}`;
+      return `<div class="rw-ch ${state}">
+        <div class="rw-ring" style="--rw-p:${pct}"><span>${ring}</span></div>
+        <div class="rw-ch-info">
+          <div class="rw-ch-name">${status.title}</div>
+          <div class="rw-bar"><i style="width:${pct}%"></i></div>
         </div>
-        <div class="rh-progress-bar"><div class="rh-progress-fill" style="width:${pct}%"></div></div>
-        <div class="rh-progress-lbl">${status.progress} / ${status.target} · ${pct}%</div>
-        ${claimBtn}
+        ${side}
       </div>`;
     }).join('');
-    return `<div class="rh-section">
-      <div class="rh-section-title"><i class="icn icn-target icn-gold"></i> DAILY CHALLENGES</div>
-      <div class="rh-mission-list">${cards}</div>
+    return `<div class="rw-block">
+      <div class="rw-label">DAILY CHALLENGES<span>${done} of ${list.length} done</span></div>
+      <div class="rw-chs">${cards}</div>
     </div>`;
   }
 
   // Skins are bought and equipped in the dice showcase (store-layout.js);
   // the hub only links to it so there is one store for everyone.
   function renderSkinSection() {
-    return `<div class="rh-section">
-      <div class="rh-section-title"><i class="icn icn-palette icn-gold"></i> DICE SKINS</div>
-      <button class="rh-claim-btn" onclick="window.rhOpenSkins()"><i class="icn icn-palette"></i> OPEN THE DICE STORE</button>
-    </div>`;
+    return `<button class="rw-link" onclick="window.rhOpenSkins()"><i class="icn icn-palette"></i><span>Spend credits in the dice store</span><b>&rsaquo;</b></button>`;
   }
 
   function render() {
@@ -447,7 +437,7 @@
       : `<div class="rh-sheet">
         <div class="rh-header">
           <div class="rh-header-title"><i class="icn icn-gift"></i> REWARDS</div>
-          <span class="rh-wallet"><i class="icn icn-coin"></i> ${credits()}</span>
+          <span class="rh-wallet">${credits()} ${credits() === 1 ? 'credit' : 'credits'}</span>
           <button class="rh-close" onclick="window.rhCloseHub()"><i class="icn icn-close"></i></button>
         </div>
         ${renderBonusSection()}
