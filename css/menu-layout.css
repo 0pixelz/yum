@@ -33,10 +33,53 @@
   flex-shrink: 0; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer;
   background: #4ecdc4; color: #06201e; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;
 }
-.mn-account.mn-open .mn-sign-btn { background: transparent; color: #4ecdc4; box-shadow: inset 0 0 0 1.5px #4ecdc4; }
 .mn-account.mn-signed .mn-sign-btn { display: none; }
 #lobbyOverlay.mn-on #profileLoginBar { margin: 10px 0 2px !important; max-width: none !important; }
-.mn-account:not(.mn-signed):not(.mn-open) #profileLoginBar { display: none !important; }
+.mn-account:not(.mn-signed) #profileLoginBar { display: none !important; }
+
+/* Sign-in popup: the three ways to sign in, over the menu */
+.mn-sign-pop {
+  position: fixed; inset: 0; z-index: 1500; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(5,8,20,0.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.mn-sign-pop.mn-open { display: flex; }
+.mn-sign-box {
+  position: relative; width: 100%; max-width: 340px; box-sizing: border-box; padding: 22px 18px 18px;
+  border-radius: 22px; text-align: center; font-family: 'Nunito', sans-serif;
+  background: linear-gradient(160deg, #243466, #171d3f);
+  border: 1.5px solid rgba(78,205,196,0.55);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  animation: mnSignIn 0.18s ease-out;
+}
+@keyframes mnSignIn { from { transform: translateY(10px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+.mn-sign-x {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); color: #aab3d3; font-size: 0.75rem; font-weight: 900;
+}
+.mn-sign-title { font-family: 'Bebas Neue', cursive; font-size: 1.6rem; letter-spacing: 3px; color: #fff; line-height: 1; }
+.mn-sign-sub { font-size: 0.78rem; font-weight: 700; color: #9aa4c4; margin: 6px 0 14px; }
+.mn-sign-box #profileLoginBar {
+  display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important;
+  gap: 8px !important; margin: 0 !important; max-width: none !important; width: 100% !important;
+}
+.mn-sign-box #profileLoginBar > div { display: none !important; }
+.mn-sign-box #profileLoginBar .social-login-btn {
+  position: relative; display: flex; flex-shrink: 0; width: 100%; height: 46px; padding: 0 44px; box-sizing: border-box;
+  border-radius: 12px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.2px;
+  transition: transform 0.08s, filter 0.15s;
+}
+.mn-sign-box #profileLoginBar .social-login-btn:active { transform: scale(0.98); filter: brightness(0.92); }
+/* icon pinned to the left, label centred */
+.mn-sign-box #profileLoginBar .social-login-btn > svg,
+.mn-sign-box #profileLoginBar .social-login-btn > i {
+  position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+  width: 19px; height: 19px; font-size: 1rem; line-height: 19px; text-align: center;
+}
+.mn-sign-box #profileLoginBar button[onclick*="signInWithGoogle"] { background: #fff; border: 1px solid #fff; color: #1f1f1f; }
+.mn-sign-box #profileLoginBar #emailSignInBtn {
+  background: rgba(78,205,196,0.1); border: 1.5px solid rgba(78,205,196,0.55); color: #4ecdc4;
+}
 #lobbyOverlay.mn-on #lobbyErr { align-self: center; }
 
 /* ── Hero ── */
