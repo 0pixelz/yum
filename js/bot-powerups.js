@@ -250,8 +250,15 @@ function _botCommitCopycat(catId, value, strikeId) {
 
 // ─── POWER-UP-AWARE BOT TURN ────────────────────────────────────────────────
 const _origBotTakeTurn = botTakeTurn;
+let _botWaitTimer = null;
 botTakeTurn = function() {
   if (!botMode || playerTurn) return;
+  // Hold the bot while the player is still picking a power-up.
+  if (typeof botMustWaitForPlayer === 'function' && botMustWaitForPlayer()) {
+    clearTimeout(_botWaitTimer);
+    _botWaitTimer = setTimeout(botTakeTurn, 300);
+    return;
+  }
   if (typeof powerupMode === 'undefined' || !powerupMode) {
     _origBotTakeTurn();
     return;

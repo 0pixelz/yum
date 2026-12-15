@@ -341,6 +341,12 @@ function closeFirstRoll() {
       try { window.onFirstRollWinner(firstRollWinnerId, winnerIsMe, winnerName); } catch(e) {}
     }
 
+    // Real multiplayer: tell everyone else who opens the game.
+    if(!winnerIsMe && mpMode && typeof showTurnToast === 'function') {
+      const fp = firstRollPlayers.find(p => p.id === firstRollWinnerId);
+      if(fp && fp.name) showTurnToast(fp.name, false);
+    }
+
     // If the player won the opening roll, make the transition feel like a real turn start.
     if(winnerIsMe && typeof showYourTurnPop === 'function') {
       setTimeout(() => showYourTurnPop('ROLL THE DICE'), 350);
