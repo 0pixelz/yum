@@ -2184,17 +2184,43 @@ function _toastPowerupCard(msg) {
     (sub ? '<i>' + esc(sub) + '</i>' : '') + '</span>';
 }
 
+// Every other message becomes a card too: an icon, a headline and (when the
+// message has two parts) a second line. The kind picks colour and animation.
+function _toastCard(msg) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = msg;
+  // A leading icon in the message is reused as the card's icon.
+  let ico = '';
+  const first = tmp.firstChild;
+  if (first && first.nodeType === 1 && /^(I|SVG)$/i.test(first.tagName)) { ico = first.outerHTML; tmp.removeChild(first); }
+  const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  const isErr = /fail|couldn.t|could not|can.t|\bnot\b|wrong|unavailable|^wait|locked|already|no rolls|^enter |^paste |don.t|offline|expired|only the host|need at least|^sign in |first[.!]?$|your own code|finish your|create a multiplayer|time.s up|\bleft\b/i.test(text);
+  const isWin = !isErr && /credit|bonus|challenge complete|unlock|\byam\b|reward|claimed/i.test(text);
+  const isTurn = !isErr && !isWin && /your turn|.s turn$/i.test(text);
+  const kind = isErr ? 'warn' : isWin ? 'win' : isTurn ? 'go' : 'ok';
+  if (!ico) ico = '<i class="icn ' + ({ warn: 'icn-warn', win: 'icn-coin', go: 'icn-dice', ok: 'icn-check' })[kind] + '"></i>';
+  const m = /^(.+?)(?:\s[—–-]\s|:\s|!\s+)(.+)$/.exec(text);
+  const esc = window.escapeHtml || (x => x);
+  const title = m ? m[1] + (/!\s/.test(text.slice(m[1].length, m[1].length + 2)) ? '!' : '') : text;
+  const sub = m ? m[2].replace(/^[a-z]/, c => c.toUpperCase()) : '';
+  return { kind: kind, html: '<span class="tt-ico">' + ico + '</span><span class="tt-txt"><b>' + esc(title) + '</b>' +
+    (sub ? '<i>' + esc(sub) + '</i>' : '') + '</span>' };
+}
+
 function showToast(msg) {
   const t = document.getElementById('mpToast');
   if (!t) return;
-  t.classList.remove('tt-turn', 'tt-bot', 'tt-card', 'tt-pup');
-  let card = null;
+  t.classList.remove('tt-turn', 'tt-bot', 'tt-card', 'tt-pup', 'tt-msg', 'tt-warn', 'tt-win', 'tt-go', 'tt-ok');
+  let card = null, plain = null;
   try { card = _toastPowerupCard(String(msg)); } catch (e) {}
+  if (!card) { try { plain = _toastCard(String(msg)); } catch (e) {} }
   if (card) { t.classList.add('tt-card', 'tt-pup'); t.innerHTML = card; }
+  else if (plain) { t.classList.add('tt-card', 'tt-msg', 'tt-' + plain.kind); t.innerHTML = plain.html; }
   else t.innerHTML = msg;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(()=>t.classList.remove('show'), card ? 3200 : 2800);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), card || (plain && plain.kind === 'win') ? 3200 : 2800);
 }
 
 // Bigger announcement for who plays first. Styled in css/match-layout.css.
@@ -2202,7 +2228,7 @@ function showTurnToast(name, isBot) {
   const t = document.getElementById('mpToast');
   if (!t) return;
   const esc = window.escapeHtml || (x => x);
-  t.classList.remove('tt-pup');
+  t.classList.remove('tt-pup', 'tt-msg', 'tt-warn', 'tt-win', 'tt-go', 'tt-ok');
   t.classList.add('tt-card', 'tt-turn');
   t.classList.toggle('tt-bot', !!isBot);
   t.innerHTML =

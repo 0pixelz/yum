@@ -643,21 +643,60 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
 #mpToast.tt-bot { border-color: #a78bfa; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 26px rgba(167,139,250,.4); }
 #mpToast.tt-bot .tt-ico { background: linear-gradient(145deg, #c4b5fd, #8b5cf6); color: #1a0f3d; }
 #mpToast.tt-bot .tt-txt em { color: #c4b5fd; }
+/* Ordinary messages: smaller card, one animation per kind. */
+#mpToast.tt-card { overflow: hidden; }
+#mpToast.tt-msg { padding: 10px 18px 10px 10px; border-radius: 20px; }
+#mpToast.tt-msg .tt-ico { width: 42px; height: 42px; border-radius: 13px; font-size: 1.3rem; }
+#mpToast.tt-msg .tt-txt b { font: 900 .92rem/1.25 'Nunito', sans-serif; letter-spacing: 0; text-transform: none; }
+#mpToast.tt-msg .tt-txt i { margin-top: 1px; }
+#mpToast.tt-card.show .tt-ico { animation: ttIco .55s cubic-bezier(.34,1.6,.64,1) both; }
+#mpToast.tt-card.show .tt-txt { animation: ttTxt .4s .08s ease-out both; }
+#mpToast.tt-card::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: translateX(-130%);
+}
+#mpToast.tt-card.show::after { animation: ttSweep .8s .2s ease-out both; }
+@keyframes ttIco { from { transform: scale(0) rotate(-25deg); } to { transform: none; } }
+@keyframes ttTxt { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes ttSweep { to { transform: translateX(330%); } }
+#mpToast.tt-win { border-color: #f5a623; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 26px rgba(245,166,35,.45); }
+#mpToast.tt-win .tt-ico { background: linear-gradient(145deg, #ffe08a, #f5a623); color: #2a1800; }
+#mpToast.tt-win .tt-txt i { color: #ffd470; font-weight: 800; }
+#mpToast.tt-win.show .tt-ico { animation: ttCoin .9s cubic-bezier(.34,1.6,.64,1) both; }
+@keyframes ttCoin {
+  0% { transform: scale(0) rotateY(0); }
+  45% { transform: scale(1.2) rotateY(360deg); }
+  100% { transform: scale(1) rotateY(360deg); }
+}
+#mpToast.tt-warn { border-color: #e94560; box-shadow: 0 18px 44px rgba(0,0,0,.7), 0 0 22px rgba(233,69,96,.35); }
+#mpToast.tt-warn .tt-ico { background: linear-gradient(145deg, #ff8fa0, #e94560); color: #2b0710; }
+#mpToast.tt-warn::after { display: none; }
+#mpToast.tt-warn.show { animation: ttShake .45s .12s ease both; }
+@keyframes ttShake {
+  0%, 100% { translate: 0 0; } 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mpToast.tt-card.show, #mpToast.tt-card.show .tt-ico, #mpToast.tt-card.show .tt-txt, #mpToast.tt-card.show::after { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) { #mpToast, #mpToast.show { transition: opacity .2s; transform: translate(-50%, -50%); } }
 
 /* Power-up strip (js/pup-strip.js): both players' power-ups in the space
-   between the scorecard and the dice tray. On short screens there is no
-   such space, so the small text under the names stays instead. */
+   between the scorecard and the dice tray. When there is no room
+   (the script measures it) the small text under the names stays instead. */
 .ml-pups { display: none; }
-@media (min-height: 681px) {
   body.ml-pups-on #lbRows .lb-pups { display: none; }
-  body.ml-pups-on .new-game-btn { margin-top: 0; padding: 4px 14px; }
+  body.ml-pups-on .new-game-btn { margin-top: -4px; padding: 3px 14px; }
   body.ml-pups-on .ml-pups {
-    display: block; margin: -10px 12px 0; padding: 5px 10px; border-radius: 14px;
+    display: block; margin: -16px 12px 0; padding: 2px 10px; border-radius: 14px;
     background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
   }
-}
 .ml-pups-title { display: none; font: 900 .54rem 'Nunito', sans-serif; letter-spacing: 2.5px; color: #4ecdc4; margin: 0 2px 6px; }
+/* Two players sit side by side so the strip is a single line. */
+.ml-pups { }
+.ml-pups-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.ml-pups-grid .ml-pups-row + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.09); }
+.ml-pups-grid .ml-pups-who { flex-basis: auto; max-width: 44px; }
 .ml-pups-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .ml-pups-row + .ml-pups-row { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
 .ml-pups-who {
