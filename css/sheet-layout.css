@@ -1,0 +1,96 @@
+/* ─── TAP-TO-VIEW SCORESHEET ──────────────────────────────────────────────
+   The sheet that opens when a player chip is tapped (#oppViewer, built by
+   openOppViewer in js/app.js). Two compact columns like the main scorecard,
+   so the whole sheet fits on screen without scrolling. */
+#oppViewer { background: rgba(5,7,18,0.72); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+#oppViewer .opp-sheet {
+  max-width: 460px; max-height: 92dvh; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, #1e2440, #141831);
+  border-top: 2px solid rgba(78,205,196,0.6);
+  box-shadow: 0 -18px 50px rgba(0,0,0,0.55);
+}
+#oppViewer .opp-sheet::before {
+  content: ''; display: block; width: 44px; height: 4px; border-radius: 99px;
+  margin: 8px auto 0; background: rgba(255,255,255,0.22);
+}
+
+/* header: avatar, name, total */
+#oppViewer .opp-header {
+  position: static; background: none; border: 0; padding: 10px 14px 12px; gap: 12px;
+}
+#oppViewer .opp-avatar {
+  width: 48px; height: 48px; font-size: 1.3rem; color: #fff;
+  box-shadow: 0 0 0 2px #141831, 0 0 0 4px rgba(78,205,196,0.7);
+}
+#oppViewer .opp-hname { font-size: 1.05rem; line-height: 1.15; }
+#oppViewer .opp-hscore {
+  display: flex; align-items: baseline; gap: 9px;
+  font-size: 1.7rem; line-height: 1; color: #ffd470; margin-top: 2px;
+}
+#oppViewer .opp-hfilled {
+  font: 800 0.68rem/1 'Nunito', sans-serif; letter-spacing: 0.5px; color: #9aa3c7;
+}
+#oppViewer .opp-close {
+  width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 1rem;
+  display: grid; place-items: center; color: #fff;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+}
+#oppViewer .opp-mod-bar { padding: 0 12px 10px; border: 0; }
+#oppViewer .opp-mod-btn { border-radius: 999px; padding: 6px 10px; }
+
+/* two columns */
+#oppViewer .opp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px; align-items: stretch; }
+#oppViewer .opp-col {
+  min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px; background: #1e2440; border: 1px solid #2c3358;
+}
+#oppViewer .opp-col > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+#oppViewer .opp-section-title {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.8rem; letter-spacing: 2px; color: #4ecdc4;
+  padding: 8px 9px 6px; border: 0;
+}
+#oppViewer .opp-sub {
+  font-size: 0.9rem; letter-spacing: 0.5px; line-height: 1.2; color: #fff;
+  padding: 1px 8px 0; border-radius: 999px; background: rgba(78,205,196,0.16);
+}
+#oppViewer .opp-score-row {
+  flex: 1 0 auto; min-height: 40px; gap: 7px; padding: 3px 8px;
+  border: 0; border-top: 1px solid rgba(255,255,255,0.05);
+}
+#oppViewer .opp-row-icon { width: 22px; font-size: 1rem; }
+#oppViewer .opp-row-icon svg, #oppViewer .opp-row-icon img { width: 20px; height: 20px; }
+#oppViewer .opp-row-info { min-width: 0; }
+#oppViewer .opp-row-name { font-size: 0.8rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#oppViewer .opp-row-dice { gap: 2px; margin-top: 3px; flex-wrap: nowrap; }
+#oppViewer .opp-die-chip { display: block; width: 13px; height: 13px; padding: 0; background: none; border-radius: 3px; line-height: 0; }
+#oppViewer .opp-die-chip svg { width: 13px; height: 13px; display: block; }
+#oppViewer .opp-row-val { font-size: 1.15rem; color: #fff; }
+#oppViewer .opp-row-empty { color: rgba(255,255,255,0.18); }
+#oppViewer .opp-filled { background: rgba(8,12,28,0.45); }
+#oppViewer .opp-filled .opp-row-name, #oppViewer .opp-filled .opp-row-icon { opacity: 0.6; }
+#oppViewer .opp-struck .opp-row-name { text-decoration: line-through; opacity: 0.35; }
+#oppViewer .opp-struck .opp-row-val { font: 400 0.85rem system-ui, sans-serif; color: #e94560; }
+
+/* bonus foot */
+#oppViewer .opp-bonus-row {
+  display: block; margin: 0; padding: 7px 9px 8px; border: 0; border-radius: 0;
+  border-top: 1px solid rgba(78,205,196,0.25); background: rgba(78,205,196,0.07);
+}
+#oppViewer .opp-bonus-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.68rem; font-weight: 800; color: #4ecdc4; }
+#oppViewer .opp-bonus-top b { font: 400 0.95rem/1 'Bebas Neue', sans-serif; color: #fff; letter-spacing: 0.5px; }
+#oppViewer .opp-bonus-on .opp-bonus-top b { color: #ffd470; }
+#oppViewer .opp-bonus-bar { height: 4px; margin-top: 5px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.1); }
+#oppViewer .opp-bonus-bar span { display: block; height: 100%; background: #4ecdc4; border-radius: 99px; }
+#oppViewer .opp-bonus-on .opp-bonus-bar span { background: #ffd470; }
+
+/* power-up block (added above the columns in Power-Up mode) */
+#oppViewer #oppSheetContent > .opp-section-title { padding: 2px 16px 6px; }
+#oppViewer .opp-pup-section { margin-bottom: 8px; }
+
+@media (max-height: 640px) {
+  #oppViewer .opp-score-row { min-height: 34px; }
+  #oppViewer .opp-header { padding: 6px 14px 8px; }
+  #oppViewer .opp-avatar { width: 40px; height: 40px; }
+}

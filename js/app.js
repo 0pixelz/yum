@@ -2970,25 +2970,17 @@ function openOppViewer(targetId, targetName, targetScores, targetScoreDice, mega
       const val = targetScores[id];
       const filled = val !== undefined;
       const usedDice = targetScoreDice && targetScoreDice[id];
-      const pct = filled ? Math.round((val/cat.max)*100) : null;
-      const pctColor = pct>=75?'#4ecdc4':pct>=40?'#f5a623':'#e94560';
-
-      const diceHtml = usedDice
-        ? usedDice.map(v=>`<span class="opp-die-chip"><span style="display:inline-block;width:18px;height:18px;vertical-align:-4px">${dieIcon(v)}</span></span>`).join('')
-        : filled ? '<span style="font-size:0.7rem;opacity:0.4">dice unknown</span>' : '';
-
-      return `<div class="opp-score-row">
+      const diceHtml = (filled && usedDice)
+        ? `<div class="opp-row-dice">${usedDice.map(v=>`<span class="opp-die-chip">${dieIcon(v)}</span>`).join('')}</div>`
+        : '';
+      return `<div class="opp-score-row ${filled?'opp-filled':''} ${filled&&val===0?'opp-struck':''}">
         <div class="opp-row-icon">${renderIcon(cat.icon)}</div>
         <div class="opp-row-info">
           <div class="opp-row-name">${cat.name}</div>
-          ${filled ? `
-            <div class="opp-row-dice">${diceHtml}</div>
-            <div class="opp-pct-bar">
-              <div class="opp-pct-fill" style="width:${pct}%;background:${pctColor}"></div>
-            </div>` : '<div style="font-size:0.72rem;color:rgba(255,255,255,0.2);margin-top:2px">not scored yet</div>'}
+          ${diceHtml}
         </div>
         ${filled
-          ? `<div class="opp-row-val">${val}</div>`
+          ? `<div class="opp-row-val">${val===0?'\u2715':val}</div>`
           : '<div class="opp-row-empty">–</div>'}
       </div>`;
     }).join('');
@@ -2996,23 +2988,34 @@ function openOppViewer(targetId, targetName, targetScores, targetScoreDice, mega
 
   // Upper bonus
   const upperTotal = upperIds.reduce((s,id)=>s+(targetScores[id]||0),0);
+  const lowerTotal = lowerIds.reduce((s,id)=>s+(targetScores[id]||0),0);
   const bonusEarned = upperTotal >= BONUS_TARGET;
   const bonusPts = upperBonusPoints();
+  const allIds = upperIds.concat(lowerIds);
+  const filledCount = allIds.filter(id => targetScores[id] !== undefined).length;
+  const bonusPct = Math.min(100, Math.round(upperTotal / BONUS_TARGET * 100));
+
+  document.getElementById('oppHScore').innerHTML =
+    total + ' pts<span class="opp-hfilled">' + filledCount + ' of ' + allIds.length + ' scored</span>';
 
   const html = `
-    <div class="opp-section-title">UPPER SECTION</div>
-    <div>${buildRows(upperIds)}</div>
-    <div class="opp-bonus-row">
-      <div>
-        <div style="font-weight:800;font-size:0.85rem;color:var(--green)"><i class="icn icn-gift"></i> UPPER BONUS</div>
-        <div style="font-size:0.72rem;color:var(--muted)">${upperTotal}/${BONUS_TARGET} → +${bonusPts}</div>
+    <div class="opp-cols">
+      <div class="opp-col">
+        <div class="opp-section-title">UPPER SECTION<span class="opp-sub">${upperTotal}</span></div>
+        <div>${buildRows(upperIds)}</div>
+        <div class="opp-bonus-row ${bonusEarned?'opp-bonus-on':''}">
+          <div class="opp-bonus-top">
+            <span><i class="icn icn-gift"></i> UPPER BONUS</span>
+            <b>${bonusEarned?'+'+bonusPts:Math.min(upperTotal,BONUS_TARGET)+'/'+BONUS_TARGET}</b>
+          </div>
+          <div class="opp-bonus-bar"><span style="width:${bonusPct}%"></span></div>
+        </div>
       </div>
-      <div style="font-family:'Bebas Neue',cursive;font-size:1.4rem;color:${bonusEarned?'var(--gold)':'var(--muted)'}">
-        ${bonusEarned?'+'+bonusPts:'–'}
+      <div class="opp-col">
+        <div class="opp-section-title">LOWER SECTION<span class="opp-sub">${lowerTotal}</span></div>
+        <div>${buildRows(lowerIds)}</div>
       </div>
-    </div>
-    <div class="opp-section-title">LOWER SECTION</div>
-    <div>${buildRows(lowerIds)}</div>`;
+    </div>`;
 
   document.getElementById('oppSheetContent').innerHTML = html;
   const viewer = document.getElementById('oppViewer');
