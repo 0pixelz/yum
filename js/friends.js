@@ -816,11 +816,27 @@
     return null;
   }
 
+  // Server clock. Every device stamps its heartbeat with the server's time and
+  // compares against the server's time, so a phone whose own clock is off by a
+  // minute or two no longer looks offline (or makes everyone else look offline).
+  function serverNow() { return (typeof window.yumServerNow === 'function') ? window.yumServerNow() : Date.now(); }
+
+  let presenceStarted = false, presenceStarting = false, presenceTries = 0;
   async function startPresence() {
-    const db = await ensureDb();
-    if (!db) return;
-    const user = await ensureAuth();
-    if (!user) return;
+    if (presenceStarted || presenceStarting) return;
+    presenceStarting = true;
+    let db = null, user = null;
+    try { db = await ensureDb(); if (db) user = await ensureAuth(); } catch(e) {}
+    presenceStarting = false;
+    if (!db || !user) {
+      // Firebase was not ready yet (slow connection at launch). This used to
+      // give up for the whole session, leaving the player invisible: not
+      // counted as online and shown offline to friends. Keep trying instead.
+      presenceTries++;
+      setTimeout(startPresence, Math.min(30000, 3000 * presenceTries));
+      return;
+    }
+    presenceStarted = true;
 
     myUid    = user.uid;
     myName   = getMyProfileName();
@@ -854,9 +870,11 @@
     myName   = getMyProfileName();
     myAvatar = getMyAvatarId();
     const status = gameStatusLabel();
+    const SV = (window.firebase && firebase.database && firebase.database.ServerValue) ? firebase.database.ServerValue.TIMESTAMP : Date.now();
     const payload = {
-      ts: Date.now(),
-      name: myName,
+      ts: SV,
+      // the rules reject an empty name, which would drop the whole heartbeat
+      name: (myName && String(myName).trim()) ? String(myName).slice(0, 20) : 'Player',
       status: status
     };
     if (myAvatar) payload.avatar = myAvatar;
@@ -1008,7 +1026,7 @@
 
   function isOnline(info) {
     if (!info || typeof info.ts !== 'number') return false;
-    return (Date.now() - info.ts) < ONLINE_FRESH_MS;
+    return (serverNow() - info.ts) < ONLINE_FRESH_MS;
   }
 
   const MODE_LABELS = {
@@ -1418,6 +1436,9 @@
   }
 
   // ─── Init ──────────────────────────────────────────────────────────
+  // Lets matchmaking make sure we are marked online before it counts players.
+  window.__yumStartPresence = function () { startPresence(); writePresence().catch(() => {}); };
+
   function init() {
     injectStyles();
     injectMarkup();

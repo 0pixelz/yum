@@ -2677,7 +2677,7 @@ function renderBotLeaderboard() {
     : '';
   const botLbAvatar = (window.__yumQuickMatch && window.YumAvatars && window.__yumQuickMatchAvatarId)
     ? `<div class="lb-avatar">${window.YumAvatars.markup(window.__yumQuickMatchAvatarId, botName)}</div>`
-    : '<div class="lb-avatar lb-avatar-bot"><i class="icn icn-bot"></i></div>';
+    : '<div class="lb-avatar' + (window.__yumQuickMatch ? '' : ' lb-avatar-bot') + '"><i class="icn ' + (window.__yumQuickMatch ? 'icn-player' : 'icn-bot') + '"></i></div>';
   document.getElementById('lbRows').innerHTML = `
     <div class="lb-row me ${playerTurn?'lb-turn':''}" style="cursor:pointer" onclick="openOppViewer('me', playerName, scores, playerScoreDice, window.megaYamPlayerBonus?megaYamPlayerBonus():0)">
       <div class="lb-rank">${pLeading?'1':'2'}</div>
@@ -2866,7 +2866,17 @@ function toggleBotFast() {
   if (typeof showToast === 'function') showToast(isBotFast() ? 'Fast bot on' : 'Fast bot off');
 }
 document.addEventListener('DOMContentLoaded', syncBotFastBtn);
-function _bt(ms) { return (isBotFast() && !window.__yumQuickMatch) ? Math.max(60, Math.round(ms * 0.35)) : ms; }
+function _bt(ms) {
+  if (window.__yumQuickMatch) {
+    // Quick Match stand-in: an uneven, human pace. Each pause varies, now and
+    // then there is a longer think, and every turn has its own tempo
+    // (window.__qmTurnPace, picked when the turn starts).
+    let f = 0.55 + Math.random() * 0.7;
+    if (Math.random() < 0.12) f += 0.8 + Math.random() * 1.4;
+    return Math.round(Math.max(ms, 400) * f * (window.__qmTurnPace || 1));
+  }
+  return isBotFast() ? Math.max(60, Math.round(ms * 0.35)) : ms;
+}
 
 function botTakeTurn() {
   if(!botMode || playerTurn) return;
@@ -2875,6 +2885,7 @@ function botTakeTurn() {
   // glow, so keep both hidden in Quick Match — the opponent reads as a live
   // player.
   if (bar) bar.style.display = window.__yumQuickMatch ? 'none' : 'flex';
+  window.__qmTurnPace = 0.75 + Math.random() * 0.6;
 
   // Show bot is in control of the dice area
   showBotDiceOverlay(true);
@@ -3046,7 +3057,7 @@ function showBotActionPopup(name, diceArr, catName, scored, isPerfect, isZero, i
     ? '<i class="icn icn-players"></i>'
     : (window.__yumQuickMatch && window.YumAvatars && window.__yumQuickMatchAvatarId
         ? window.YumAvatars.markup(window.__yumQuickMatchAvatarId, name)
-        : '<i class="icn icn-bot"></i>');
+        : '<i class="icn ' + (window.__yumQuickMatch ? 'icn-player' : 'icn-bot') + '"></i>');
   document.getElementById('bapName').textContent = name.toUpperCase();
   const diceEl = document.getElementById('bapDice');
   if(diceArr && diceArr.length > 0) {
@@ -3178,7 +3189,7 @@ function openOppViewer(targetId, targetName, targetScores, targetScoreDice, mega
   if (targetId === 'bot') {
     avatarHtml = (window.__yumQuickMatch && window.YumAvatars && window.__yumQuickMatchAvatarId)
       ? window.YumAvatars.markup(window.__yumQuickMatchAvatarId, targetName)
-      : '<i class="icn icn-bot"></i>';
+      : '<i class="icn ' + (window.__yumQuickMatch ? 'icn-player' : 'icn-bot') + '"></i>';
   } else {
     const oppAvatarId = (typeof allPlayers !== 'undefined' && allPlayers[targetId] && allPlayers[targetId].avatar) || null;
     if (oppAvatarId && window.YumAvatars) {

@@ -178,7 +178,7 @@
     others.forEach(function (id) {
       const dAt = players[id] && players[id].disconnectedAt;
       if (typeof dAt !== 'number') return;
-      const elapsed = Date.now() - dAt;
+      const elapsed = (window.yumServerNow ? window.yumServerNow() : Date.now()) - dAt;
       if (elapsed < GRACE_MS && !reconnecting) {
         reconnecting = { id: id, secsLeft: Math.max(1, Math.ceil((GRACE_MS - elapsed) / 1000)) };
       }
@@ -325,7 +325,7 @@
     const others = Object.keys(players).filter(function (id) { return id !== uid; });
     const liveOthers = others.filter(function (id) {
       const d = players[id] && players[id].disconnectedAt;
-      return !(typeof d === 'number' && (Date.now() - d) >= GRACE_MS);
+      return !(typeof d === 'number' && ((window.yumServerNow ? window.yumServerNow() : Date.now()) - d) >= GRACE_MS);
     });
     if (!liveOthers.length) { clearPersist(); return; } // opponent already gone
 

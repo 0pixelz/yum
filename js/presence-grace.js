@@ -119,7 +119,7 @@
     const hostNode = hostId ? players[hostId] : null;
     if (!hostNode) return true;
     const dAt = hostNode.disconnectedAt;
-    if (typeof dAt === 'number' && (Date.now() - dAt) > HOST_STALE_MS) return true;
+    if (typeof dAt === 'number' && ((window.yumServerNow ? window.yumServerNow() : Date.now()) - dAt) > HOST_STALE_MS) return true;
     return false;
   }
 
@@ -148,7 +148,7 @@
       getRoomRef().child('players/' + id).transaction(function(curr) {
         if (!curr) return undefined;          // already gone
         if (!curr.disconnectedAt) return undefined; // came back
-        if ((Date.now() - curr.disconnectedAt) < GRACE_MS) return undefined;
+        if (((window.yumServerNow ? window.yumServerNow() : Date.now()) - curr.disconnectedAt) < GRACE_MS) return undefined;
         return null; // remove
       }).catch(function(){});
     });

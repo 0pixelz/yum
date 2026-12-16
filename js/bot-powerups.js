@@ -32,6 +32,8 @@ function _botConsumePowerup(id) {
 }
 
 function _botPowerupToast(html) {
+  // Quick Match: the opponent reads as a person, so no robot icon.
+  if (window.__yumQuickMatch) html = String(html).replace('<i class="icn icn-bot"></i> ', '');
   if (typeof showToast === 'function') showToast(html);
 }
 
@@ -293,7 +295,8 @@ function _botPowerupTakeTurn() {
   if (_botMaybeUseCopycat()) return;
 
   const bar = document.getElementById('botThinkBar');
-  if (bar) bar.style.display = 'flex';
+  if (bar) bar.style.display = window.__yumQuickMatch ? 'none' : 'flex';
+  window.__qmTurnPace = 0.75 + Math.random() * 0.6;
   showBotDiceOverlay(true);
 
   // Roll 1
