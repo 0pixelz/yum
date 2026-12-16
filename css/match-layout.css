@@ -777,3 +777,15 @@ body.ml-on #sessionBtn.ml-hist {
 body.ml-on #sessionBtn.ml-hist:active { transform: scale(.94); }
 body.ml-on #sessionBtn.ml-hist .icn { font-size: .8rem; }
 body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; line-height: 18px; font-size: .68rem; padding: 0 5px; }
+
+/* Fast bot switch in the "bot is playing" bar. */
+.bot-fast-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px;
+  padding: 5px 10px; border-radius: 50px; cursor: pointer;
+  font-family: 'Bebas Neue', cursive; font-size: .78rem; letter-spacing: 1.5px; line-height: 1;
+  color: rgba(255,255,255,.6); background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.18);
+  transition: transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
+}
+.bot-fast-btn .icn { font-size: .8rem; }
+.bot-fast-btn:active { transform: scale(.93); }
+.bot-fast-btn.on { color: #1a1205; background: linear-gradient(135deg, #ffd470, #f5a623); border-color: #f5a623; box-shadow: 0 0 12px rgba(245,166,35,.45); }

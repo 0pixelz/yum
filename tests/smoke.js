@@ -128,6 +128,9 @@ async function until(page, fn, timeout) {
     await until(page, myTurn, 90000);
   }
 
+  // ── Whole games, start to end screen, in every mode (tests/full-game.js) ──
+  await require('./full-game').run(browser, base, check);
+
   // ── The 3D dice engine ships with the game ──
   await page.unrouteAll().catch(() => {});
   // (a fresh URL: the browser remembers the blocked attempts made during the game)

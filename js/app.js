@@ -2745,6 +2745,26 @@ function botChooseBestMove() {
 
 let botDice = [1,1,1,1,1];
 
+// Bot pacing. With "fast bot" on, every pause in the bot's turn is cut to about
+// a third. Quick Match keeps the normal pace: that opponent reads as a person.
+const BOT_FAST_KEY = 'yamio_bot_fast';
+function isBotFast() { try { return localStorage.getItem(BOT_FAST_KEY) === '1'; } catch (e) { return false; } }
+function setBotFast(on) { try { localStorage.setItem(BOT_FAST_KEY, on ? '1' : '0'); } catch (e) {} }
+function syncBotFastBtn() {
+  const b = document.getElementById('botFastBtn');
+  if (!b) return;
+  const on = isBotFast();
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function toggleBotFast() {
+  setBotFast(!isBotFast());
+  syncBotFastBtn();
+  if (typeof showToast === 'function') showToast(isBotFast() ? 'Fast bot on' : 'Fast bot off');
+}
+document.addEventListener('DOMContentLoaded', syncBotFastBtn);
+function _bt(ms) { return (isBotFast() && !window.__yumQuickMatch) ? Math.max(60, Math.round(ms * 0.35)) : ms; }
+
 function botTakeTurn() {
   if(!botMode || playerTurn) return;
   const bar = document.getElementById('botThinkBar');
@@ -2806,14 +2826,14 @@ function botTakeTurn() {
                   const finalMove = botChooseBestMove();
                   document.getElementById('botThinkMsg').textContent = 'Scoring…';
                   finishBotTurn(finalMove);
-                }, 900);
-              }, 700);
+                }, _bt(900));
+              }, _bt(700));
             });
-          }, 600);
-        }, 800);
+          }, _bt(600));
+        }, _bt(800));
       });
-    }, 900);
-  }, 500);
+    }, _bt(900));
+  }, _bt(500));
 }
 
 // One extra reroll for the bot before it scores — the roll-off reward when the
@@ -2834,8 +2854,8 @@ function botBonusRollThenScore(prevHeld) {
         const finalMove = botChooseBestMove();
         document.getElementById('botThinkMsg').textContent = 'Scoring…';
         finishBotTurn(finalMove);
-      }, 900);
-    }, 600);
+      }, _bt(900));
+    }, _bt(600));
   });
 }
 
@@ -2868,12 +2888,12 @@ function botHoldOneAtATime(targetHeld, onComplete) {
     showBotDiceInRoller(botDice, botHeld, false);
     idx++;
     if(idx < toHold.length) {
-      _botHoldTimer = setTimeout(step, BOT_HOLD_GAP);
+      _botHoldTimer = setTimeout(step, _bt(BOT_HOLD_GAP));
     } else if(onComplete) {
-      _botHoldTimer = setTimeout(onComplete, BOT_HOLD_GAP);
+      _botHoldTimer = setTimeout(onComplete, _bt(BOT_HOLD_GAP));
     }
   };
-  _botHoldTimer = setTimeout(step, BOT_HOLD_START);
+  _botHoldTimer = setTimeout(step, _bt(BOT_HOLD_START));
 }
 
 let botHeld = [false,false,false,false,false];
@@ -2992,7 +3012,7 @@ function finishBotTurn(move) {
   playerTurn = true;
   clearDice();
   renderBotLeaderboard();
-  setTimeout(() => showYourTurnPop('ROLL THE DICE'), 2500);
+  setTimeout(() => showYourTurnPop('ROLL THE DICE'), _bt(2500));
 }
 
 function showBotGameOver() {

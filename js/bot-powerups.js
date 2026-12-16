@@ -245,7 +245,7 @@ function _botCommitCopycat(catId, value, strikeId) {
   playerTurn = true;
   clearDice();
   renderBotLeaderboard();
-  setTimeout(() => showYourTurnPop('ROLL THE DICE'), 2500);
+  setTimeout(() => showYourTurnPop('ROLL THE DICE'), _bt(2500));
 }
 
 // ─── POWER-UP-AWARE BOT TURN ────────────────────────────────────────────────
@@ -376,20 +376,20 @@ function _botPowerupTakeTurn() {
                     finalMove  = botChooseBestMove() || finalMove;
                     finalScore = finalMove.cat.calc(botDice);
                     _botCommitFinal(finalMove, finalScore);
-                  }, 700);
-                }, 600);
+                  }, _bt(700));
+                }, _bt(600));
                 return;
               }
 
               _botCommitFinal(finalMove, finalScore);
-            }, 900);
-          }, 700);
+            }, _bt(900));
+          }, _bt(700));
           }); // end botHoldOneAtATime (roll 2)
-        }, 700);
-      }, 800);
+        }, _bt(700));
+      }, _bt(800));
       }); // end botHoldOneAtATime (roll 1)
-    }, 900);
-  }, 500);
+    }, _bt(900));
+  }, _bt(500));
 }
 
 // Lucky dice + re-plan helper. Calls the supplied setter with the new move.
@@ -482,7 +482,7 @@ function _botFinishWithPowerups(move) {
   playerTurn = true;
   clearDice();
   renderBotLeaderboard();
-  setTimeout(() => showYourTurnPop('ROLL THE DICE'), 2500);
+  setTimeout(() => showYourTurnPop('ROLL THE DICE'), _bt(2500));
 }
 
 // ─── HOOKS: GAME LIFECYCLE ──────────────────────────────────────────────────

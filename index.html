@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/icons.css">
 <link rel="stylesheet" href="css/match-layout.css">
+<link rel="stylesheet" href="css/coach-layout.css">
 <link rel="stylesheet" href="css/menu-layout.css">
 <link rel="stylesheet" href="css/endgame-layout.css">
 <link rel="stylesheet" href="css/firstroll-layout.css">
@@ -500,7 +501,7 @@
 </div>
 
 <div id="powerupBar" style="display:none"></div>
-<div id="botThinkBar" style="display:none;margin:0 12px 10px;background:var(--card);border:1px solid rgba(168,85,247,0.3);border-radius:12px;padding:10px 14px;align-items:center;gap:10px"><span style="font-size:1.3rem;color:#c084fc"><i class="icn icn-bot"></i></span><div style="flex:1"><div style="font-weight:800;font-size:0.85rem;color:#c084fc" id="botThinkMsg">Bot is thinking…</div><div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Calculating best move</div></div><div class="bot-dots"><span></span><span></span><span></span></div></div>
+<div id="botThinkBar" style="display:none;margin:0 12px 10px;background:var(--card);border:1px solid rgba(168,85,247,0.3);border-radius:12px;padding:10px 14px;align-items:center;gap:10px"><span style="font-size:1.3rem;color:#c084fc"><i class="icn icn-bot"></i></span><div style="flex:1"><div style="font-weight:800;font-size:0.85rem;color:#c084fc" id="botThinkMsg">Bot is thinking…</div><div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Calculating best move</div></div><div class="bot-dots"><span></span><span></span><span></span></div><button type="button" id="botFastBtn" class="bot-fast-btn" onclick="toggleBotFast()" aria-pressed="false"><i class="icn icn-bolt"></i> FAST</button></div>
 <div class="score-section" id="scoreSection"></div>
 
 <div style="margin:12px"><div class="total-row"><div><div class="total-label">GRAND TOTAL</div><div class="total-sub" id="totalSub">0 of 13 filled</div></div><div class="total-value" id="grandTotal">0</div></div><button class="new-game-btn" onclick="confirmNewGame()" id="newGameBtn"><i class="icn icn-door"></i> RETURN TO LOBBY</button></div>
@@ -709,6 +710,7 @@
 <script src="js/store-layout.js"></script>
 <script src="js/pup-strip.js"></script>
 <script src="js/history-btn-layout.js"></script>
+<script src="js/first-game-coach.js"></script>
 <script src="js/bonus-layout.js"></script>
 <script src="js/howto-layout.js"></script>
 </body>

@@ -1,6 +1,8 @@
 /* Score confirm sheet: category header, a score card with the dice and a
    meter, a strike card, and a confirm button that follows the choice. */
-#modalBackdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+/* Blur only while the sheet is open: a full-screen blur layer left on while
+   closed makes scrolling the board behind it stutter on phones. */
+#modalBackdrop.open { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 #modalBackdrop .modal {
   position: relative; overflow: hidden; padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
   background: radial-gradient(120% 80% at 50% 0%, #24306a 0%, #161d44 55%, #10152f 100%);
