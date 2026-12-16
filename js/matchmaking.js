@@ -657,6 +657,17 @@
   }
 
   // Server time: queue entries and heartbeats carry server timestamps.
+  // Order in which to try opponents: closest in rank points first, with
+  // credit for time spent waiting so nobody is passed over for long. This only
+  // changes who is tried first; anyone searching can still be matched.
+  function myRp() { try { return (window.YumRanked && window.YumRanked.myRating()) || 1000; } catch (e) { return 1000; } }
+  function byRankThenWait(now) {
+    const mine = myRp();
+    const key = (info) => Math.abs(((info && Number(info.rp)) || 1000) - mine) -
+      Math.min(60, Math.max(0, (now - ((info && info.ts) || now)) / 1000)) * 10;
+    return (a, b) => (key(a[1]) - key(b[1])) || ((a[1].ts || 0) - (b[1].ts || 0));
+  }
+
   function serverNow() { return (typeof window.yumServerNow === 'function') ? window.yumServerNow() : Date.now(); }
 
   async function ensureAuth() {
@@ -870,7 +881,7 @@
           (now - info.ts) < STALE_MS &&
           ((info.mode || 'normal') === mmMode)
         )
-        .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+        .sort(byRankThenWait(now));
       if (candidates.length && !mmClaimInFlight && await lockSelf()) {
         mmClaimInFlight = true;
         try {
@@ -906,7 +917,7 @@
         (now - info.ts) < STALE_MS &&
         ((info.mode || 'normal') === mmMode)
       )
-      .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+      .sort(byRankThenWait(now));
 
     if (candidates.length === 0) return;
 
@@ -955,7 +966,7 @@
         (now - info.ts) < STALE_MS &&
         ((info.mode || 'normal') === mmMode)
       )
-      .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+      .sort(byRankThenWait(now));
 
     if (candidates.length === 0) return false;
     if (!(await lockSelf())) return false;
@@ -1470,6 +1481,9 @@
       if (attempt > 0) await new Promise(r => setTimeout(r, 500 * attempt));
       if (!mmActive) return;
       const entry = { uid: mmUid, name: mmName, ts: window.yumServerTs(), mode: mmMode, avatar: myAvatarId() || null };
+      // Rank points help pair similar players. Left off on a retry, in case the
+      // server rules do not accept the field yet.
+      if (attempt === 0) entry.rp = Math.round(myRp());
       try {
         await queueRef.set(entry);
         joined = true;

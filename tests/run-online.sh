@@ -22,6 +22,7 @@ FAIL=0
 node tests/online.js "$BASE" || FAIL=1
 node tests/online-modes.js "$BASE" || FAIL=1
 node tests/online-disconnect.js "$BASE" || FAIL=1
+node tests/ranked.js "$BASE" || FAIL=1
 node tests/matchmaking-load.js "$BASE" "${CROWD:-16}" same 0 || FAIL=1
 node tests/matchmaking-load.js "$BASE" "${CROWD:-16}" mixed 8000 || FAIL=1
 exit $FAIL

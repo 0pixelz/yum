@@ -10,7 +10,7 @@ async function open(browser, base, name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 760 } });
   const p = await ctx.newPage();
   p.__errs = [];
-  p.on('pageerror', e => p.__errs.push(name + ': ' + String(e).slice(0, 200)));
+  p.on('pageerror', e => p.__errs.push(name + ': ' + String(e).slice(0, 200) + ' @ ' + String((e && e.stack) || '').split('\n').slice(1, 3).join(' | ').slice(0, 300)));
   p.__warn = [];
   p.on('console', m => { if (m.type() === 'warning' && !/ERR_FAILED/.test(m.text())) p.__warn.push(m.text().slice(0, 200)); });
   await p.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), r => r.abort());
