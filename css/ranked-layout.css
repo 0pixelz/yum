@@ -12,6 +12,10 @@
 .rk-gold     { --rk: #ffd25e; --rk2: #f0a020; }
 .rk-platinum { --rk: #7fe9de; --rk2: #2fb3aa; }
 .rk-diamond  { --rk: #9fc2ff; --rk2: #6a7bff; }
+.rk-master   { --rk: #c9a0ff; --rk2: #8a4dff; }
+.rk-elite    { --rk: #ff8fd2; --rk2: #d93f9b; }
+.rk-grandmaster { --rk: #ff8a7a; --rk2: #e23b3b; }
+.rk-legend   { --rk: #fff0b8; --rk2: #ff8a1f; }
 
 .rk-badge { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 4px; vertical-align: -0.14em; color: var(--rk); flex-shrink: 0; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rk) 55%, transparent)); }
 .rk-badge .icn { width: 100%; height: 100%; font-size: 1em; color: var(--rk); }
