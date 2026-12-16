@@ -49,6 +49,25 @@
     if (wrap.parentNode !== slot) slot.appendChild(wrap);
   }
 
+  // Top bar: a long mode label ("YAM WORLD · GALAXY 3") must not run under the
+  // 3D-roll switch. First the switch shrinks to "3D", then the label is cut.
+  var fitKey = '';
+  function fitBar() {
+    var header = document.querySelector('body > header');
+    var badge = byId('gameModeBadge'), slot = header && header.querySelector('.ml-3d-slot');
+    if (!header || !badge || !slot || badge.style.display === 'none') return;
+    var key = badge.textContent + '|' + window.innerWidth + '|' + slot.textContent;
+    if (key === fitKey) return;
+    fitKey = key;
+    header.classList.remove('ml-bar-tight');
+    badge.style.maxWidth = ''; badge.classList.remove('ml-cut');
+    var gap = 6;
+    if (badge.getBoundingClientRect().right + gap <= slot.getBoundingClientRect().left) return;
+    header.classList.add('ml-bar-tight');
+    var b = badge.getBoundingClientRect(), room = slot.getBoundingClientRect().left - gap - b.left;
+    if (b.width > room && room > 40) { badge.style.maxWidth = Math.floor(room / 0.85) + 'px'; badge.classList.add('ml-cut'); }
+  }
+
   function state() {
     var s = { opp: false, rolls: null, oppName: '' };
     try { s.rolls = rollsLeft; } catch (e) {}
@@ -222,7 +241,7 @@
     }
     markRows();
     sync();
-    setInterval(sync, 300);
+    setInterval(function () { sync(); try { fitBar(); } catch (e) {} }, 300);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

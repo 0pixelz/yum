@@ -36,6 +36,13 @@ body.ml-on > header .ml-3d-slot {
   top: calc(12px + env(safe-area-inset-top, 0px));
 }
 body.ml-on .ml-3d-slot .d3d-inline-wrap { position: static; margin: 0; }
+/* Long mode label (see fitBar in match-layout.js): the switch shrinks to "3D"
+   and the label is cut with an ellipsis rather than running under it. */
+body.ml-on > header #gameModeBadge { white-space: nowrap; }
+body.ml-on > header #gameModeBadge.ml-cut:not([style*="none"]) { display: block !important; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+body.ml-on > header.ml-bar-tight #gameModeBadge { letter-spacing: 1px; padding-left: 10px; padding-right: 10px; }
+body.ml-on > header.ml-bar-tight .ml-3d-slot .d3d-inline-btn { font-size: 0; gap: 0; letter-spacing: 0; }
+body.ml-on > header.ml-bar-tight .ml-3d-slot .d3d-inline-btn::after { content: '3D'; font-size: 0.62rem; letter-spacing: 1px; margin-left: 4px; }
 body.ml-on .ml-3d-slot .d3d-inline-btn { padding: 4px 7px; font-size: 0.62rem; gap: 4px; letter-spacing: 1px; white-space: nowrap; }
 
 /* ── Players as side-by-side chips ────────────────────────────── */
