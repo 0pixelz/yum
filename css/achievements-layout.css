@@ -223,3 +223,10 @@
   #achOverlay.al-on .ach-name { font-size: .6rem; }
   #achOverlay.al-on .ach-card.al-sel::before { width: 58px; height: 58px; margin-left: -29px; }
 }
+
+/* With many badges the grid scrolls; keep the detail panel in view. */
+#achOverlay.al-on .al-detail {
+  position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 3;
+  background: linear-gradient(180deg, #2a3162, #1b2145);
+  box-shadow: 0 -10px 24px rgba(8,10,26,0.75), 0 8px 20px rgba(0,0,0,0.5);
+}
