@@ -2034,9 +2034,9 @@ function renderLeaderboard() {
       if (av) avatarHtml = `<div class="lb-avatar">${av}</div>`;
     }
     const reactBtnHtml = !isMe
-      ? `<button class="lb-react-btn" onclick="event.stopPropagation(); openReactionPicker('${id}')" aria-label="Send reaction to ${escapeHtml(p.name)}" title="Send reaction"><i class="icn icn-sparkle icn-gold"></i></button>`
+      ? `<button class="lb-react-btn" onclick="event.stopPropagation(); openReactionPicker('${id}')" aria-label="Send reaction to ${escapeHtml(p.name)}" title="Send reaction"><i class="icn icn-react"></i></button>`
       : '';
-    return `<div class="lb-row ${isMe?'me':''} ${isTurn?'lb-turn':''}" onclick="${tapAction}" style="cursor:pointer">
+    return `<div class="lb-row ${isMe?'me':''} ${isTurn?'lb-turn':''}" data-pid="${escapeHtml(id)}" onclick="${tapAction}" style="cursor:pointer">
       <div class="lb-rank">${i+1}</div>
       ${isTurn ? '<div class="lb-turn-dot"></div>' : '<div style="width:8px"></div>'}
       ${avatarHtml}
@@ -2409,18 +2409,44 @@ const REACTIONS = [
 
 let reactionTargetId = null;
 
+// How each reaction moves when it lands, and its colour (read from the icon).
+const REACTION_FX = {
+  'Nice one!': 'pop', 'On fire!': 'flicker', 'Ha!': 'wiggle', 'Roll it!': 'spin',
+  'Champion!': 'bounce', 'Yikes…': 'shake', 'Good job!': 'pop', 'Dead!': 'shake',
+  'Good luck!': 'pulse', 'Too easy': 'spin', "Bull's eye!": 'pop', 'Hurry up!': 'zap',
+  'Party time!': 'bounce', 'Intense!': 'shake', "Let's go!": 'bounce', 'Strong!': 'pulse'
+};
+function _reactionTone(r) {
+  return /icn-red/.test(r.emoji) ? 'red' : /icn-green/.test(r.emoji) ? 'green' : 'gold';
+}
+function _canReact() { return !!(mpMode || (botMode && window.__yumQuickMatch)); }
+
 function openReactionPicker(targetId) {
-  if(!mpMode && !(botMode && window.__yumQuickMatch)) return;
+  if(!_canReact()) return;
   reactionTargetId = targetId;
+  const to = document.getElementById('reactionTo');
+  if (to) {
+    let name = '';
+    try { name = targetId === 'bot' ? botName : ((allPlayers[targetId] || {}).name || ''); } catch (e) {}
+    to.textContent = name ? 'to ' + name : '';
+  }
   // Build grid
   const grid = document.getElementById('reactionGrid');
   grid.innerHTML = REACTIONS.map((r,i) =>
-    `<button class="reaction-btn" onclick="sendReaction(${i})">
+    `<button class="reaction-btn rx-t-${_reactionTone(r)}" style="--rx-i:${i}" onclick="sendReaction(${i})">
       <span class="r-emoji">${r.emoji}</span>
       <span class="r-label">${r.label}</span>
     </button>`
   ).join('');
   document.getElementById('reactionPicker').classList.add('open');
+}
+
+// "React" on a player's scorecard sheet: close the sheet, open the picker.
+function reactFromOppViewer() {
+  const cur = window._currentOppViewer;
+  if (!cur || cur.id === 'me' || !_canReact()) return;
+  try { closeOppViewerBtn(); } catch (e) {}
+  openReactionPicker(cur.id);
 }
 
 function closeReactionPicker() {
@@ -2500,20 +2526,39 @@ function showReactionBubble(r) {
   // that shows the icon (not escaped text) while never trusting DB content.
   const known = REACTIONS.find(x => x.emoji === r.emoji);
   const emojiHtml = known ? known.emoji : escapeHtml(r.emoji);
+  const fx = (known && REACTION_FX[known.label]) || 'pop';
+  const tone = known ? _reactionTone(known) : 'gold';
+  div.className = 'reaction-bubble rx rx-' + fx + ' rx-t-' + tone;
+  // A burst of small copies of the icon flying out from behind the badge.
+  let burst = '';
+  if (known) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * 360 + (Math.random() * 30 - 15);
+      const dist = 54 + Math.random() * 34;
+      burst += `<span style="--rx-a:${ang.toFixed(0)}deg;--rx-d:${dist.toFixed(0)}px;--rx-s:${(0.45 + Math.random() * 0.4).toFixed(2)};--rx-w:${(i * 0.03).toFixed(2)}s">${known.emoji}</span>`;
+    }
+  }
   div.innerHTML = `
-    <div class="rb-emoji">${emojiHtml}</div>
-    <div>
-      <div class="rb-text">${escapeHtml(r.label)}</div>
-      <div class="rb-name">${escapeHtml(fromText)} → ${escapeHtml(toText)}</div>
-    </div>`;
+    <div class="rx-stage">
+      <div class="rx-burst">${burst}</div>
+      <span class="rx-ring"></span><span class="rx-ring rx-ring2"></span>
+      <div class="rx-disc"><span class="rx-ico rb-emoji">${emojiHtml}</span></div>
+    </div>
+    <div class="rx-label rb-text">${escapeHtml(r.label)}</div>
+    <div class="rx-who rb-name"><b>${escapeHtml(fromText)}</b><span class="rx-arrow"></span><b>${escapeHtml(toText)}</b></div>`;
 
-  // Position randomly near top-center
-  div.style.top = (80 + Math.random() * 80) + 'px';
-  div.style.left = '50%';
-  div.style.transform = 'translateX(-50%)';
+  // A little left or right of centre so two at once don't sit on each other.
+  div.style.top = (86 + Math.random() * 46) + 'px';
+  div.style.left = (50 + (Math.random() * 16 - 8)) + '%';
 
   container.appendChild(div);
-  setTimeout(() => div.remove(), 3200);
+  // The chip of whoever it was sent to lights up.
+  try {
+    const pid = isToMe ? (botMode ? 'me' : playerId) : r.to;
+    const row = pid ? document.querySelector('#lbRows .lb-row[data-pid="' + String(pid).replace(/"/g, '') + '"]') : null;
+    if (row) { row.classList.remove('rx-hit', 'rx-hit-red', 'rx-hit-green', 'rx-hit-gold'); void row.offsetWidth; row.classList.add('rx-hit', 'rx-hit-' + tone); setTimeout(() => row.classList.remove('rx-hit', 'rx-hit-' + tone), 1300); }
+  } catch (e) {}
+  setTimeout(() => div.remove(), 3300);
 }
 
 // Patch listenRoom to also start reaction listener when game starts
@@ -2678,7 +2723,7 @@ function renderBotLeaderboard() {
     ? `<div class="lb-avatar">${window.YumAvatars.markup(window.__yumQuickMatchAvatarId, botName)}</div>`
     : '<div class="lb-avatar' + (window.__yumQuickMatch ? '' : ' lb-avatar-bot') + '"><i class="icn ' + (window.__yumQuickMatch ? 'icn-player' : 'icn-bot') + '"></i></div>';
   document.getElementById('lbRows').innerHTML = `
-    <div class="lb-row me ${playerTurn?'lb-turn':''}" style="cursor:pointer" onclick="openOppViewer('me', playerName, scores, playerScoreDice, window.megaYamPlayerBonus?megaYamPlayerBonus():0)">
+    <div class="lb-row me ${playerTurn?'lb-turn':''}" data-pid="me" style="cursor:pointer" onclick="openOppViewer('me', playerName, scores, playerScoreDice, window.megaYamPlayerBonus?megaYamPlayerBonus():0)">
       <div class="lb-rank">${pLeading?'1':'2'}</div>
       <div style="width:8px"></div>
       ${myLbAvatar}
@@ -2689,7 +2734,7 @@ function renderBotLeaderboard() {
       <div class="lb-filled">${pFilled}/13</div>
       <div class="lb-score">${pTotal}</div>
     </div>
-    <div class="lb-row ${!playerTurn?'lb-turn':''}" style="cursor:pointer${window.__yumQuickMatch ? '' : ';background:rgba(168,85,247,0.07)'}" onclick="openOppViewer('bot','${botName}',botScores,botScoreDice, window.megaYamBotBonus?megaYamBotBonus():0)">
+    <div class="lb-row ${!playerTurn?'lb-turn':''}" data-pid="bot" style="cursor:pointer${window.__yumQuickMatch ? '' : ';background:rgba(168,85,247,0.07)'}" onclick="openOppViewer('bot','${botName}',botScores,botScoreDice, window.megaYamBotBonus?megaYamBotBonus():0)">
       <div class="lb-rank">${pLeading?'2':'1'}</div>
       <div style="width:8px"></div>
       ${botLbAvatar}
@@ -3252,6 +3297,8 @@ function openOppViewer(targetId, targetName, targetScores, targetScoreDice, mega
   document.getElementById('oppHScore').textContent = total + ' pts';
 
   window._currentOppViewer = { id: targetId, name: targetName };
+  const reactBtn = document.getElementById('oppReactBtn');
+  if (reactBtn) reactBtn.style.display = (targetId !== 'me' && _canReact()) ? '' : 'none';
   const modBar = document.getElementById('oppModBar');
   if (modBar) modBar.style.display = (targetId === 'bot' || targetId === 'me') ? 'none' : 'flex';
 
