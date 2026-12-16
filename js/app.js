@@ -2690,7 +2690,7 @@ function renderBotLeaderboard() {
       <div class="lb-filled">${pFilled}/13</div>
       <div class="lb-score">${pTotal}</div>
     </div>
-    <div class="lb-row ${!playerTurn?'lb-turn':''}" style="cursor:pointer;background:rgba(168,85,247,0.07)" onclick="openOppViewer('bot','${botName}',botScores,botScoreDice, window.megaYamBotBonus?megaYamBotBonus():0)">
+    <div class="lb-row ${!playerTurn?'lb-turn':''}" style="cursor:pointer${window.__yumQuickMatch ? '' : ';background:rgba(168,85,247,0.07)'}" onclick="openOppViewer('bot','${botName}',botScores,botScoreDice, window.megaYamBotBonus?megaYamBotBonus():0)">
       <div class="lb-rank">${pLeading?'2':'1'}</div>
       <div style="width:8px"></div>
       ${botLbAvatar}
