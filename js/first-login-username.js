@@ -157,7 +157,7 @@
       const msg = String((err && err.message) || '');
       // Cloud errors arrive wrapped as "cloud/setUsername failed: <reason>".
       const reason = msg.replace(/^cloud\/setUsername failed:\s*/i, '').trim();
-      showError(reason || 'Could not save that name — try another.');
+      showError(reason || 'Could not save that name. Try another.');
     } finally {
       if (save) { save.disabled = false; save.textContent = 'SAVE'; }
     }

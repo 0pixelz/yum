@@ -54,7 +54,7 @@
       if (!window.firebase || !firebase.auth) throw new Error('Firebase auth not loaded');
       auth = firebase.auth();
     } catch (e) {
-      if (window.showToast) showToast('Sign-in unavailable — reload and try again');
+      if (window.showToast) showToast('Sign-in unavailable. Reload and try again');
       return;
     }
 
@@ -74,10 +74,10 @@
       console.warn('Apple web sign-in failed:', err);
       const MESSAGES = {
         'auth/operation-not-allowed': 'Apple sign-in isn\'t configured for the website yet',
-        'auth/unauthorized-domain': 'This site isn\'t authorized for sign-in — contact support@yamio.io',
-        'auth/popup-blocked': 'Your browser blocked the sign-in popup — allow popups and try again',
-        'auth/network-request-failed': 'Network error — check your connection and try again',
-        'auth/invalid-credential': 'Apple rejected the sign-in — the web Services ID setup may be incomplete',
+        'auth/unauthorized-domain': 'This site isn\'t authorized for sign-in. Contact support@yamio.io',
+        'auth/popup-blocked': 'Your browser blocked the sign-in popup. Allow popups and try again',
+        'auth/network-request-failed': 'Network error. Check your connection and try again',
+        'auth/invalid-credential': 'Apple rejected the sign-in. The web Services ID setup may be incomplete',
       };
       if (window.showToast) showToast(MESSAGES[code] || ('Apple sign-in failed: ' + (code || 'unknown error')));
     }

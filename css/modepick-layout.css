@@ -109,3 +109,7 @@
 #botModeModal .bot-level-btn.on { color: #1a1205; background: linear-gradient(135deg, #ffd470, #f5a623); border-color: #f5a623; box-shadow: 0 0 14px rgba(245,166,35,.4); }
 #botModeModal .bot-level-btn[data-level="easy"].on { background: linear-gradient(135deg, #8ff0e6, #4ecdc4); border-color: #4ecdc4; box-shadow: 0 0 14px rgba(78,205,196,.4); }
 #botModeModal .bot-level-btn[data-level="hard"].on { color: #fff; background: linear-gradient(135deg, #ff7a8a, #e94560); border-color: #e94560; box-shadow: 0 0 14px rgba(233,69,96,.45); }
+
+/* Record against the selected bot level */
+#botModeModal .bot-level { margin-bottom: 6px; }
+#botModeModal .bot-level-rec { margin: 0 0 12px; font-size: .72rem; font-weight: 700; color: rgba(255,255,255,.55); }

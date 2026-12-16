@@ -188,7 +188,7 @@
     if (s.opp) {
       left = '<b>' + esc(s.oppName) + '</b> is playing…';
     } else if (s.rolls === 3) {
-      left = 'Your turn — roll the dice';
+      left = 'Your turn. Roll the dice';
     } else if (s.rolls === 0) {
       left = 'Pick a category to score';
     } else {

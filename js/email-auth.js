@@ -53,13 +53,13 @@
     switch (code) {
       case 'auth/invalid-email':          return 'That email address doesn\'t look right';
       case 'auth/missing-password':       return 'Enter a password';
-      case 'auth/weak-password':          return 'Password too weak — use at least 6 characters';
-      case 'auth/email-already-in-use':   return 'An account with this email already exists — try Sign In';
-      case 'auth/user-not-found':         return 'No account with this email — try Create Account';
+      case 'auth/weak-password':          return 'Password too weak. Use at least 6 characters';
+      case 'auth/email-already-in-use':   return 'An account with this email already exists. Try Sign In';
+      case 'auth/user-not-found':         return 'No account with this email. Try Create Account';
       case 'auth/wrong-password':
       case 'auth/invalid-credential':     return 'Wrong email or password';
-      case 'auth/too-many-requests':      return 'Too many attempts — wait a minute and try again';
-      case 'auth/network-request-failed': return 'Network error — check your connection';
+      case 'auth/too-many-requests':      return 'Too many attempts. Wait a minute and try again';
+      case 'auth/network-request-failed': return 'Network error. Check your connection';
       case 'auth/operation-not-allowed':  return 'Email sign-in isn\'t enabled yet';
       default: return 'Sign-in failed: ' + (code || 'unknown error');
     }
@@ -251,7 +251,7 @@
       }
       const answer = parseInt(document.getElementById('eaCaptcha')?.value, 10);
       if (answer !== captchaAnswer) {
-        if (window.showToast) showToast('Human check failed — try the new question');
+        if (window.showToast) showToast('Human check failed. Try the new question');
         newCaptcha();
         return;
       }
@@ -306,7 +306,7 @@
     try {
       const auth = await getAuth();
       await auth.sendPasswordResetEmail(email, ACTION_SETTINGS);
-      if (window.showToast) showToast('Password reset email sent — check your inbox');
+      if (window.showToast) showToast('Password reset email sent. Check your inbox');
     } catch (err) {
       if (window.showToast) showToast(friendly(err && err.code));
     }

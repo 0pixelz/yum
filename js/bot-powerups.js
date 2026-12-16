@@ -427,7 +427,7 @@ function _botCommitFinal(move, scoreVal) {
     botFreezeDieIndex = freezeI;
     botFrozenDieValue = botDice[freezeI];
     _botPowerupToast(
-      `<i class="icn icn-bot"></i> ${botName} used <i class="icn icn-gem"></i> Freeze Dice (${botDice[freezeI]}) — carries to next turn!`
+      `<i class="icn icn-bot"></i> ${botName} used <i class="icn icn-gem"></i> Freeze Dice (${botDice[freezeI]}). Carries to next turn!`
     );
   }
 

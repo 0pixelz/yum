@@ -160,7 +160,7 @@
     }
 
     if (!window.YumCloud || typeof window.YumCloud.purchaseSkin !== 'function') {
-      return toast('Store unavailable — reload and try again');
+      return toast('Store unavailable. Reload and try again');
     }
     try {
       const resp = await window.YumCloud.purchaseSkin({ skinId: id });

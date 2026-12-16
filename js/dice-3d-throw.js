@@ -2277,7 +2277,7 @@
     const b = multiDiceBodies[idx];
     if (!b || !b._kept) return;
     if (b._frozen) {           // a frozen die is locked for the turn
-      if (typeof showToast === 'function') showToast('This die is frozen — it carries to next turn.');
+      if (typeof showToast === 'function') showToast('This die is frozen. It carries to next turn.');
       return;
     }
     _wakeRender(2500);
@@ -2312,7 +2312,7 @@
     const rolled = multiDiceBodies.filter(b => !b._kept).map(b => b._value);
     statusEl.innerHTML = rolled.length
       ? ('Rolled <b style="color:var(--gold)">' + rolled.join(' · ') + '</b> · tap a die to hold it')
-      : 'All dice held — pick a score';
+      : 'All dice held. Pick a score';
   }
 
   // Dice have come to rest: lock in the rolled faces, show what the hand can
@@ -2607,13 +2607,13 @@
     }
     if (smart.length) {
       tiles += smart.map(cat => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
-      if (!opts.length) title = 'No score — strike a tough one';
+      if (!opts.length) title = 'No score. Strike a tough one';
     }
     if (!opts.length && !smart.length) {
       // No score and nothing tough to sacrifice — surface the cheapest strike.
       const strikes = turnStrikes() || [];
       tiles += strikes.slice(0, 5).map(({ cat }) => tile(cat, ' d3d-sug-strike', 'Strike')).join('');
-      title = 'No score — strike one';
+      title = 'No score. Strike one';
     }
     if (tiles) {
       // One row up to six tiles; more than that splits into two even rows.
@@ -2953,7 +2953,7 @@
     let body, note;
     if (!ids.length) {
       note = 'Bonus power-ups you\'ve earned this game.';
-      body = '<div class="d3d-sc-note">No power-ups yet — roll a YAM (5 of a kind) or hit the upper bonus to earn one.</div>';
+      body = '<div class="d3d-sc-note">No power-ups yet. Roll a YAM (5 of a kind) or hit the upper bonus to earn one.</div>';
     } else {
       note = 'Tap a power-up to use it.';
       body = '<div class="d3d-bonus-list">' + ids.map(id => {
@@ -2999,14 +2999,14 @@
         activatePowerup('extraRoll');     // 2D: rollsLeft++ and consume
         turnRollsLeft += 1;               // 3D: grant the extra throw this turn
         closeBonus();
-        if (!turnSettled) statusEl.textContent = 'Extra roll granted — flick to throw!';
+        if (!turnSettled) statusEl.textContent = 'Extra roll granted. Flick to throw!';
         refreshBonusButtons();
         break;
       }
       case 'doublePoints': {
         activatePowerup('doublePoints');  // 2D flag, applied when you score
         closeBonus();
-        toast('Double Points armed — score any category to double it!');
+        toast('Double Points armed. Score any category to double it!');
         refreshBonusButtons();
         break;
       }
@@ -3021,7 +3021,7 @@
         if (turnRollsUsed > 0) { toast('Use this before your first throw.'); return; }
         let yumOpen = true;
         try { yumOpen = !(typeof scores !== 'undefined' && scores && scores.yum !== undefined); } catch (_) {}
-        if (!yumOpen) { toast("Yum slot already taken — can't use Yam or Strike!"); return; }
+        if (!yumOpen) { toast("Yum slot already taken. Can't use Yam or Strike!"); return; }
         if (typeof consumePowerup === 'function') { try { consumePowerup('yamOrStrike'); } catch (_) {} }
         syncPowerupUI();
         closeBonus();
@@ -3108,7 +3108,7 @@
     turnSettled = false;
     if (cancelBtn) cancelBtn.style.display = 'none';
     armNonKept();                  // fan the lone in-play die, ready to flick
-    statusEl.textContent = 'YAM OR STRIKE — flick the die for a 1!';
+    statusEl.textContent = 'YAM OR STRIKE: flick the die for a 1!';
   }
 
   function settleYamStrike() {
@@ -3122,7 +3122,7 @@
       return;
     }
     if (yamStrikeAttempts >= YAM_MAX_ATTEMPTS) {
-      statusEl.innerHTML = 'Rolled <b style="color:var(--accent)">' + v + '</b> — Yum struck!';
+      statusEl.innerHTML = 'Rolled <b style="color:var(--accent)">' + v + '</b>. Yum struck!';
       setTimeout(() => finishYamStrike(false), 1200);
       return;
     }
@@ -3130,7 +3130,7 @@
     const left = YAM_MAX_ATTEMPTS - yamStrikeAttempts;
     turnSettled = false;
     armNonKept();
-    statusEl.innerHTML = 'Rolled <b>' + v + '</b> — need a 1! ' + left +
+    statusEl.innerHTML = 'Rolled <b>' + v + '</b>. Need a 1! ' + left +
       ' flick' + (left === 1 ? '' : 's') + ' left';
   }
 
@@ -3191,7 +3191,7 @@
     clearActions();           // focus the player on picking a die
     clearSuggest();
     showLuckyHalos();
-    statusEl.textContent = '✨ Lucky Dice — tap a die to bounce-reroll it (free)';
+    statusEl.textContent = '✨ Lucky Dice: tap a die to bounce-reroll it (free)';
     if (cancelBtn) { cancelBtn.style.display = ''; cancelBtn.textContent = 'Cancel'; }
   }
   function exitLuckySelect(restoreUI) {
@@ -3270,7 +3270,7 @@
     clearActions();
     clearSuggest();
     showLuckyHalos(0x64b5f6);   // ice-blue halo for freeze
-    statusEl.textContent = '❄ Freeze — tap a die to lock it (carries to next turn)';
+    statusEl.textContent = '❄ Freeze: tap a die to lock it (carries to next turn)';
     if (cancelBtn) { cancelBtn.style.display = ''; cancelBtn.textContent = 'Cancel'; }
   }
   function exitFreezeSelect(restoreUI) {
@@ -3299,7 +3299,7 @@
     b._frozen = true;          // locked — can't be released this turn
     holdDie(idx);              // keep it on the shelf for the rest of the turn
     statusEl.innerHTML = '❄ Die frozen (<b style="color:var(--gold)">' + val +
-      '</b>) — carries to next turn';
+      '</b>). Carries to next turn';
   }
 
   // Re-arm the in-play dice for another flick (keeps the kept dice on the shelf).
@@ -3524,7 +3524,7 @@
       });
       placeMultiAtFinger(p.x, p.z);
     }
-    statusEl.textContent = 'Spin them up — flick to throw!';
+    statusEl.textContent = 'Spin them up. Flick to throw!';
   }
 
   function onPointerMoveMulti(ev) {
@@ -3705,7 +3705,7 @@
     }).catch(err => {
       authAwaiting = false;
       authError = err || new Error('roll failed');
-      if (window.showToast) showToast('Roll sync failed — try again');
+      if (window.showToast) showToast('Roll sync failed. Try again');
     });
   }
 
@@ -3839,7 +3839,7 @@
       if (_onOpenCb) { try { _onOpenCb(authRollFn ? (multiDiceMeshes.length || 5) : (activeN || 5)); } catch (_) {} }
       const keptN = startHeld.filter((b, i) => b && startDice[i] > 0).length;
       statusEl.textContent = keptN
-        ? 'Kept dice are on the shelf — flick to roll the rest'
+        ? 'Kept dice are on the shelf. Flick to roll the rest'
         : 'Grab the dice and flick to throw';
       cancelBtn.textContent = 'Skip throw';
       overlay.style.display = 'flex';
@@ -4022,7 +4022,7 @@
       if (_onOpenCb) { try { _onOpenCb(multiDiceMeshes.length || 5); } catch (_) {} }
       const keptN = startHeld.filter((b, i) => b && startDice[i] > 0).length;
       statusEl.textContent = keptN
-        ? 'Kept dice are on the shelf — flick to roll the rest'
+        ? 'Kept dice are on the shelf. Flick to roll the rest'
         : 'Grab the dice and flick to throw';
       cancelBtn.textContent = 'Skip throw';
       cancelBtn.style.display = '';

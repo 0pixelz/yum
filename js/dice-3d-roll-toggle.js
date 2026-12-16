@@ -206,7 +206,7 @@
             if (typeof showToast === 'function') {
               if (/not your turn/i.test(msg)) showToast("It's not your turn!");
               else if (/no rolls left/i.test(msg)) showToast('No rolls left');
-              else showToast("Couldn't roll — check your connection");
+              else showToast("Couldn't roll. Check your connection");
             }
             return;
           }

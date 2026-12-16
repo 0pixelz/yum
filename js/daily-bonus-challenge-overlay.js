@@ -518,7 +518,7 @@
     migrateLegacyKeys();
 
     if (!window.YumCloud || typeof window.YumCloud.claimDailyBonus !== 'function') {
-      toast('Daily bonus unavailable — reload and try again');
+      toast('Daily bonus unavailable. Reload and try again');
       return;
     }
 
@@ -562,7 +562,7 @@
         else localStorage.setItem(dateKey, prevDate);
         if (prevStreak === null) localStorage.removeItem(streakKey);
         else localStorage.setItem(streakKey, prevStreak);
-        toast('Could not claim bonus — check your connection');
+        toast('Could not claim bonus. Check your connection');
         renderBonusOverlay();
         refreshHubIfOpen();
       }

@@ -152,6 +152,11 @@
         { name: playerName, score: pTotal, isMe: true },
         { name: botName,    score: bTotal, isMe: false }
       ].sort((a, b) => b.score - a.score);
+      // Win / loss record against the chosen bot level (app.js).
+      try {
+        const pup = (typeof powerupMode !== 'undefined' && powerupMode) ? (Number(window.__yumScoreBonus) || 0) : 0;
+        if (typeof recordBotLevelResult === 'function') recordBotLevelResult(pTotal + pup, bTotal);
+      } catch (e) {}
       setTimeout(() => showGameOver(players), 600);
     };
   }

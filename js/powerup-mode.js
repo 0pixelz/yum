@@ -12,19 +12,19 @@ const POWERUPS = [
     desc:'Set one dice to any value you choose',
     color:'#ffcf5c', gradient:'linear-gradient(135deg,#ffd76a,#f5a623)' },
   { id:'chanceRoll',  name:'Chance Roll',   icon:'<i class="icn icn-volcano"></i>',
-    desc:'Reroll ALL dice — next positive score doubles, no more rolls this turn',
+    desc:'Reroll ALL dice. Next positive score doubles, no more rolls this turn',
     color:'#9b59b6', gradient:'linear-gradient(135deg,#9b59b6,#8e44ad)' },
   { id:'yamOrStrike', name:'Yam or Strike', icon:'<i class="icn icn-skull"></i>',
-    desc:'First roll only: 4×1 + 2 rerolls on last dice — YAM or strike Yum!',
+    desc:'First roll only: 4×1 + 2 rerolls on last dice. YAM or strike Yum!',
     color:'#e74c3c', gradient:'linear-gradient(135deg,#e74c3c,#c0392b)' },
   { id:'wildcard',    name:'Wildcard',      icon:'<i class="icn icn-target"></i>',
-    desc:'Roll a combo you already scored to add it to that category again — then strike an empty one',
+    desc:'Roll a combo you already scored to add it to that category again. Then strike an empty one',
     color:'#f39c12', gradient:'linear-gradient(135deg,#f6c343,#e67e22)' },
   { id:'bonus25',     name:'+25 Bonus',     icon:'<i class="icn icn-coin"></i>',
     desc:'Instantly add 25 points to your total score',
     color:'#f5c542', gradient:'linear-gradient(135deg,#ffe08a,#f5a623)' },
   { id:'copycat',     name:'Copycat',       icon:'<i class="icn icn-clipboard"></i>',
-    desc:"Mirror your opponent's last score ×2 into the same category — strike an empty one if you already filled it",
+    desc:"Mirror your opponent's last score ×2 into the same category. Strike an empty one if you already filled it",
     color:'#e056fd', gradient:'linear-gradient(135deg,#e056fd,#9b59b6)' },
 ];
 
@@ -98,10 +98,10 @@ function openPowerupPickerModal(context) {
     subText   = 'Pick one power-up to start your game with';
   } else if (context === 'bonus') {
     titleHtml = '<i class="icn icn-gift"></i> UPPER BONUS! EARN A POWER-UP!';
-    subText   = 'You reached 63 in the upper section — pick a power-up reward';
+    subText   = 'You reached 63 in the upper section. Pick a power-up reward';
   } else if (context === 'allbutyum') {
     titleHtml = '<i class="icn icn-gift"></i> LOWER SECTION DONE! EARN A POWER-UP!';
-    subText   = 'You filled the lower section — pick your reward power-up';
+    subText   = 'You filled the lower section. Pick your reward power-up';
   } else {
     titleHtml = '<i class="icn icn-dice"></i> YAM! EARN A POWER-UP!';
     subText   = 'You rolled 5-of-a-kind! Pick a power-up to add to your arsenal';
@@ -114,7 +114,7 @@ function openPowerupPickerModal(context) {
   document.getElementById('powerupPickerGrid').innerHTML = POWERUPS.map(p => {
     const disabled = p.id === 'yamOrStrike' && yumSlotFilled;
     const onclick  = disabled ? '' : `onclick="selectPowerup('${p.id}','${context}')"`;
-    const descText = disabled ? 'Yum slot already filled — unavailable' : p.desc;
+    const descText = disabled ? 'Yum slot already filled. Unavailable' : p.desc;
     return `
     <button class="pup-pick-btn ${disabled ? 'pup-pick-disabled' : ''}" ${onclick}
             ${disabled ? 'disabled aria-disabled="true"' : ''}
@@ -270,7 +270,7 @@ function renderPowerupBar() {
     const isUsed   = id === 'doublePoints' && doublePointsActive;
     // When Double Points is armed the chip itself glows gold (like a held die);
     // re-tapping it cancels — no separate banner needed.
-    const title = isUsed ? 'Double Points armed — tap to cancel' : p.desc;
+    const title = isUsed ? 'Double Points armed. Tap to cancel' : p.desc;
     return `
       <button class="pup-btn ${isActive ? 'pup-active' : ''} ${isUsed ? 'pup-used' : ''}"
         onclick="activatePowerup('${id}')"
@@ -375,7 +375,7 @@ function activatePowerup(id) {
       rollsLeft++;
       const used = Math.max(0, 3 - rollsLeft + 1);
       document.getElementById('rollCount').textContent = `Rolls: ${3 - rollsLeft} / 3  +1`;
-      showToast('Extra Roll granted — you have one more roll!');
+      showToast('Extra Roll granted. You have one more roll!');
       renderPowerupBar();
       syncPowerupsToDb();
       break;
@@ -417,7 +417,7 @@ function activatePowerup(id) {
       pendingPowerup = 'goldenDice';
       renderPowerupBar();
       refreshDieFreezeVisual();
-      showToast('Golden Dice — tap a dice to set its value!');
+      showToast('Golden Dice: tap a dice to set its value!');
       syncPowerupsToDb();
       break;
     }
@@ -427,7 +427,7 @@ function activatePowerup(id) {
       // CURRENT roll can add to; after choosing, a second picker shows which
       // empty categories you can strike as the cost. No scoresheet tapping, and
       // both popups have a Cancel. Requires a roll (you must roll the combo).
-      if (!rolled) { showToast('Roll your dice first — Wildcard adds the combo you roll!'); return; }
+      if (!rolled) { showToast('Roll your dice first. Wildcard adds the combo you roll!'); return; }
       openWildcardAddPicker();
       break;
     }
@@ -456,10 +456,10 @@ function activatePowerup(id) {
       renderDice(true);
       renderScores();
       const rc = document.getElementById('rollCount');
-      if (rc) rc.textContent = 'CHANCE ROLL — committed!';
+      if (rc) rc.textContent = 'CHANCE ROLL: committed!';
       if (window.SFX && SFX.roll) { try { SFX.roll(); } catch(e){} }
       renderPowerupBar();
-      showToast('CHANCE ROLL! No more rolls — score positive to double!');
+      showToast('CHANCE ROLL! No more rolls. Score positive to double!');
       // MP sync of dice state
       if (typeof mpMode !== 'undefined' && mpMode && typeof roomRef !== 'undefined' && roomRef) {
         const _skinId = (typeof window.getActiveDiceSkinId === 'function') ? window.getActiveDiceSkinId() : 'classic';
@@ -473,7 +473,7 @@ function activatePowerup(id) {
     }
 
     case 'yamOrStrike': {
-      if (yamOrStrikeActive) { showToast('Already active — roll the last dice!'); return; }
+      if (yamOrStrikeActive) { showToast('Already active. Roll the last dice!'); return; }
       // First-roll only: rollsLeft is 3 before any roll has happened.
       // Once any roll has happened (rollsLeft < 3), Yam or Strike is locked out.
       if (rollsLeft < 3) {
@@ -482,7 +482,7 @@ function activatePowerup(id) {
       }
       // Block if Yum slot is already filled
       if (scores && scores.yum !== undefined) {
-        showToast('Yum slot already taken — can\'t use Yam or Strike!');
+        showToast('Yum slot already taken. Can\'t use Yam or Strike!');
         return;
       }
       consumePowerup('yamOrStrike');
@@ -499,7 +499,7 @@ function activatePowerup(id) {
       renderDice(true);
       renderScores();
       const rc2 = document.getElementById('rollCount');
-      if (rc2) rc2.textContent = 'YAM OR STRIKE — 2 chances left';
+      if (rc2) rc2.textContent = 'YAM OR STRIKE: 2 chances left';
       if (window.SFX && SFX.roll) { try { SFX.roll(); } catch(e){} }
       renderPowerupBar();
       // MP sync
@@ -513,7 +513,7 @@ function activatePowerup(id) {
       if (dice[4] === 1) {
         resolveYamOrStrike(true);
       } else {
-        showToast(`Rolled ${dice[4]} — need a 1! 2 rerolls left`);
+        showToast(`Rolled ${dice[4]}. Need a 1! 2 rerolls left`);
       }
       syncPowerupsToDb();
       break;
@@ -571,7 +571,7 @@ function resolveYamOrStrike(success) {
       try { window.yumCheckCelebrate(); } catch(e) {}
     }
   } else {
-    showToast('No 1 — YAM struck!');
+    showToast('No 1. YAM struck!');
     activeModal    = 'yum';
     selectedScore  = 0;
   }
@@ -635,7 +635,7 @@ function tryPowerupDieClick(i) {
     renderDice(false);
     refreshDieFreezeVisual();
     renderPowerupBar();
-    showToast(`Dice frozen (${dice[i]}) — carries to next turn!`);
+    showToast(`Dice frozen (${dice[i]}). Carries to next turn!`);
     syncPowerupsToDb();
     _pushLiveDice();   // let the opponent see the held/frozen dice live
     return true;
@@ -933,7 +933,7 @@ async function _wildcardMpStrike(addCat, addAmount, strikeId) {
   const cloud = (typeof window !== 'undefined') ? window.YumCloud : null;
   if (!cloud || typeof cloud.submitScore !== 'function' ||
       typeof roomCode === 'undefined' || !roomCode) {
-    showToast("Can't reach the server — try again in a moment.");
+    showToast("Can't reach the server. Try again in a moment.");
     return;
   }
 
@@ -969,7 +969,7 @@ async function _wildcardMpStrike(addCat, addAmount, strikeId) {
     if (typeof renderScores === 'function') renderScores();
     renderPowerupBar();
     syncPowerupsToDb();
-    showToast(`Wildcard — ${(_wcCat(addCat) || {}).name || addCat} ${_before} → ${serverScore}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
+    showToast(`Wildcard: ${(_wcCat(addCat) || {}).name || addCat} ${_before} → ${serverScore}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
 
     // Bonus power-up rewards — fold in the just-scored value for MP's async write.
     try { checkPowerupUpperBonusEarn(addCat, serverScore); } catch (e) { console.warn(e); }
@@ -991,7 +991,7 @@ async function _wildcardMpStrike(addCat, addAmount, strikeId) {
     const msg = String((err && err.message) || '');
     if (/not your turn/i.test(msg))          showToast("It's not your turn!");
     else if (/empty category to strike/i.test(msg)) showToast('Pick an EMPTY category to strike as the cost.');
-    else                                     showToast("Couldn't apply Wildcard — try again.");
+    else                                     showToast("Couldn't apply Wildcard. Try again.");
     // Roll back to the strike-pending state so the player can retry cleanly.
     pendingPowerup = _prevPending; wildcardMaxCat = _prevMaxCat; wildcardMaxScore = _prevMaxScore;
     renderPowerupBar();
@@ -1094,7 +1094,7 @@ function cancelWildcard() {
 // Popup 1 — pick an already-scored category your current roll can add to.
 function openWildcardAddPicker() {
   if (typeof powerupMode === 'undefined' || !powerupMode) return;
-  if (typeof rolled === 'undefined' || !rolled) { showToast('Roll your dice first — Wildcard adds the combo you roll!'); return; }
+  if (typeof rolled === 'undefined' || !rolled) { showToast('Roll your dice first. Wildcard adds the combo you roll!'); return; }
   const cats = (typeof categories !== 'undefined' && Array.isArray(categories)) ? categories : [];
   const opts = [];
   cats.forEach(c => {
@@ -1191,7 +1191,7 @@ function _wcExecute(addCat, addAmount, strikeId) {
   selectedScore = newTotal;
   renderPowerupBar();
   syncPowerupsToDb();
-  showToast(`Wildcard — ${(_wcCat(addCat)||{}).name || addCat} +${addAmount} = ${newTotal}, struck ${(_wcCat(strikeId)||{}).name || strikeId}.`);
+  showToast(`Wildcard: ${(_wcCat(addCat)||{}).name || addCat} +${addAmount} = ${newTotal}, struck ${(_wcCat(strikeId)||{}).name || strikeId}.`);
   if (typeof confirmScore === 'function') confirmScore();
 }
 
@@ -1215,12 +1215,12 @@ function openCopycatPicker() {
   if (typeof powerupMode === 'undefined' || !powerupMode) return;
   if (!_wcTurnOk()) return;
   const V = _copycatValue();
-  if (V <= 0) { showToast("No opponent score to copy yet — wait for them to score."); return; }
+  if (V <= 0) { showToast("No opponent score to copy yet. Wait for them to score."); return; }
   // Copycat mirrors the EXACT category the opponent last filled — not a free
   // choice. Only that one category is offered.
   const catId = window.__lastOppCat;
   const cat   = _wcCat(catId);
-  if (!catId || !cat) { showToast("No opponent category to copy yet — wait for them to score."); return; }
+  if (!catId || !cat) { showToast("No opponent category to copy yet. Wait for them to score."); return; }
   const filled = (typeof scores !== 'undefined' && scores[catId] !== undefined);
   const cur    = filled ? (Number(scores[catId]) || 0) : 0;
   const total  = Math.min(COPYCAT_MAX, cur + V);
@@ -1230,7 +1230,7 @@ function openCopycatPicker() {
   ov.innerHTML =
     '<div class="wcp-sheet">' +
       '<div class="wcp-title"><i class="icn icn-clipboard"></i> COPYCAT</div>' +
-      `<div class="wcp-sub">Mirror your opponent's last score <b style="color:#f6c343">×2 = ${V}</b> into <b>${_wcEsc(cat.name)}</b>${filled ? " — you already filled it, so this adds on top and you'll strike an empty category as the cost." : '.'}</div>` +
+      `<div class="wcp-sub">Mirror your opponent's last score <b style="color:#f6c343">×2 = ${V}</b> into <b>${_wcEsc(cat.name)}</b>${filled ? ". You already filled it, so this adds on top and you'll strike an empty category as the cost." : '.'}</div>` +
       '<div class="wcp-list">' +
         `<button class="wcp-opt" type="button" data-cat="${catId}" data-filled="${filled ? 1 : 0}">
           <span class="wcp-opt-left"><span class="wcp-opt-icon">${_wcIconHtml(cat)}</span><span class="wcp-opt-name">${_wcEsc(cat.name)}</span></span>
@@ -1259,7 +1259,7 @@ function openCopycatStrikePicker(addCat, V) {
   const cur  = Number((typeof scores !== 'undefined' ? scores[addCat] : 0)) || 0;
   const empties = cats.filter(c =>
     (typeof scores === 'undefined' || scores[c.id] === undefined) && c.id !== addCat);
-  if (!empties.length) { showToast('No empty category left to strike — pick an empty category instead.'); return; }
+  if (!empties.length) { showToast('No empty category left to strike. Pick an empty category instead.'); return; }
   ensureWildcardPickerStyles();
   const ov = _wcOverlay();
   ov.innerHTML =
@@ -1299,7 +1299,7 @@ function _copycatFill(cat, V) {
   selectedScore = Math.min(COPYCAT_MAX, V);
   renderPowerupBar();
   syncPowerupsToDb();
-  showToast(`Copycat — ${(_wcCat(cat) || {}).name || cat} = ${selectedScore} pts`);
+  showToast(`Copycat: ${(_wcCat(cat) || {}).name || cat} = ${selectedScore} pts`);
   try { if (typeof confirmScore === 'function') confirmScore(); }
   finally { window.__copycatCommitting = false; doublePointsActive = _savedDbl; }
 }
@@ -1319,14 +1319,14 @@ function _copycatExecuteFilled(addCat, V, strikeId) {
   selectedScore = newTotal;
   renderPowerupBar();
   syncPowerupsToDb();
-  showToast(`Copycat — ${(_wcCat(addCat) || {}).name || addCat} +${V} = ${newTotal}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
+  showToast(`Copycat: ${(_wcCat(addCat) || {}).name || addCat} +${V} = ${newTotal}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
   try { if (typeof confirmScore === 'function') confirmScore(); }
   finally { window.__copycatCommitting = false; doublePointsActive = _savedDbl; }
 }
 async function _copycatMpStrike(addCat, V, strikeId) {
   const cloud = (typeof window !== 'undefined') ? window.YumCloud : null;
   if (!cloud || typeof cloud.submitScore !== 'function' || typeof roomCode === 'undefined' || !roomCode) {
-    showToast("Can't reach the server — try again in a moment."); return;
+    showToast("Can't reach the server. Try again in a moment."); return;
   }
   const _before = Number((typeof scores !== 'undefined' ? scores[addCat] : 0)) || 0;
   pendingPowerup = null;
@@ -1345,7 +1345,7 @@ async function _copycatMpStrike(addCat, V, strikeId) {
     if (typeof renderScores === 'function') renderScores();
     renderPowerupBar();
     syncPowerupsToDb();
-    showToast(`Copycat — ${(_wcCat(addCat) || {}).name || addCat} ${_before} → ${serverScore}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
+    showToast(`Copycat: ${(_wcCat(addCat) || {}).name || addCat} ${_before} → ${serverScore}, struck ${(_wcCat(strikeId) || {}).name || strikeId}.`);
     // NOTE: intentionally no power-up earn checks here — a copied score must
     // never earn a power-up (otherwise two players trading Copycats would
     // generate power-ups endlessly).
@@ -1361,7 +1361,7 @@ async function _copycatMpStrike(addCat, V, strikeId) {
     } catch (e) {}
   } catch (err) {
     console.warn('copycat MP strike failed:', err);
-    showToast("Couldn't apply Copycat — try again.");
+    showToast("Couldn't apply Copycat. Try again.");
     pendingPowerup = null; renderPowerupBar();
   }
 }
@@ -1416,7 +1416,7 @@ function _wildcardOnRowTap(id) {
     selectedScore = newTotal;
     renderPowerupBar();
     syncPowerupsToDb();
-    showToast(`Wildcard — ${(_wcCat(addCat)||{}).name || addCat} +${addAmount} = ${newTotal}, struck ${(_wcCat(strikeId)||{}).name || strikeId}.`);
+    showToast(`Wildcard: ${(_wcCat(addCat)||{}).name || addCat} +${addAmount} = ${newTotal}, struck ${(_wcCat(strikeId)||{}).name || strikeId}.`);
     if (typeof confirmScore === 'function') confirmScore();
     return true;
   }
@@ -1431,7 +1431,7 @@ function _wildcardOnRowTap(id) {
     const cat = _wcCat(id);
     const rolledVal = _wcRolled(cat);
     if (rolledVal <= 0) {
-      showToast(`Your roll doesn't make a ${(cat||{}).name || id} — roll that combo first!`);
+      showToast(`Your roll doesn't make a ${(cat||{}).name || id}. Roll that combo first!`);
       return true;
     }
     const curVal = Number(scores[id]) || 0;
@@ -1465,7 +1465,7 @@ document.addEventListener('click', function (e) {
   e.stopPropagation();
   if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
   try { _wildcardOnRowTap(id); }
-  catch (err) { console.warn('wildcard tap failed:', err); showToast("Wildcard error — try again."); }
+  catch (err) { console.warn('wildcard tap failed:', err); showToast("Wildcard error. Try again."); }
 }, true);
 
 // Keep the openModal patch too, as a fallback for any programmatic openModal(id)
@@ -1577,7 +1577,7 @@ confirmScore = function() {
     doublePointsActive = false;
     showToast(`Double Points! ${baseScore} → ${selectedScore} pts`);
   } else if (doublePointsActive && baseScore === 0) {
-    showToast('Strike — Double Points still active for your next score');
+    showToast('Strike: Double Points still active for your next score');
   }
 
   // Track undo target
@@ -1995,7 +1995,7 @@ rollDice = function() {
     renderDice(true);
     renderScores();
     const rc = document.getElementById('rollCount');
-    if (rc) rc.textContent = `YAM OR STRIKE — ${3 - yamOrStrikeAttempts} chance${3 - yamOrStrikeAttempts === 1 ? '' : 's'} left`;
+    if (rc) rc.textContent = `YAM OR STRIKE: ${3 - yamOrStrikeAttempts} chance${3 - yamOrStrikeAttempts === 1 ? '' : 's'} left`;
     if (typeof mpMode !== 'undefined' && mpMode && typeof roomRef !== 'undefined' && roomRef) {
       const _skinId = (typeof window.getActiveDiceSkinId === 'function') ? window.getActiveDiceSkinId() : 'classic';
       let _pdc = null; try { _pdc = JSON.parse(localStorage.getItem('yum_per_die_colors') || 'null'); } catch(e) {}
@@ -2008,7 +2008,7 @@ rollDice = function() {
     } else if (yamOrStrikeAttempts >= 3) {
       resolveYamOrStrike(false);
     } else {
-      showToast(`Rolled ${dice[4]} — need a 1!`);
+      showToast(`Rolled ${dice[4]}. Need a 1!`);
     }
     return;
   }

@@ -808,3 +808,8 @@ body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; l
 .bot-fast-btn .icn { font-size: .8rem; }
 .bot-fast-btn:active { transform: scale(.93); }
 .bot-fast-btn.on { color: #1a1205; background: linear-gradient(135deg, #ffd470, #f5a623); border-color: #f5a623; box-shadow: 0 0 12px rgba(245,166,35,.45); }
+
+/* Bot level tag next to the bot's name */
+.lb-level { display: inline-block; vertical-align: middle; padding: 1px 5px; border-radius: 5px; font: 400 0.6rem/1.3 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #1a1205; background: #f5a623; }
+.lb-level-easy { background: #4ecdc4; }
+.lb-level-hard { background: #e94560; color: #fff; }

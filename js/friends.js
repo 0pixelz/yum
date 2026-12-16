@@ -967,7 +967,7 @@
     const join = el('joinCode');
     if (join) join.value = code;
     if (typeof window.joinGame !== 'function') {
-      showToast('Multiplayer not ready — try again.');
+      showToast('Multiplayer not ready. Try again.');
       return;
     }
     try {
@@ -1382,7 +1382,7 @@
       }
     } catch (e) { /* fall through */ }
     // QR library unavailable (offline / blocked) — fall back to the link share.
-    showToast('QR unavailable — sharing a link instead');
+    showToast('QR unavailable. Sharing a link instead');
     shareLink();
   }
 
@@ -1487,7 +1487,7 @@
         openFriendsMenu();
         const inp = el('frAddInput');
         if (inp) { inp.value = code; inp.focus(); }
-        showToast('Friend code ready — tap ADD to add them');
+        showToast('Friend code ready. Tap ADD to add them');
       } catch (e) {}
     };
     if (document.readyState === 'loading') {

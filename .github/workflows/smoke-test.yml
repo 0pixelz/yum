@@ -36,3 +36,29 @@ jobs:
 
       - name: Play a bot game
         run: node tests/smoke.js
+
+  # Two-player online matches and crowd matchmaking against local Firebase
+  # emulators (the real database rules and Cloud Functions, no live data).
+  online:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Playwright and the Firebase emulators
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0 firebase-tools@13
+          npx playwright install --with-deps chromium
+          (cd functions && npm install --no-audit --no-fund)
+
+      - name: Play online matches
+        run: FIREBASE_BIN="npx firebase" CROWD=12 bash tests/run-online.sh

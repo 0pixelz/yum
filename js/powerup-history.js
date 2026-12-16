@@ -153,7 +153,7 @@
   }
 
   function _renderPupChips(list) {
-    if (!list.length) return '<div class="opp-pup-empty-row">— none —</div>';
+    if (!list.length) return '<div class="opp-pup-empty-row">none</div>';
     const counts = {};
     list.forEach(it => {
       const id = (typeof it === 'string') ? it : it.id;

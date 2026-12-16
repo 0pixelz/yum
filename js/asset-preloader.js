@@ -75,7 +75,7 @@
       <div class="ypl-sub">DOWNLOADING GAME DATA…</div>
       <div class="ypl-bar-wrap"><div class="ypl-bar" id="yplBar"></div></div>
       <div class="ypl-pct" id="yplPct">0%</div>
-      <div class="ypl-hint">One-time download — the game works offline afterwards</div>`;
+      <div class="ypl-hint">One-time download. The game works offline afterwards</div>`;
     document.body.appendChild(overlay);
     barEl = overlay.querySelector('#yplBar');
     pctEl = overlay.querySelector('#yplPct');

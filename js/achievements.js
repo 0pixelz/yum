@@ -394,7 +394,7 @@ function renderAchievements() {
 
     // Yam or Strike power-up locks the turn to Yum — no other category is scorable.
     if (typeof yamOrStrikeActive !== 'undefined' && yamOrStrikeActive) {
-      panel.innerHTML = '<div class="dp-empty">YAM OR STRIKE — only Yum can be scored this turn</div>';
+      panel.innerHTML = '<div class="dp-empty">YAM OR STRIKE: only Yum can be scored this turn</div>';
       return;
     }
 

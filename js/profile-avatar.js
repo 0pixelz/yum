@@ -135,7 +135,7 @@
       return;
     }
     if (!window.YumCloud || typeof window.YumCloud.purchaseAvatar !== 'function') {
-      if (window.showToast) showToast('Store unavailable — reload and try again');
+      if (window.showToast) showToast('Store unavailable. Reload and try again');
       return;
     }
     try {
@@ -154,7 +154,7 @@
       if (typeof window.hydrateYumCreditsFromFirebase === 'function') {
         try { await window.hydrateYumCreditsFromFirebase(); } catch (e) {}
       }
-      if (window.showToast) showToast('Purchase failed — not enough credits');
+      if (window.showToast) showToast('Purchase failed. Not enough credits');
       return;
     }
     if (typeof window.hydrateYumCreditsFromFirebase === 'function') {

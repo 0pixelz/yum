@@ -66,7 +66,7 @@
     hideBar();
     const overlay = document.getElementById('gameOverlay');
     if (overlay) { overlay.style.display = ''; overlay.classList.add('open'); }
-    if (typeof showToast === 'function') showToast('No answer — rematch request expired');
+    if (typeof showToast === 'function') showToast('No answer. Rematch request expired');
   }
 
   // Starts the acceptance window. When it expires the request is withdrawn and
@@ -254,7 +254,7 @@
 
     const esc = (window.escapeHtml || function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); });
     const name = cancelledBy ? playerName(cancelledBy) : 'A player';
-    const votesMsg = '<i class="icn icn-close icn-red"></i> ' + esc(name) + ' declined — returning to lobby…';
+    const votesMsg = '<i class="icn icn-close icn-red"></i> ' + esc(name) + ' declined. Returning to lobby…';
     showBar();
     renderVotes({}, votesMsg);
     document.querySelectorAll('.rvb-btn').forEach(btn => {
@@ -333,7 +333,7 @@
         const allYes = hasAnyVote && list.length >= 2 && list.every(id => votes[id] === true);
         if (allYes) {
           clearVoteTimer();
-          renderVotes(votes, '<i class="icn icn-check icn-green"></i> Both players accepted — starting rematch…');
+          renderVotes(votes, '<i class="icn icn-check icn-green"></i> Both players accepted. Starting rematch…');
           document.querySelectorAll('.rvb-btn').forEach(btn => {
             btn.disabled = true;
             btn.style.opacity = '0.55';
