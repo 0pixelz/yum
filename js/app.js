@@ -2416,7 +2416,7 @@ const REACTIONS = [
 let reactionTargetId = null;
 
 function openReactionPicker(targetId) {
-  if(!mpMode) return;
+  if(!mpMode && !(botMode && window.__yumQuickMatch)) return;
   reactionTargetId = targetId;
   // Build grid
   const grid = document.getElementById('reactionGrid');
@@ -3467,6 +3467,23 @@ function showGameOver(players) {
 }
 
 function rematch() {
+  // Quick Match stand-in: a person takes a moment to answer, and now and then
+  // has already left. Wait a beat before the new game starts.
+  if (botMode && window.__yumQuickMatch && !window.__qmRematchOk) {
+    if (window.__qmGone) { showToast(botName + ' left the match'); return; }
+    if (window.__qmRematchWait) return;
+    window.__qmRematchWait = true;
+    showToast('Waiting for ' + botName + '…');
+    setTimeout(function () {
+      window.__qmRematchWait = false;
+      if (!botMode || !window.__yumQuickMatch) return;
+      if (Math.random() < 0.15) { window.__qmGone = true; showToast(botName + ' left the match'); return; }
+      showToast(botName + ' accepted the rematch');
+      window.__qmRematchOk = true;
+      try { rematch(); } finally { window.__qmRematchOk = false; }
+    }, 1300 + Math.random() * 3200);
+    return;
+  }
   document.getElementById('gameOverlay').classList.remove('open');
   if(botMode) {
     // Full reset
