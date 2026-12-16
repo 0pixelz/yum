@@ -30,14 +30,15 @@
 .rk-pill .icn { width: 11px; height: 11px; font-size: 11px; color: var(--rk); }
 
 /* Rank line in the lobby, above the Find Match button */
-.rk-find { margin: -4px 0 10px; text-align: center; line-height: 1; }
+.rk-find { margin: 0 0 12px; text-align: center; line-height: 1; }
 .rk-find span {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px;
-  font: 400 .8rem/1.2 'Bebas Neue', sans-serif; letter-spacing: 1.4px; color: var(--rk);
-  background: color-mix(in srgb, var(--rk) 12%, transparent); border: 1px solid color-mix(in srgb, var(--rk) 50%, transparent);
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 12px; border-radius: 999px;
+  font: 400 1.15rem/1.2 'Bebas Neue', sans-serif; letter-spacing: 2px; color: var(--rk);
+  background: color-mix(in srgb, var(--rk) 14%, transparent); border: 1.5px solid color-mix(in srgb, var(--rk) 60%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rk) 22%, transparent);
 }
-.rk-find b { font-weight: 400; color: #e8ecff; margin-left: 3px; }
-.rk-find .icn { width: 12px; height: 12px; font-size: 12px; color: var(--rk); }
+.rk-find b { font-weight: 400; color: #fff; margin-left: 4px; }
+.rk-find .icn { width: 18px; height: 18px; font-size: 18px; color: var(--rk); }
 
 /* Shared progress bar */
 .rk-bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden; }
