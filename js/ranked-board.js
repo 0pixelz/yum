@@ -122,9 +122,10 @@
       html += '<div class="rb-rw rk-' + tiers[i].id + '">' + r.badge(tiers[i].min || 1) +
         '<b>' + tiers[i].name + '</b>' +
         '<span>' + (tiers[i].min ? tiers[i].min + ' RP' : '') + '</span>' +
+        (i >= 4 && window.YumAvatars ? '<i class="rb-rw-av" title="' + tiers[i].name + ' avatar">' + window.YumAvatars.markup('rank' + tiers[i].id) + '</i>' : '') +
         '<em><i class="icn icn-coin"></i> ' + REWARDS[i] + '</em></div>';
     }
-    return '<div class="rb-rw-note">When the season ends you get credits for the highest tier you reached. Ranks then move halfway back to 1000.</div>' + html;
+    return '<div class="rb-rw-note">When the season ends you get credits for the highest tier you reached. Ranks then move halfway back to 1000. Reaching Diamond or higher also unlocks that rank\'s avatar for good.</div>' + html;
   }
 
   var boardTab = 'top';
