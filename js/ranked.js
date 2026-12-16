@@ -146,19 +146,19 @@
   }
 
   function paintLobby() {
-    // The lobby's main Find Match button (menu-layout.js), or the plain one.
-    var btn = document.querySelector('.mn-cta') || document.querySelector('.lobby-btn-find');
-    // Drop a chip left on the hidden plain button from before the menu was built.
-    var stale = document.querySelector('.lobby-btn-find .rk-find');
-    if (stale && btn && !btn.contains(stale)) stale.remove();
-    if (btn) {
-      var key = tierOf(myRating()).id + ':' + myRating();
-      var chip = btn.querySelector('.rk-find');
-      if (!chip) { chip = document.createElement('span'); chip.className = 'rk-find'; btn.appendChild(chip); }
+    // Rank line in the lobby's Play Online block, between the tagline and the button.
+    var cta = document.querySelector('.mn-hero .mn-cta');
+    var old = document.querySelectorAll('.mn-cta .rk-find, .lobby-btn-find .rk-find');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    if (cta) {
+      var t = tierOf(myRating());
+      var key = t.id + ':' + myRating();
+      var chip = cta.parentNode.querySelector('.rk-find');
+      if (!chip) { chip = document.createElement('div'); chip.className = 'rk-find'; cta.parentNode.insertBefore(chip, cta); }
       if (chip.getAttribute('data-k') !== key) {
         chip.setAttribute('data-k', key);
-        chip.className = 'rk-find rk-' + tierOf(myRating()).id;
-        chip.innerHTML = '<i class="icn icn-rank"></i>' + myRating();
+        chip.className = 'rk-find rk-' + t.id;
+        chip.innerHTML = '<span><i class="icn icn-rank"></i>' + t.name.toUpperCase() + '<b>' + myRating() + ' RP</b></span>';
       }
     }
     var modal = byId('findMatchModeModal');
