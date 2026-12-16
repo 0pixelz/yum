@@ -220,12 +220,31 @@ body.ml-on #scoreSection .score-card > .bonus-row {
   border: 0; border-top: 1px solid rgba(255,255,255,0.1); border-radius: 0;
   background: rgba(0,0,0,0.18); box-shadow: none;
 }
-body.ml-on #scoreSection .score-card > .bonus-row > div:first-child { min-width: 0; flex: 1; }
-body.ml-on #scoreSection .bonus-label { font-size: 0.7rem; }
-body.ml-on #scoreSection .bonus-sub { font-size: 0.6rem; line-height: 1.25; }
-body.ml-on #scoreSection .bonus-row .pct-bar-wrap { width: 100% !important; margin-top: 3px !important; }
-body.ml-on #scoreSection .bonus-val { font-size: 1rem; flex-shrink: 0; }
 
+/* Bonus foot: name + count on one line, a track under it, the prize as a chip */
+.bonus-row.bn2 { gap: 10px; align-items: center; }
+.bn2-main { flex: 1; min-width: 0; }
+.bn2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.bn2-name { font: 400 0.82rem/1 'Bebas Neue', sans-serif; letter-spacing: 1.2px; color: #8fa0cf; white-space: nowrap; }
+.bn2-count { font-size: 0.62rem; font-weight: 700; color: #7f8bb5; white-space: nowrap; }
+.bn2-count b { font-size: 0.78rem; color: #fff; font-weight: 800; }
+.bn2-track { height: 6px; margin-top: 5px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.09); }
+.bn2-track > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2fb3aa, #4ecdc4); transition: width .35s ease; }
+.bn2-track.bn2-segs { display: flex; gap: 3px; background: none; overflow: visible; }
+.bn2-track.bn2-segs > i { flex: 1; background: rgba(255,255,255,0.1); transition: background .25s ease; }
+.bn2-track.bn2-segs > i.on { background: #4ecdc4; }
+.bn2-prize {
+  position: relative; flex-shrink: 0; min-width: 42px; padding: 5px 8px 4px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  border-radius: 9px; border: 1px dashed rgba(255,255,255,0.22); color: #7f8bb5;
+}
+.bn2-prize .bonus-val { font: 400 1.05rem/1 'Bebas Neue', sans-serif; letter-spacing: 0.5px; color: inherit !important; }
+.bn2-prize .bonus-val .icn { font-size: 0.8em; }
+.bn2-extra { font-size: 0.56rem; font-weight: 800; line-height: 1; white-space: nowrap; }
+.bn2-ok { display: none; }
+.bn2-won .bn2-name { color: #ffd470; }
+.bn2-won .bn2-track > i, .bn2-won .bn2-track.bn2-segs > i.on { background: #ffd470; }
+.bn2-won .bn2-prize { border: 1px solid #ffd470; background: rgba(255,212,112,0.16); color: #ffd470; box-shadow: 0 0 10px rgba(255,212,112,0.25); }
 /* The score already sits in the player chips, so the grand total goes;
    it stays when there are no chips (solo play). */
 body.ml-on.ml-has-lb .total-row { display: none; }

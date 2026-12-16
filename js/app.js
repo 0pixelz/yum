@@ -469,15 +469,12 @@ function renderScores() {
   const upperTotal = UPPER_IDS.reduce((s,id)=>s+(scores[id]||0),0);
   const bonusEarned = upperTotal >= BONUS_TARGET;
   const bonusProgress = Math.min(upperTotal, BONUS_TARGET);
-  html += `<div class="bonus-row">
-    <div>
-      <div class="bonus-label"><i class="icn icn-gift" style="font-size:1.2em"></i> UPPER BONUS</div>
-      <div class="bonus-sub">${upperTotal}/${BONUS_TARGET} pts → +${upperBonusPoints()} bonus${_pupOn?' · +1 <i class="icn icn-bolt"></i> power-up':''}${bonusEarned?' <i class="icn icn-check icn-green"></i>':''}</div>
-      <div class="pct-bar-wrap" style="width:180px;margin-top:5px">
-        <div class="pct-bar" style="width:${(bonusProgress/BONUS_TARGET)*100}%"></div>
-      </div>
+  html += `<div class="bonus-row bn2 ${bonusEarned?'bn2-won':''}">
+    <div class="bn2-main">
+      <div class="bn2-head"><span class="bn2-name">UPPER BONUS</span><span class="bn2-count"><b>${upperTotal}</b>/${BONUS_TARGET}</span></div>
+      <div class="bn2-track"><i style="width:${(bonusProgress/BONUS_TARGET)*100}%"></i></div>
     </div>
-    <div class="bonus-val" style="${bonusEarned?'color:var(--gold)':'color:var(--muted)'}">${bonusEarned?'+'+upperBonusPoints():'–'}</div>
+    <div class="bn2-prize"><span class="bonus-val">+${upperBonusPoints()}</span>${_pupOn?'<span class="bn2-extra">+1 <i class="icn icn-bolt"></i></span>':''}</div>
   </div>`;
 
   // Lower section
@@ -511,15 +508,12 @@ function renderScores() {
     const lowerFilled = lowerNonYum.filter(c => scores[c.id] !== undefined).length;
     const lowerTotal = lowerNonYum.length || 1;
     const lbEarned = (typeof allButYumPowerupAwarded !== 'undefined' && allButYumPowerupAwarded);
-    html += `<div class="bonus-row">
-      <div>
-        <div class="bonus-label"><i class="icn icn-gift" style="font-size:1.2em"></i> LOWER BONUS</div>
-        <div class="bonus-sub">Fill the lower section (except Yam) → +1 power-up${lbEarned?' <i class="icn icn-check icn-green"></i>':''}</div>
-        <div class="pct-bar-wrap" style="width:180px;margin-top:5px">
-          <div class="pct-bar" style="width:${(lowerFilled/lowerTotal)*100}%"></div>
-        </div>
+    html += `<div class="bonus-row bn2 ${lbEarned?'bn2-won':''}">
+      <div class="bn2-main">
+        <div class="bn2-head"><span class="bn2-name">LOWER BONUS</span><span class="bn2-count"><b>${lowerFilled}</b>/${lowerTotal}</span></div>
+        <div class="bn2-track bn2-segs">${lowerNonYum.map((c,i)=>`<i class="${i<lowerFilled?'on':''}"></i>`).join('')}</div>
       </div>
-      <div class="bonus-val" style="${lbEarned?'color:var(--gold)':'color:var(--muted)'}">${lbEarned?'+1 <i class="icn icn-bolt"></i>':'–'}</div>
+      <div class="bn2-prize"><span class="bonus-val">+1 <i class="icn icn-bolt"></i></span></div>
     </div>`;
   }
 
@@ -577,7 +571,7 @@ function openModal(id) {
           <span class="cf-main">
             <span class="cf-dice">${diceRow}</span>
             <span class="cf-meter"><i style="--cf-p:${Math.max(4, Math.min(100, pct))}%"></i></span>
-            <span class="cf-sub">${_dbl ? 'Double Points active' : pct + '% of max'}</span>
+            ${_dbl ? '<span class="cf-sub">Double Points active</span>' : ''}
           </span>
           <span class="cf-pts"><b>${_shownScore}</b><small>PTS</small></span>
           <span class="cf-tick"><i class="icn icn-check"></i></span>
