@@ -50,7 +50,7 @@
               b.className = 'lb-react-btn';
               b.title = 'Send reaction';
               b.setAttribute('aria-label', 'Send reaction to ' + botName);
-              b.innerHTML = '<i class="icn icn-sparkle icn-gold"></i>';
+              b.innerHTML = '<i class="icn icn-react"></i>';
               b.onclick = function (e) { e.stopPropagation(); openReactionPicker('bot'); };
               var score = row.querySelector('.lb-score');
               row.insertBefore(b, score || null);
