@@ -34,6 +34,18 @@
     appId: "1:418931435506:web:1f37261a6bf89c596b2d6b"
   };
 
+  // Test mode: `?emu=1` on localhost points the app at the Firebase emulators
+  // (tests/online.js starts them), so a test can play a real two-player match
+  // against the real database rules and Cloud Functions without touching the
+  // live game. It can never switch on for a deployed site: the host must be
+  // this machine.
+  const EMU = (host === '127.0.0.1' || host === 'localhost') && /[?&]emu=1\b/.test(location.search);
+  window.__yumEmu = EMU;
+  if (EMU) {
+    window.firebaseConfig.projectId = 'demo-yamio';
+    window.firebaseConfig.databaseURL = 'http://127.0.0.1:9000?ns=demo-yamio';
+  }
+
   // Server-authoritative timestamp for values the database rules check against
   // `now`. Using the server clock (not the device clock) means a phone whose
   // clock is set wrong can't write timestamps that look "in the future" and get
@@ -58,7 +70,7 @@
       if (!firebase.apps || firebase.apps.length === 0) {
         firebase.initializeApp(window.firebaseConfig);
 
-        if (firebase.appCheck) {
+        if (firebase.appCheck && !EMU) {
           try {
             if (typeof self !== 'undefined' && /[?&]appCheckDebug=1\b/.test(location.search)) {
               self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
@@ -73,6 +85,12 @@
         }
       }
 
+      if (EMU && !window.__yumEmuWired) {
+        window.__yumEmuWired = true;
+        try { firebase.database().useEmulator('127.0.0.1', 9000); } catch (e) {}
+        try { firebase.auth().useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); } catch (e) {}
+        try { firebase.app().functions('us-central1').useEmulator('127.0.0.1', 5001); } catch (e) {}
+      }
       window.db = firebase.database();
       // Server clock offset. Queue entries and heartbeats are stamped with the
       // server's time, so freshness checks must use the server's time too:
