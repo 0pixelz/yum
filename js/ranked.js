@@ -11,7 +11,11 @@
     { id: 'silver',   name: 'Silver',   min: 1050 },
     { id: 'gold',     name: 'Gold',     min: 1150 },
     { id: 'platinum', name: 'Platinum', min: 1300 },
-    { id: 'diamond',  name: 'Diamond',  min: 1450 }
+    { id: 'diamond',  name: 'Diamond',  min: 1450 },
+    { id: 'master',   name: 'Master',   min: 1600 },
+    { id: 'elite',    name: 'Elite Master', min: 1750 },
+    { id: 'grandmaster', name: 'Grandmaster', min: 1900 },
+    { id: 'legend',   name: 'Legend',   min: 2100 }
   ];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -102,10 +106,10 @@
     return '<span class="rk-pill rk-' + t.id + '"><i class="icn icn-rank"></i>' + t.name.toUpperCase() + '</span>';
   }
 
-  // Gold and above wear a ring in their tier colour around their avatar.
+  // Every ranked avatar wears a border in its tier colour.
   function frameClass(rating) {
     var t = rating ? tierOf(rating) : null;
-    return t && TIERS.indexOf(t) >= 2 ? 'rk-ring rk-' + t.id : '';
+    return t ? 'rk-ring rk-' + t.id : '';
   }
   function frame(el, rating) {
     if (!el) return;
@@ -131,6 +135,43 @@
       name.insertAdjacentHTML('afterbegin', badge(r));
       name.querySelector('.rk-badge').setAttribute('data-t', want);
     });
+    placeReact();
+    fitNames();
+  }
+
+  // The reaction button sits on the chip's second line, beside the power-ups,
+  // so the name keeps the whole first line.
+  function placeReact() {
+    if (!document.body.classList.contains('ml-on')) return;
+    var btns = document.querySelectorAll('#lbRows .lb-row > .lb-react-btn');
+    Array.prototype.forEach.call(btns, function (btn) {
+      var col = btn.parentNode.querySelector('.lb-name-col');
+      if (!col) return;
+      var line = col.querySelector('.lb-pups');
+      if (!line) { line = document.createElement('div'); line.className = 'lb-pups'; col.appendChild(line); }
+      line.appendChild(btn);
+    });
+  }
+
+  // A chip shows the whole name: the text shrinks until it fits on one line,
+  // and a name too long even for that wraps onto a second line.
+  function fitNames() {
+    var names = document.querySelectorAll('body.ml-on #lbRows .lb-name');
+    Array.prototype.forEach.call(names, function (el) {
+      var key = el.textContent + '|' + el.clientWidth + '|' + (el.querySelector('.rk-badge') ? 1 : 0);
+      if (el.getAttribute('data-fit') === key) return;
+      el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+      var size = parseFloat(getComputedStyle(el).fontSize) || 12.5, min = 9.5;
+      while (el.scrollWidth > el.clientWidth + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+      el.style.whiteSpace = '';
+      el.setAttribute('data-fit', key);
+    });
+  }
+  function watchChips() {
+    var box = byId('lbRows');
+    if (!box || box.__rkWatch || typeof MutationObserver !== 'function') return;
+    box.__rkWatch = true;
+    new MutationObserver(function () { try { paintChips(); } catch (e) {} }).observe(box, { childList: true });
   }
 
   function online() {
@@ -162,6 +203,28 @@
       name.insertAdjacentHTML('afterbegin', badge(r));
       name.querySelector('.rk-badge').setAttribute('data-t', want);
     });
+    fitNames();
+  }
+
+  // A chip shows the whole name: the text shrinks until it fits on one line,
+  // and a name too long even for that wraps onto a second line.
+  function fitNames() {
+    var names = document.querySelectorAll('body.ml-on #lbRows .lb-name');
+    Array.prototype.forEach.call(names, function (el) {
+      var key = el.textContent + '|' + el.clientWidth + '|' + (el.querySelector('.rk-badge') ? 1 : 0);
+      if (el.getAttribute('data-fit') === key) return;
+      el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+      var size = parseFloat(getComputedStyle(el).fontSize) || 12.5, min = 9.5;
+      while (el.scrollWidth > el.clientWidth + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+      el.style.whiteSpace = '';
+      el.setAttribute('data-fit', key);
+    });
+  }
+  function watchChips() {
+    var box = byId('lbRows');
+    if (!box || box.__rkWatch || typeof MutationObserver !== 'function') return;
+    box.__rkWatch = true;
+    new MutationObserver(function () { try { paintChips(); } catch (e) {} }).observe(box, { childList: true });
   }
 
   var viewerPid = null;
@@ -172,9 +235,11 @@
     var r = (open && online() && viewerPid) ? ratingForRow(viewerPid) : null;
     var have = h.querySelector('.rk-pill');
     var want = r ? tierOf(r).id : '';
+    if (!want) frame(byId('oppAvatar'), 0);
     if (have && have.getAttribute('data-t') === want) return;
     if (have) have.remove();
     if (!want) return;
+    frame(byId('oppAvatar'), r);
     h.insertAdjacentHTML('beforeend', ' ' + pill(r));
     h.querySelector('.rk-pill').setAttribute('data-t', want);
   }
@@ -371,10 +436,10 @@
     myRating: myRating, tierOf: tierOf, record: myRecord, showResult: showResult,
     tiers: TIERS, nextTier: nextTier, tierPct: tierPct, badge: badge, pill: pill, inSeason: inSeason,
     raw: function () { return me; }, myUid: myUid, ratingOf: ratingOf, frameClass: frameClass,
-    seasonName: seasonName, seasonId: currentSeasonId, months: MONTHS
+    frame: frame, seasonName: seasonName, seasonId: currentSeasonId, months: MONTHS
   };
 
-  function tick() { listen(); paint(); watchPlayerLeft(); }
+  function tick() { listen(); paint(); watchPlayerLeft(); watchChips(); }
   function init() { tick(); setInterval(tick, 800); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

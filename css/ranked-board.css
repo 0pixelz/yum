@@ -62,16 +62,21 @@
 .rb-rp { display: inline-flex; align-items: center; font: 400 1.15rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; color: var(--rk); flex-shrink: 0; }
 .rb-mine:not(:empty) { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.14); }
 
-/* Avatar ring for Gold and above (also used on the in match player chips). */
-.rk-ring { box-shadow: 0 0 0 2px var(--rk), 0 0 12px color-mix(in srgb, var(--rk) 55%, transparent); border-radius: 11px; }
-.rk-ring.rk-diamond, .rk-ring.rk-platinum { animation: rkRing 2.6s ease-in-out infinite; }
+/* Avatar border in the tier colour (player chips, scorecard, ladder,
+   leaderboard and profiles). The two top tiers glow. */
+.rk-ring { box-shadow: 0 0 0 2px var(--rk), 0 0 9px color-mix(in srgb, var(--rk) 45%, transparent); border-radius: 11px; }
+.rk-ring.rk-bronze, .rk-ring.rk-silver { box-shadow: 0 0 0 2px var(--rk); }
+.rk-ring.rk-diamond, .rk-ring.rk-platinum, .rk-ring.rk-master, .rk-ring.rk-elite, .rk-ring.rk-grandmaster, .rk-ring.rk-legend { animation: rkRing 2.6s ease-in-out infinite; }
 @keyframes rkRing { 0%, 100% { box-shadow: 0 0 0 2px var(--rk), 0 0 8px color-mix(in srgb, var(--rk) 40%, transparent); } 50% { box-shadow: 0 0 0 2px var(--rk), 0 0 18px color-mix(in srgb, var(--rk) 80%, transparent); } }
+#lbRows .lb-avatar.rk-ring { border-radius: 50%; }
+#oppViewer #oppAvatar.rk-ring { border-radius: 50%; border-color: transparent; box-shadow: 0 0 0 3px var(--rk), 0 0 14px color-mix(in srgb, var(--rk) 55%, transparent); }
+#leaderboardOverlay .lb-av.rk-ring { border-radius: 8px; }
 
 /* Season rewards table */
 .rb-rw-note { font-size: .76rem; font-weight: 700; color: #aab3d3; line-height: 1.45; margin: 2px 2px 6px; }
 .rb-rw { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid color-mix(in srgb, var(--rk) 35%, transparent); flex-shrink: 0; }
-.rb-rw b { font: 400 1.1rem/1 'Bebas Neue', sans-serif; letter-spacing: 1.6px; color: var(--rk); width: 92px; }
-.rb-rw span { flex: 1; font-size: .7rem; font-weight: 800; color: #9aa4cf; }
+.rb-rw b { font: 400 1.1rem/1 'Bebas Neue', sans-serif; letter-spacing: 1.6px; color: var(--rk); white-space: nowrap; flex: 1; }
+.rb-rw > span:not(.rk-badge) { font-size: .7rem; font-weight: 800; color: #9aa4cf; margin-right: 10px; }
 .rb-rw em { font-style: normal; display: inline-flex; align-items: center; gap: 5px; font: 400 1.1rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #ffd166; }
 .rb-rw em .icn { width: 14px; height: 14px; }
 .rb-rw .rk-badge { font-size: 1.2rem; }
@@ -151,3 +156,16 @@
 /* Rank banner on a profile */
 .rb-pcard { margin: 0 0 8px; }
 .rb-pname .rb-prp { font: 800 .72rem/1.2 'Nunito', sans-serif; letter-spacing: .3px; color: #aab3d3; }
+
+/* Peak rank on a profile */
+.rb-stats.rb-stats3 { grid-template-columns: repeat(3, 1fr); }
+.rb-peak { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 9px 12px; border-radius: 16px; background: rgba(8,10,26,0.45); border: 1px solid color-mix(in srgb, var(--rk) 40%, transparent); }
+.rb-peak .rk-badge.rk-big { width: 40px; height: 40px; border-radius: 12px; }
+.rb-peak .rk-badge.rk-big .icn { width: 22px; height: 22px; }
+.rb-peak-main { flex: 1; min-width: 0; }
+.rb-peak-main span { display: block; font-size: .6rem; font-weight: 900; letter-spacing: 1.2px; color: #8d97c2; }
+.rb-peak-main b { display: block; margin-top: 3px; font: 400 1.25rem/1 'Bebas Neue', sans-serif; letter-spacing: 2px; color: var(--rk); white-space: nowrap; }
+.rb-peak-main b i { font-style: normal; color: #fff; letter-spacing: 1px; margin-left: 4px; }
+.rb-peak-when { text-align: right; flex-shrink: 0; }
+.rb-peak-when span { display: block; font-size: .6rem; font-weight: 900; letter-spacing: 1.2px; color: #8d97c2; text-transform: uppercase; }
+.rb-peak-when b { display: block; margin-top: 3px; font-size: .8rem; font-weight: 800; color: #dfe5ff; white-space: nowrap; }

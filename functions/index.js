@@ -1002,8 +1002,9 @@ const STANDIN_GAP_MS = 150 * 1000;
 const STANDIN_DAILY = 12;
 const UPPER_IDS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
 const RANK_POWERUP_BONUS_CAP = 100;
-const RANK_TIERS = [0, 1050, 1150, 1300, 1450];          // Bronze, Silver, Gold, Platinum, Diamond
-const SEASON_REWARDS = [5, 10, 25, 50, 100];             // credits for the tier a season peaked in
+// Bronze, Silver, Gold, Platinum, Diamond, Master, Elite Master, Grandmaster, Legend
+const RANK_TIERS = [0, 1050, 1150, 1300, 1450, 1600, 1750, 1900, 2100];
+const SEASON_REWARDS = [5, 10, 25, 50, 100, 150, 200, 250, 300];             // credits for the tier a season peaked in
 const RANK_HISTORY_MAX = 10;
 
 function rankedKey(roomId, room) {
@@ -1023,6 +1024,12 @@ function currentRank(r) {
     peak: Number.isFinite(r.peak) ? r.peak : RANK_START,
     season: r.season || seasonId()
   };
+  // Best rank ever reached and when; unlike `peak` it survives season resets.
+  if (r.best && Number.isFinite(r.best.rating)) out.best = { rating: r.best.rating, at: Number(r.best.at) || 0 };
+  else if ((r.games | 0) > 0 || r.last) {
+    const top = Math.max(out.peak, Number(r.last && r.last.peak) || 0);
+    out.best = { rating: top, at: Number(r.updatedAt) || 0 };
+  }
   if (r.name) out.name = String(r.name).slice(0, 20);
   if (r.avatar) out.avatar = String(r.avatar).slice(0, 30);
   if (r.last) out.last = r.last;
@@ -1087,6 +1094,7 @@ async function writeRank(uid, rec, delta, outcome, who) {
   if (outcome === 'loss') rec.losses += 1;
   rec.peak = Math.max(rec.peak, rec.rating);
   rec.updatedAt = Date.now();
+  if (!rec.best || rec.rating > rec.best.rating) rec.best = { rating: rec.rating, at: rec.updatedAt };
   if (who && who.name) rec.name = cleanShown(who.name);
   if (who && who.avatar) rec.avatar = cleanAvatar(who.avatar);
   await db().ref('ranked/' + uid).set(rec);

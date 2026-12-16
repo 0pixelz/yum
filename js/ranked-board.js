@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var REWARDS = [5, 10, 25, 50, 100];   // credits per tier, same order as the tiers (server: SEASON_REWARDS)
+  var REWARDS = [5, 10, 25, 50, 100, 150, 200, 250, 300];   // credits per tier, same order as the tiers (server: SEASON_REWARDS)
   var BOARD_SIZE = 50;
 
   function R() { return window.YumRanked || null; }
@@ -121,7 +121,7 @@
     for (var i = tiers.length - 1; i >= 0; i--) {
       html += '<div class="rb-rw rk-' + tiers[i].id + '">' + r.badge(tiers[i].min || 1) +
         '<b>' + tiers[i].name + '</b>' +
-        '<span>' + (i >= 2 ? 'Avatar ring' : '') + '</span>' +
+        '<span>' + (tiers[i].min ? tiers[i].min + ' RP' : '') + '</span>' +
         '<em><i class="icn icn-coin"></i> ' + REWARDS[i] + '</em></div>';
     }
     return '<div class="rb-rw-note">When the season ends you get credits for the highest tier you reached. Ranks then move halfway back to 1000.</div>' + html;
@@ -211,6 +211,21 @@
     var rate = wins + losses > 0 ? Math.round(wins / (wins + losses) * 100) + '%' : '0%';
     var peak = rec ? Math.max(num(rec.peak), rating) : rating;
 
+    // Best rank ever reached, with its badge and the day it was reached.
+    var peakHtml = '';
+    if (played) {
+      var bestRec = (data.ranked && data.ranked.best) || {};
+      var top = Math.max(num(bestRec.rating), peak);
+      var at = num(bestRec.rating) >= peak ? num(bestRec.at) : 0;
+      var pt = r.tierOf(top);
+      var when = '';
+      if (at > 0) { try { when = new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { when = ''; } }
+      peakHtml = '<div class="rb-peak rk-' + pt.id + '">' + r.badge(top, true) +
+        '<div class="rb-peak-main"><span>PEAK RANK</span><b>' + pt.name.toUpperCase() + ' <i>' + top + ' RP</i></b></div>' +
+        '<div class="rb-peak-when">' + (when ? '<span>Reached</span><b>' + esc(when) + '</b>' : '') + '</div>' +
+      '</div>';
+    }
+
     var hist = [];
     if (data && data.history) Object.keys(data.history).forEach(function (k) { hist.push(data.history[k]); });
     hist.sort(function (a, b) { return num(b.at) - num(a.at); });
@@ -257,7 +272,7 @@
         '<div class="rb-head"><div class="rb-title">PLAYER PROFILE</div>' +
           '<button type="button" class="rb-close" aria-label="Close"><i class="icn icn-close"></i></button></div>' +
         '<div class="rb-phead rk-' + t.id + '">' +
-          '<span class="rb-av rb-av-big ' + r.frameClass(played ? rating : 0) + '">' + avatar(av, name, isMe) + '</span>' +
+          '<span class="rb-av rb-av-big ' + r.frameClass(rating) + '">' + avatar(av, name, isMe) + '</span>' +
           '<div class="rb-pname"><b>' + esc(name) + (isMe ? ' (you)' : '') + '</b>' +
             '<span class="rb-prp">' + (played ? esc(r.seasonName()) : 'No ranked match yet') + '</span></div>' +
         '</div>' +
@@ -271,8 +286,9 @@
               ' · ' + wins + 'W ' + losses + 'L · Peak ' + peak + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="rb-stats">' +
-          statBox('Peak RP', peak) + statBox('Wins', wins) + statBox('Losses', losses) + statBox('Win rate', rate) +
+        peakHtml +
+        '<div class="rb-stats rb-stats3">' +
+          statBox('Wins', wins) + statBox('Losses', losses) + statBox('Win rate', rate) +
         '</div>' +
         '<div class="rb-label">BEST SCORE BY MODE</div>' +
         '<div class="rb-bests">' +
@@ -397,6 +413,7 @@
       var rating = uid === me && r.raw() && r.raw().rating ? r.myRating() : rankMap[uid];
       var want = rating ? r.tierOf(rating).id : '';
       var have = name.querySelector('.rk-badge');
+      r.frame(row.querySelector('.lb-av'), rating || 0);
       if ((have ? have.getAttribute('data-t') : '') === want) return;
       if (have) have.remove();
       if (!want) return;
