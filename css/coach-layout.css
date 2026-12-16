@@ -11,6 +11,9 @@
   animation: coach-in .35s cubic-bezier(.2,1.3,.4,1) both;
 }
 #coachTip.show { display: flex; }
+/* The bubble never blocks the game: taps go through it, except on its buttons. */
+#coachTip { pointer-events: none; }
+#coachTip .coach-skip, #coachTip .coach-ok { pointer-events: auto; }
 #coachTip.coach-tray { bottom: calc(var(--ml-tray-h, 230px) + 14px + env(safe-area-inset-bottom, 0px)); }
 #coachTip.coach-top { top: calc(64px + env(safe-area-inset-top, 0px)); }
 #coachTip::after {
