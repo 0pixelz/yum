@@ -662,13 +662,21 @@ function closeModalEl() {
 }
 
 function confirmNewGame() {
+  if(!mpMode && !botMode) return;
+  // Where the match stands, so the player sees what they would be giving up.
+  let stats = '';
+  try {
+    const filled = Object.keys(scores || {}).length, all = categories.length;
+    const turn = Math.min(filled + 1, all);
+    stats = `<div class="cs-chip"><span>TURN</span><b>${turn}<small>/${all}</small></b></div>`
+          + `<div class="cs-chip"><span>YOUR SCORE</span><b>${calcTotal(scores)}</b></div>`;
+  } catch (e) {}
   if(mpMode) {
-    showConfirm('Are you sure you want to leave the game?', 'Yes, leave', leaveGame);
+    showConfirm('Your opponents will be told you left.', 'Leave match', leaveGame, { title: 'LEAVE THE MATCH?', stats });
     return;
   }
-  if(botMode) {
-    showConfirm('Are you sure you want to quit the game?', 'Yes, quit', quitGame);
-  }
+  const who = (typeof botName === 'string' && botName) ? botName : 'the bot';
+  showConfirm('Your game against ' + who + ' will end here.', 'Leave match', quitGame, { title: 'LEAVE THE MATCH?', stats });
 }
 
 
@@ -3832,7 +3840,10 @@ function renderSessionGame(cont, game) {
 }
 
 
-function showConfirm(msg, yesLabel, onYes) {
+function showConfirm(msg, yesLabel, onYes, opts) {
+  opts = opts || {};
+  const t = document.getElementById('confirmTitle'); if (t) t.textContent = opts.title || 'ARE YOU SURE?';
+  const st = document.getElementById('confirmStats'); if (st) { st.innerHTML = opts.stats || ''; st.style.display = opts.stats ? '' : 'none'; }
   document.getElementById('confirmMsg').textContent = msg;
   document.getElementById('confirmYes').textContent = yesLabel;
   document.getElementById('confirmYes').onclick = function() { closeConfirm(); onYes(); };

@@ -1,0 +1,71 @@
+/* Leaving a match: the Return to Lobby button under the scorecard and the
+   popup that asks before you go. */
+
+.icn-exit {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10'/><path d='M15 8l4 4-4 4'/><path d='M19 12H9.5'/></svg>");
+          mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10'/><path d='M15 8l4 4-4 4'/><path d='M19 12H9.5'/></svg>");
+}
+
+/* ---- the button */
+body.ml-on .new-game-btn {
+  display: inline-flex; align-items: center; gap: 8px; width: auto;
+  margin: 6px 0 0; padding: 5px 14px 5px 5px; border-radius: 999px;
+  background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16); box-shadow: none;
+  font: 400 .86rem/1 'Bebas Neue', sans-serif; letter-spacing: 1.6px; color: #c9d2f5; text-decoration: none;
+  transition: transform .12s ease, background .15s ease, border-color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+body.ml-on .new-game-btn .ngb-ico {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: rgba(255,93,115,0.16); color: #ff8094;
+}
+body.ml-on .new-game-btn .ngb-ico .icn { width: 14px; height: 14px; font-size: 14px; }
+body.ml-on .new-game-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); }
+body.ml-on .new-game-btn:active { transform: scale(.95); background: rgba(255,93,115,0.14); border-color: rgba(255,93,115,0.5); color: #fff; }
+body.ml-on .ml-links .new-game-btn { margin-top: 6px; }
+body.ml-on .ml-links #sessionBtn.ml-hist { margin-top: 6px; }
+@media (max-height: 720px) { body.ml-pups-on .new-game-btn { margin-top: 0; padding: 3px 12px 3px 3px; } }
+
+/* ---- the popup */
+#confirmModal { background: rgba(6,8,22,0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); padding: 22px; }
+#confirmModal.open { animation: lvFade .18s ease-out both; }
+#confirmModal .confirm-box {
+  position: relative; max-width: 330px; padding: 46px 20px 18px; overflow: visible;
+  background: linear-gradient(180deg, #262d58, #171c3a); border: 1.5px solid rgba(255,255,255,0.12); border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+  animation: lvPop .34s cubic-bezier(.2,1.4,.35,1) both;
+}
+#confirmModal .confirm-icon {
+  position: absolute; left: 50%; top: -32px; width: 64px; height: 64px; margin: 0 0 0 -32px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; font-size: 30px;
+  background: linear-gradient(145deg, #ff7a8c, #e23d57); border: 4px solid #171c3a;
+  box-shadow: 0 8px 22px rgba(226,61,87,0.45);
+}
+#confirmModal .confirm-icon .icn { width: 30px; height: 30px; animation: lvNudge 1.6s ease-in-out .4s infinite; }
+#confirmModal .confirm-title { font: 400 1.75rem/1 'Bebas Neue', sans-serif; letter-spacing: 2px; color: #fff; margin-bottom: 8px; }
+#confirmModal .confirm-msg { font-weight: 700; font-size: .92rem; line-height: 1.35; color: #aeb8e0; margin-bottom: 14px; }
+#confirmModal .confirm-stats { display: flex; gap: 8px; margin-bottom: 16px; }
+#confirmModal .cs-chip {
+  flex: 1; padding: 9px 6px 7px; border-radius: 14px; background: rgba(8,10,26,0.5); border: 1px solid rgba(255,255,255,0.08);
+}
+#confirmModal .cs-chip span { display: block; font: 400 .72rem/1 'Bebas Neue', sans-serif; letter-spacing: 1.5px; color: #8b95c2; margin-bottom: 4px; }
+#confirmModal .cs-chip b { font: 400 1.5rem/1 'Bebas Neue', sans-serif; color: #ffd470; letter-spacing: 1px; }
+#confirmModal .cs-chip b small { font-size: .62em; color: #8b95c2; }
+#confirmModal .confirm-btns { flex-direction: column; gap: 6px; }
+#confirmModal .confirm-no {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border: 0; border-radius: 999px;
+  background: linear-gradient(145deg, #5fe0d6, #2fb3aa); color: #06302d;
+  font: 400 1.2rem/1 'Bebas Neue', sans-serif; letter-spacing: 2px;
+  box-shadow: 0 4px 0 #1b7f78, 0 10px 22px rgba(78,205,196,0.3);
+}
+#confirmModal .confirm-no:active { transform: translateY(4px); box-shadow: 0 0 0 #1b7f78; }
+#confirmModal .confirm-no .icn { width: 18px; height: 18px; font-size: 18px; }
+#confirmModal .confirm-yes {
+  flex: none; width: 100%; padding: 12px; border-radius: 999px; background: none; border: 0;
+  color: #ff8094; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: .92rem;
+}
+#confirmModal .confirm-yes:active { background: rgba(255,93,115,0.14); color: #fff; }
+@keyframes lvFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lvPop { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes lvNudge { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(4px); } 88% { transform: translateX(-1px); } }
+@media (prefers-reduced-motion: reduce) { #confirmModal .confirm-box, #confirmModal .confirm-icon .icn, #confirmModal.open { animation: none; } }
