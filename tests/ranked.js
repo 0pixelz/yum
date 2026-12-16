@@ -45,9 +45,17 @@ async function run(browser, base, check) {
   // Full game, every roll and score through the server.
   const total = await A.evaluate(() => categories.length);
   let turns = 0, stuck = '';
+  let cheat = null;   // the player who finished first rewrites their own room scores
   for (; turns < total * 2; turns++) {
     const who = await O.whoseTurn(A, B);
     if (!who) { stuck = 'nobody has the turn after turn ' + turns; break; }
+    if (turns === total * 2 - 1) {
+      const P = who === A ? B : A;
+      const honest = await P.evaluate(() => calcTotal(scores));
+      const wrote = await P.evaluate(() => window.db.ref('rooms/' + roomCode + '/players/' + playerId + '/scores')
+        .update({ fives: 25, sixes: 30, threeKind: 30, fourKind: 30, chance: 30 }).then(() => true, () => false));
+      cheat = { page: P, honest, wrote };
+    }
     try { await O.playTurn(who); } catch (e) { stuck = 'turn ' + turns + ': ' + String(e).slice(0, 300); break; }
     if (turns === 3) {
       const badges = await A.waitForFunction(() => document.querySelectorAll('#lbRows .lb-row .rk-badge').length === 2, null, { timeout: 8000 }).then(() => true, () => false);
@@ -59,7 +67,8 @@ async function run(browser, base, check) {
   const panel = p => p.waitForFunction(() => !!document.querySelector('#gameOverlay.open #rkResult .rk-res-delta'), null, { timeout: 25000 }).then(() => true, () => false);
   check('ranked: both players see the rank result on game over', (await panel(A)) && (await panel(B)));
   const scoreOf = p => p.evaluate(() => calcTotal(scores));
-  const sa = await scoreOf(A), sb = await scoreOf(B);
+  const sa = cheat && cheat.page === A ? cheat.honest : await scoreOf(A);
+  const sb = cheat && cheat.page === B ? cheat.honest : await scoreOf(B);
   let r = await ranked();
   const ra = (r[ua] || {}).rating, rb = (r[ub] || {}).rating;
   const want = sa === sb ? [1000, 1000] : (sa > sb ? [1016, 988] : [988, 1016]);
@@ -67,6 +76,13 @@ async function run(browser, base, check) {
   const shown = p => p.evaluate(() => document.querySelector('#rkResult .rk-res-delta').textContent.trim());
   const da = await shown(A), db = await shown(B);
   check('ranked: the panel shows the same change the server made', parseInt(da, 10) === ra - 1000 && parseInt(db, 10) === rb - 1000, da + ' / ' + db);
+
+  // The scores a player wrote into the room themself never reach the ladder.
+  const hist = async uid => Object.values((await (await fetch(DB + '/rankedHistory/' + uid + '.json?ns=demo-yamio', { headers: { Authorization: 'Bearer owner' } })).json()) || {});
+  const ha = await hist(ua), hb = await hist(ub);
+  check('ranked: the result uses the server score sheet, not scores a player wrote into the room',
+    !!cheat && ha.length === 1 && hb.length === 1 && ha[0].mine === sa && ha[0].theirs === sb && hb[0].mine === sb && hb[0].theirs === sa,
+    'room write ' + (cheat && cheat.wrote ? 'accepted' : 'refused') + ', history ' + JSON.stringify(ha[0] && [ha[0].mine, ha[0].theirs, ha[0].outcome]));
 
   // Asking again must not move the rating a second time.
   await A.evaluate(() => YumCloud.settleRanked({ roomId: roomCode }).catch(() => null));
@@ -99,6 +115,31 @@ async function run(browser, base, check) {
   const after = (await ranked())[ua].rating;
   check('ranked: a stand-in win is worth 8 RP and cannot be repeated at once', s1 && s1.ranked && s1.delta === 8 && s2 && !s2.ranked && after === before + 8,
     JSON.stringify(s1) + ' ' + JSON.stringify(s2));
+
+  // Ladder screen and a player's profile, read from the server's records.
+  await A.evaluate(() => YumBoard.open());
+  const listed = await A.waitForFunction(ids => ids.every(id => !!document.querySelector('#rbBoard .rb-row[data-uid="' + id + '"]')) &&
+    !!document.querySelector('#rbBoard .rb-row.rb-me'), [ua, ub], { timeout: 10000 }).then(() => true, () => false);
+  check('ranked: the ladder lists both players', listed);
+  await A.evaluate(uid => { document.querySelector('#rbBoard .rb-row[data-uid="' + uid + '"]').click(); }, ub);
+  const prof = await A.waitForFunction(() => document.querySelectorAll('#rbProfile .rb-h').length >= 2 && !!document.getElementById('rbFriendBtn'), null, { timeout: 10000 }).then(() => true, () => false);
+  check('ranked: a profile shows the recent matches and an Add Friend button', prof);
+  await A.evaluate(() => { document.getElementById('rbFriendBtn').click(); });
+  check('ranked: Add Friend puts the player in the friend list', await A.evaluate(uid => YumFriends.isFriend(uid), ub));
+  await A.evaluate(() => { document.querySelector('#rbProfile .rb-close').click(); document.querySelector('#rbBoard .rb-close').click(); });
+
+  // Season end: last month's record pays its reward once and rolls over.
+  const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1);
+  await fetch(DB + '/ranked/' + ua + '.json?ns=demo-yamio', { method: 'PUT', headers: { Authorization: 'Bearer owner' },
+    body: JSON.stringify({ rating: 1326, games: 40, wins: 26, losses: 14, season: d.toISOString().slice(0, 7), peak: 1341, name: 'Alice' }) });
+  const pop = await A.waitForFunction(() => { const o = document.getElementById('rbSeason'); return !!o && o.classList.contains('open') && /\+50 credits/i.test(o.innerText); }, null, { timeout: 20000 }).then(() => true, () => false);
+  const rolled = (await ranked())[ua] || {};
+  const wallet = (await (await fetch(DB + '/users/' + ua + '/creditWallet.json?ns=demo-yamio', { headers: { Authorization: 'Bearer owner' } })).json()) || {};
+  const twice = await A.evaluate(() => YumCloud.claimSeasonReward());
+  check('ranked: a finished season pays its tier reward once and resets the rank halfway',
+    pop && rolled.rating === 1163 && rolled.games === 0 && wallet.earned >= 50 && twice && twice.reward === 0,
+    JSON.stringify([pop, rolled.rating, rolled.games, wallet.earned, twice]));
+  await A.evaluate(() => { const b = document.querySelector('#rbSeason .rb-pop-btn'); if (b) b.click(); });
 
   // Clients cannot write their own rank.
   const denied = await A.evaluate(uid => window.db.ref('ranked/' + uid + '/rating').set(9999).then(() => false, () => true), ua);
