@@ -35,6 +35,9 @@
   let pointerSamples = [];
   let lastDragP = null; // previous pointer (x,z) on the drag plane, for tumble-on-drag
   let settleStart = 0;
+  let singleRelaxTries = 0;        // leaning-die nudges this throw (who-goes-first roll)
+  let singleRestSince = 0;         // when the die was first seen flat and still
+  let multiRestSince = 0;          // same, for the turn dice
   let dragPlane;
   let raycaster;
   let pickOffset = { x: 0, z: 0 };
@@ -877,13 +880,32 @@
     body.angularVelocity.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 30);
     w.addBody(body);
     const frames = [];
-    for (let i = 0; i < 480; i++) {
+    let tips = 0;
+    for (let i = 0; i < 900; i++) {
       w.step(1 / 60);
       frames.push([body.position.x, body.position.y, body.position.z,
                    body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w]);
       if (i > 50 && (body.sleepState === CANNON.Body.SLEEPING ||
-          (body.velocity.length() < 0.05 && body.angularVelocity.length() < 0.05))) break;
+          (body.velocity.length() < 0.05 && body.angularVelocity.length() < 0.05))) {
+        // Leaning on a wall: tip it back onto the felt and keep rolling.
+        if (topNormalY(body) >= FLAT_MIN || tips >= 5) break;
+        tips++;
+        tipTowards(body, WALL_SIDE / 2, (WALL_BACK + WALL_FRONT) / 2, 1);
+      }
     }
+    // Still leaning after all that: lay it down over a few frames.
+    if (topNormalY(body) < FLAT_MIN) {
+      const q0 = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+      const p0 = { x: body.position.x, y: body.position.y, z: body.position.z };
+      const t = flatTarget(body, DIE_HALF);
+      for (let k = 1; k <= 18; k++) {
+        const e = 1 - Math.pow(1 - k / 18, 3);
+        const q = q0.clone().slerp(t.q, e);
+        frames.push([p0.x + (t.x - p0.x) * e, p0.y + (t.y - p0.y) * e, p0.z + (t.z - p0.z) * e, q.x, q.y, q.z, q.w]);
+      }
+      body.quaternion.set(t.q.x, t.q.y, t.q.z, t.q.w);
+    }
+    for (let k = 0; k < 12; k++) frames.push(frames[frames.length - 1]);   // a beat at rest before it counts
     // Arrange the faces so the side that ends up on top shows the real value.
     const up = topFaceFor(body);
     if (up !== d.val) {
@@ -1630,6 +1652,7 @@
 
     throwing = true;
     settleStart = performance.now();
+    singleRelaxTries = 0; singleRestSince = 0;
     statusEl.textContent = 'Rolling…';
     playThrowClatter();
     if (duelActive()) { duel.myThrown = true; syncDuelValues(); }
@@ -1724,10 +1747,34 @@
       const elapsed = now - settleStart;
       const v = dieBody.velocity.length();
       const a = dieBody.angularVelocity.length();
-      const settled =
+      const atRest =
         dieBody.sleepState === CANNON.Body.SLEEPING ||
         (elapsed > 900 && v < 0.06 && a < 0.06);
-      if (settled || elapsed > 7500) {
+      // The roll only counts once the die lies flat and has stayed still for a
+      // beat. A die leaning on a wall is tipped back onto the felt first; if
+      // it keeps leaning it is laid down gently.
+      let settled = false;
+      if (stepFlat(dieBody, now)) {
+        singleRestSince = 0;
+      } else if (atRest || elapsed > 7500) {
+        if (topNormalY(dieBody) < FLAT_MIN) {
+          singleRestSince = 0;
+          if (elapsed <= 7500 && singleRelaxTries < 5) {
+            singleRelaxTries++;
+            tipTowards(dieBody, duelActive() ? -WALL_SIDE / 2 : 0, (WALL_BACK + WALL_FRONT) / 2, 1);
+            settleStart = now;
+          } else {
+            startFlat(dieBody, DIE_HALF, now);
+          }
+        } else if (!singleRestSince) {
+          singleRestSince = now;
+        } else if (now - singleRestSince >= REST_HOLD_MS) {
+          settled = true;
+        }
+      } else {
+        singleRestSince = 0;
+      }
+      if (settled) {
         throwing = false;
         const val = topFaceNumber();
         statusEl.innerHTML = 'You rolled <b style="color:var(--gold)">' + val + '</b>!';
@@ -1775,11 +1822,25 @@
             b.velocity.length() < 0.07 &&
             b.angularVelocity.length() < 0.07;
         });
-        if (allSettled || elapsed > 8500) {
+        let easing = false;
+        for (const b of inPlay) if (stepFlat(b, now)) easing = true;
+        if (easing) {
+          multiRestSince = 0;
+        } else if (!(allSettled || elapsed > 8500)) {
+          multiRestSince = 0;
+        } else {
           // Before locking in the result, re-drop any die that settled stacked
           // on another or cocked. If we moved any, keep simulating until rest.
           if (elapsed <= 8500 && relaxStacks()) {
             multiSettleStart = now;   // give the nudged dice a fresh settle window
+            multiRestSince = 0;
+          } else if (layDownLeaning(inPlay, now)) {
+            // Out of nudges and a die is still leaning: lay it flat.
+            multiRestSince = 0;
+          } else if (!multiRestSince) {
+            multiRestSince = now;     // flat and still: hold a beat before it counts
+          } else if (now - multiRestSince < REST_HOLD_MS) {
+            // waiting out the beat
           } else if (authRollFn) {
             // MP (client-authoritative): the physics roll IS the result — same
             // as the solo/bot roll and the who-goes-first roll. Read the settled
@@ -2345,6 +2406,105 @@
       if (y > best) best = y;
     }
     return best;
+  }
+
+  // How long every die must lie flat and still before the roll counts.
+  const REST_HOLD_MS = 320;
+
+  // Tip a leaning die toward (tx, tz) with a small hop and a roll, so it
+  // falls back onto open felt. `scale` is the die size relative to 1.
+  function tipTowards(b, tx, tz, scale) {
+    let dx = tx - b.position.x, dz = tz - b.position.z;
+    let len = Math.hypot(dx, dz);
+    if (len < 1e-3) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a); dz = Math.sin(a); len = 1; }
+    dx /= len; dz /= len;
+    b.type = CANNON.Body.DYNAMIC;
+    b.wakeUp();
+    const push = (1.5 + Math.random() * 0.6) * scale;
+    b.velocity.set(dx * push, (1.6 + Math.random() * 0.5) * scale, dz * push);
+    const spin = 6 + Math.random() * 3;
+    b.angularVelocity.set(dz * spin + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, -dx * spin + (Math.random() - 0.5) * 2);
+  }
+
+  // Where a die would sit if it were laid flat with its current top face up:
+  // on the felt, just clear of the walls.
+  function flatTarget(body, half, others) {
+    const q = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+    const axes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    let best = null;
+    for (const n of axes) {
+      const w = new THREE.Vector3(n[0], n[1], n[2]).applyQuaternion(q);
+      if (!best || w.y > best.y) best = w;
+    }
+    const q1 = new THREE.Quaternion().setFromUnitVectors(best.normalize(), new THREE.Vector3(0, 1, 0)).multiply(q);
+    const pad = half + 0.18;
+    const x = clamp(body.position.x, -WALL_SIDE + pad, WALL_SIDE - pad);
+    const z = clamp(body.position.z, WALL_BACK + pad, WALL_FRONT - pad);
+    // Resting on another die: straighten it but leave it at its height.
+    let y = FLOOR_Y + half;
+    (others || []).forEach(o => {
+      if (o !== body && Math.hypot(o.position.x - x, o.position.z - z) < half * 2.05) y = Math.max(y, body.position.y);
+    });
+    return { q: q1, x, y, z };
+  }
+
+  // Lay a die flat over a short ease. stepFlat() moves it each frame and
+  // returns true while it is still easing.
+  const FLAT_MS = 300;
+  function startFlat(body, half, now, others) {
+    const t = flatTarget(body, half, others);
+    body._flat = {
+      t0: now,
+      q0: new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w),
+      p0: { x: body.position.x, y: body.position.y, z: body.position.z }, t
+    };
+    body.type = CANNON.Body.KINEMATIC;
+    body.velocity.set(0, 0, 0); body.angularVelocity.set(0, 0, 0);
+    _wakeRender(1200);
+  }
+  function stepFlat(body, now) {
+    const f = body && body._flat;
+    if (!f) return false;
+    const k = Math.min(1, (now - f.t0) / FLAT_MS), e = 1 - Math.pow(1 - k, 3);
+    const q = f.q0.clone().slerp(f.t.q, e);
+    body.position.set(f.p0.x + (f.t.x - f.p0.x) * e, f.p0.y + (f.t.y - f.p0.y) * e, f.p0.z + (f.t.z - f.p0.z) * e);
+    body.quaternion.set(q.x, q.y, q.z, q.w);
+    body.velocity.set(0, 0, 0); body.angularVelocity.set(0, 0, 0);
+    if (k >= 1) {
+      body._flat = null;
+      body.type = CANNON.Body.DYNAMIC;
+      try { body.sleep(); } catch (_) {}
+      return false;
+    }
+    return true;
+  }
+  function layDownLeaning(inPlay, now) {
+    const bad = inPlay.filter(b => topNormalY(b) < FLAT_MIN);
+    bad.forEach(b => startFlat(b, TURN_DIE_HALF, now, inPlay));
+    return bad.length > 0;
+  }
+
+  // Local testing only: prop the dice in play against a wall mid-roll, to
+  // exercise the handling above. `noTips` skips straight to the lay-down.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    window.__d3dLean = function (noTips) {
+      const lean = (b, half, i) => {
+        b._flat = null; b.type = CANNON.Body.DYNAMIC;
+        b.position.set(-WALL_SIDE + half * 1.25, half * 1.35, -1 + i * half * 2.6);
+        b.quaternion.setFromEuler(0.1, 0.3 * i, 0.6);
+        b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); b.sleep();
+      };
+      if (mode === 'single' && throwing) { lean(dieBody, DIE_HALF, 0); if (noTips) singleRelaxTries = 99; return topNormalY(dieBody); }
+      if (mode === 'multi' && multiThrowing) {
+        const ip = multiDiceBodies.filter(b => !b._kept); ip.forEach((b, i) => lean(b, TURN_DIE_HALF, i));
+        if (noTips) multiRelaxTries = MAX_RELAX_TRIES; return ip.length;
+      }
+      return null;
+    };
+    window.__d3dFlat = function () {
+      const bs = mode === 'single' ? [dieBody] : multiDiceBodies.filter(b => !b._kept);
+      return bs.map(b => +topNormalY(b).toFixed(3));
+    };
   }
 
   // Returns true if it nudged at least one stacked/cocked die (caller keeps
@@ -3576,7 +3736,7 @@
     else if (interactiveTurn) turnRollsUsed++;
     multiReady = false;
     multiThrowing = true;
-    multiRelaxTries = 0;
+    multiRelaxTries = 0; multiRestSince = 0;
     multiSettleStart = performance.now();
     clearPreThrowBonus();
     closeBonus();
