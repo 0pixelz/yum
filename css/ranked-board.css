@@ -147,3 +147,7 @@
 
 /* Tier badge beside names on the Online / vs Bot leaderboard */
 #leaderboardOverlay .lb-name .rk-badge { font-size: 1.05em; margin-right: 5px; }
+
+/* Rank banner on a profile */
+.rb-pcard { margin: 0 0 8px; }
+.rb-pname .rb-prp { font: 800 .72rem/1.2 'Nunito', sans-serif; letter-spacing: .3px; color: #aab3d3; }
