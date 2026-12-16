@@ -65,6 +65,7 @@
 
   // ── the ladder ──────────────────────────────────────────────────────
   var boardRows = null, boardAt = 0, boardLoading = false;
+  var rankMap = null;       // uid -> rank points, for everyone who has played ranked
 
   function fetchBoard(force) {
     if (boardLoading) return;
@@ -73,15 +74,18 @@
     boardLoading = true;
     window.db.ref('ranked').orderByChild('rating').limitToLast(200).once('value').then(function (snap) {
       var rows = [], r = R();
+      rankMap = {};
       snap.forEach(function (c) {
         var v = r.inSeason(c.val());
+        rankMap[c.key] = num(v.rating) || 1000;
         // Only players who have a ranked game this season are on the board.
         if (num(v.games) > 0) rows.push({ uid: c.key, name: v.name || 'Player', avatar: v.avatar || 'classic', rating: num(v.rating), wins: num(v.wins), losses: num(v.losses) });
       });
       rows.sort(function (a, b) { return b.rating - a.rating || b.wins - a.wins; });
       boardRows = rows; boardAt = Date.now(); boardLoading = false;
       renderBoard();
-    }).catch(function () { boardLoading = false; boardRows = boardRows || []; renderBoard(); });
+      paintLeaderboardBadges();
+    }).catch(function () { boardLoading = false; boardRows = boardRows || []; rankMap = rankMap || {}; boardAt = Date.now(); renderBoard(); });
   }
 
   function rowHtml(row, pos, isMe) {
@@ -185,6 +189,12 @@
   // ── a player's profile ──────────────────────────────────────────────
   var profileFor = null;
 
+  function bestBox(mode, value, fav) {
+    var m = modeOf(mode);
+    return '<div class="rb-best' + (fav === m.name ? ' rb-fav' : '') + '"><i class="icn ' + m.icon + '"></i>' +
+      '<b>' + (num(value) > 0 ? num(value) : 0) + '</b><span>' + m.name + '</span>' +
+      (fav === m.name ? '<em>FAVOURITE</em>' : '') + '</div>';
+  }
   function statBox(label, value) { return '<div class="rb-stat"><b>' + value + '</b><span>' + label + '</span></div>'; }
 
   function renderProfile(uid, hint, data) {
@@ -219,7 +229,6 @@
       // My own bests are on this device even before they reach the server.
       try { var st = JSON.parse(localStorage.getItem('yum_stats') || '{}') || {}; b = Object.assign({}, st, b); } catch (e) {}
     }
-    var bestScore = Math.max(num(b.bestClassic), num(b.bestPowerup), num(b.bestMegayam));
 
     var histHtml = '';
     hist.forEach(function (h) {
@@ -255,10 +264,12 @@
         '<div class="rb-stats">' +
           statBox('Peak RP', played ? peak : 0) + statBox('Wins', wins) + statBox('Losses', losses) + statBox('Win rate', rate) +
         '</div>' +
-        '<div class="rb-facts">' +
-          '<span><i class="icn icn-star"></i> Best score <b>' + (bestScore || 0) + '</b></span>' +
-          '<span><i class="icn icn-gamepad"></i> Favourite <b>' + (fav || 'None yet') + '</b></span>' +
+        '<div class="rb-label">BEST SCORE BY MODE</div>' +
+        '<div class="rb-bests">' +
+          bestBox('normal', b.bestClassic, fav) + bestBox('powerup', b.bestPowerup, fav) + bestBox('megayam', b.bestMegayam, fav) +
         '</div>' +
+        '<div class="rb-wins"><span><i class="icn icn-players"></i> <b>' + num(b.onlineWins) + '</b> online wins</span>' +
+          '<span><i class="icn icn-bot"></i> <b>' + num(b.botWins != null ? b.botWins : b.botGameWins) + '</b> vs bot wins</span></div>' +
         (actions ? '<div class="rb-actions">' + actions + '</div>' : '') +
         '<div class="rb-label">RECENT RANKED MATCHES</div>' +
         '<div class="rb-body rb-hist">' + histHtml + '</div>' +
@@ -361,9 +372,32 @@
     tabs.appendChild(b);
   }
 
+  // Tier badge beside each name on the Online / vs Bot leaderboard, for
+  // players who have played ranked.
+  function paintLeaderboardBadges() {
+    var ov = byId('leaderboardOverlay'), r = R();
+    if (!ov || !r || !ov.classList.contains('show')) return;
+    if (!rankMap) { fetchBoard(false); return; }
+    if (Date.now() - boardAt > 60000) fetchBoard(false);
+    var me = r.myUid();
+    Array.prototype.forEach.call(ov.querySelectorAll('#lbWorld .lb-row[data-uid]'), function (row) {
+      var name = row.querySelector('.lb-name');
+      if (!name) return;
+      var uid = row.getAttribute('data-uid');
+      var rating = uid === me && r.raw() && r.raw().rating ? r.myRating() : rankMap[uid];
+      var want = rating ? r.tierOf(rating).id : '';
+      var have = name.querySelector('.rk-badge');
+      if ((have ? have.getAttribute('data-t') : '') === want) return;
+      if (have) have.remove();
+      if (!want) return;
+      name.insertAdjacentHTML('afterbegin', r.badge(rating));
+      name.querySelector('.rk-badge').setAttribute('data-t', want);
+    });
+  }
+
   window.YumBoard = { open: openBoard, profile: openProfile, showSeason: showSeason };
 
-  function tick() { try { paintViewerButton(); paintLeaderboardTab(); checkSeason(); } catch (e) {} }
-  function init() { tick(); setInterval(tick, 1500); }
+  function tick() { try { paintViewerButton(); paintLeaderboardTab(); paintLeaderboardBadges(); checkSeason(); } catch (e) {} }
+  function init() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

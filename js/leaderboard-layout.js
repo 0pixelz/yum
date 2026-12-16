@@ -34,7 +34,7 @@
     if (!byId('ltHead')) {
       var head = document.createElement('div');
       head.id = 'ltHead'; head.className = 'lt-head';
-      head.innerHTML = '<span>#</span><span>PLAYER</span><span>WON</span><span>LOST</span><span>RATE</span>';
+      head.innerHTML = '<span></span><span>PLAYER</span><span>WON</span><span>LOST</span><span>RATE</span>';
       world.parentNode.insertBefore(head, world);
     }
     if (!ov.classList.contains('lt-on')) ov.classList.add('lt-on');
@@ -50,7 +50,7 @@
       mine.insertBefore(box, mine.firstChild);
     }
     var val = byId('ltRankVal');
-    var text = myRank ? '#' + myRank : '–';
+    var text = myRank ? myRank : '–';
     if (val && val.textContent !== text) val.textContent = text;
   }
   function safeSync() { try { sync(); } catch (e) {} }
