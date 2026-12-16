@@ -2718,29 +2718,132 @@ function _renderBotLbPupHtml(inv, pendingId) {
   return `<div class="lb-pups">${icons}</div>`;
 }
 
-// Bot brain: pick best category + hold pattern using greedy sim
-function botChooseBestMove() {
-  const unfilledCats = categories.filter(c => botScores[c.id] === undefined);
-  if(unfilledCats.length === 0) return null;
+// ── Bot brain ───────────────────────────────────────────────────────────────
+// The bot plans exactly, for the number of rolls it really has left.
+//
+// (The old brain always imagined two more rolls, even after its last one, so
+// it kept "aiming" at a Yam or a straight it could no longer roll and wrote a
+// zero there. That is why it struck so many rows.)
+//
+// How it decides:
+//  * Every final set of dice gets a value for each open row: the points it
+//    scores there, minus what that row is normally worth if kept for later
+//    (so a weak roll goes to a cheap row instead of burning a good one), plus
+//    a nudge for staying on track for the upper bonus.
+//  * With rolls left, it tries all 32 ways to keep dice and works out the true
+//    average outcome of each (all dice results, not random samples), then
+//    keeps the best. With two rolls left it also accounts for choosing again
+//    after the next roll.
+let botPlanRolls = 0;          // rolls the bot still has when it next plans
+const _BB_P = [1, 6, 36, 216, 1296, 7776];   // key = sum of 6^(face-1) per die
+let _bbOut = null;             // _bbOut[k] = every result of rolling k dice: {key, w, dice}
 
-  let bestCat = null, bestExp = -1, bestHeld = [0,0,0,0,0];
-
-  for(const cat of unfilledCats) {
-    for(let mask = 0; mask < 32; mask++) {
-      const initHeld = botDice.map((v,i) => ((mask>>i)&1) ? v : 0);
-      let total = 0;
-      const N = 80;
-      for(let sim = 0; sim < N; sim++) {
-        let d = initHeld.map(v => v === 0 ? randDie() : v);
-        const h2 = greedyHoldForCat(d, cat.id);
-        d = d.map((v,j) => h2[j] ? v : randDie());
-        total += cat.calc(d);
+function _bbInit() {
+  if (_bbOut) return;
+  const fact = [1, 1, 2, 6, 24, 120];
+  _bbOut = [];
+  for (let k = 0; k <= 5; k++) {
+    const list = [];
+    (function rec(minFace, left, cur) {
+      if (left === 0) {
+        const c = [0, 0, 0, 0, 0, 0]; let key = 0;
+        cur.forEach(v => { c[v - 1]++; key += _BB_P[v - 1]; });
+        let w = fact[k]; c.forEach(n => { w /= fact[n]; });
+        list.push({ key, w: w / Math.pow(6, k), dice: cur.slice() });
+        return;
       }
-      const exp = total / N;
-      if(exp > bestExp) { bestExp = exp; bestCat = cat; bestHeld = initHeld; }
-    }
+      for (let f = minFace; f <= 6; f++) { cur.push(f); rec(f, left - 1, cur); cur.pop(); }
+    })(1, k, []);
+    _bbOut.push(list);
   }
-  return { cat: bestCat, held: bestHeld, exp: bestExp };
+}
+
+// What an open row is normally worth if saved for a later turn.
+function _bbRowWorth(cat) {
+  const face = UPPER_IDS.indexOf(cat.id) + 1;
+  if (face > 0) return 2.1 * face;
+  switch (cat.id) {
+    case 'threeKind':  return 13;
+    case 'fourKind':   return 6;
+    case 'fullHouse':  return cat.max * 0.33;
+    case 'smStraight': return cat.max * 0.55;
+    case 'lgStraight': return cat.max * 0.30;
+    case 'yum':        return cat.max * 0.12;
+    case 'chance':     return 21;
+    default:           return cat.max * 0.3;
+  }
+}
+
+function botChooseBestMove(rolls) {
+  const open = categories.filter(c => botScores[c.id] === undefined);
+  if (open.length === 0) return null;
+  _bbInit();
+  const r = (typeof rolls === 'number') ? rolls : botPlanRolls;
+
+  // Is the upper bonus still in play?
+  let upTotal = 0, upRoom = 0;
+  UPPER_IDS.forEach((id, i) => { if (botScores[id] !== undefined) upTotal += botScores[id]; else upRoom += (i + 1) * 5; });
+  const bonusLive = upTotal < BONUS_TARGET && upTotal + upRoom >= BONUS_TARGET;
+
+  const info = open.map(c => {
+    const face = UPPER_IDS.indexOf(c.id) + 1;
+    let worth = _bbRowWorth(c);
+    if (face > 0 && bonusLive) worth += (2.1 - 3) * face * 0.6;
+    return { cat: c, face, worth };
+  });
+  // Value of ending the turn on these dice, and the row to write it in.
+  function finalEval(d) {
+    let best = -1e9, bi = 0;
+    for (let i = 0; i < info.length; i++) {
+      const it = info[i];
+      const pts = it.cat.calc(d);
+      let v = pts - it.worth;
+      if (it.face > 0 && bonusLive) v += (pts / it.face - 3) * it.face * 0.6;
+      if (v > best) { best = v; bi = i; }
+    }
+    return [best, bi];
+  }
+
+  if (r <= 0) {
+    const fe = finalEval(botDice);
+    return { cat: info[fe[1]].cat, held: botDice.slice(), exp: fe[0] };
+  }
+
+  // F[key]  = value of stopping on that set of dice (FC = which row)
+  // V1[key] = value of holding it with one roll still to come
+  const F = new Float64Array(46656), FC = new Int8Array(46656);
+  _bbOut[5].forEach(o => { const fe = finalEval(o.dice); F[o.key] = fe[0]; FC[o.key] = fe[1]; });
+
+  function bestMask(d, W) {
+    let bestE = -1e9, bestM = 31, bestHeldN = -1;
+    for (let mask = 0; mask < 32; mask++) {
+      let hk = 0, n = 0;
+      for (let i = 0; i < 5; i++) if ((mask >> i) & 1) { hk += _BB_P[d[i] - 1]; n++; }
+      const outs = _bbOut[5 - n];
+      let e = 0;
+      for (let j = 0; j < outs.length; j++) e += outs[j].w * W[hk + outs[j].key];
+      // on a tie keep more dice: it reads as a more natural move
+      if (e > bestE + 1e-9 || (e > bestE - 1e-9 && n > bestHeldN)) { bestE = e; bestM = mask; bestHeldN = n; }
+    }
+    return [bestE, bestM];
+  }
+
+  let W = F;
+  if (r >= 2) {
+    W = new Float64Array(46656);
+    _bbOut[5].forEach(o => { W[o.key] = bestMask(o.dice, F)[0]; });
+  }
+  const bm = bestMask(botDice, W);
+  const mask = bm[1];
+
+  // The row it is most likely to end up scoring (shown, and used by power-ups).
+  let hk = 0, n = 0;
+  for (let i = 0; i < 5; i++) if ((mask >> i) & 1) { hk += _BB_P[botDice[i] - 1]; n++; }
+  const tally = new Float64Array(info.length);
+  _bbOut[5 - n].forEach(o => { tally[FC[hk + o.key]] += o.w; });
+  let ti = 0; for (let i = 1; i < tally.length; i++) if (tally[i] > tally[ti]) ti = i;
+
+  return { cat: info[ti].cat, held: botDice.map((v, i) => ((mask >> i) & 1) ? v : 0), exp: bm[0] };
 }
 
 let botDice = [1,1,1,1,1];
@@ -2785,7 +2888,7 @@ function botTakeTurn() {
 
     // Decide hold after roll 1
     setTimeout(() => {
-      const move1 = botChooseBestMove();
+      const move1 = botChooseBestMove(2);
       if(!move1) { finishBotTurn(null); return; }
       // Hold the chosen dice one at a time, then roll again
       botHoldOneAtATime(move1.held.map(v => v !== 0), () => {
@@ -2793,7 +2896,7 @@ function botTakeTurn() {
         // Roll 2
         setTimeout(() => {
           botDice = move1.held.map((v,i) => v === 0 ? randDie() : v);
-          const move2 = botChooseBestMove();
+          const move2 = botChooseBestMove(1);
           const targetHeld2 = move2 ? move2.held.map(v => v !== 0) : [true,true,true,true,true];
           document.getElementById('botThinkMsg').textContent = 'Roll 2 of 3…';
           botHeld = [false,false,false,false,false];
@@ -2823,7 +2926,7 @@ function botTakeTurn() {
                     botBonusRollThenScore(botHeld.slice());
                     return;
                   }
-                  const finalMove = botChooseBestMove();
+                  const finalMove = botChooseBestMove(0);
                   document.getElementById('botThinkMsg').textContent = 'Scoring…';
                   finishBotTurn(finalMove);
                 }, _bt(900));
@@ -2840,7 +2943,7 @@ function botTakeTurn() {
 // bot won who-goes-first in Power-Up mode. Mirrors the Roll 2→3 pattern: pick
 // which dice to keep, animate the holds, reroll the rest, then score.
 function botBonusRollThenScore(prevHeld) {
-  const move = botChooseBestMove();
+  const move = botChooseBestMove(1);
   const held = move ? move.held.map(v => v !== 0)
                     : (prevHeld ? prevHeld.slice() : [true, true, true, true, true]);
   document.getElementById('botThinkMsg').textContent = 'Bonus roll…';
@@ -2851,7 +2954,7 @@ function botBonusRollThenScore(prevHeld) {
       botHeld = held.slice();
       showBotDiceInRoller(botDice, botHeld, true);
       setTimeout(() => {
-        const finalMove = botChooseBestMove();
+        const finalMove = botChooseBestMove(0);
         document.getElementById('botThinkMsg').textContent = 'Scoring…';
         finishBotTurn(finalMove);
       }, _bt(900));

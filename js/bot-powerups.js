@@ -307,6 +307,7 @@ function _botPowerupTakeTurn() {
     showBotDiceInRoller(botDice, botHeld, true);
 
     setTimeout(() => {
+      botPlanRolls = 2;
       let move1 = botChooseBestMove();
       if (!move1) { _botFinishWithPowerups(null); return; }
       // Merge bot's chosen hold pattern with the carried-over freeze (don't lose it).
@@ -324,6 +325,7 @@ function _botPowerupTakeTurn() {
       // Roll 2
       setTimeout(() => {
         botDice = botDice.map((v,i) => botHeld[i] ? v : randDie());
+        botPlanRolls = 1;
         let move2 = botChooseBestMove();
         if (!move2) { _botFinishWithPowerups(null); return; }
         botHeld = move2.held.map(v => v !== 0);
@@ -350,12 +352,15 @@ function _botPowerupTakeTurn() {
             showBotDiceInRoller(botDice, botHeld, true);
 
             setTimeout(() => {
-              let finalMove  = botChooseBestMove();
+              botPlanRolls = 0;
+              let finalMove  = botChooseBestMove(0);
               if (!finalMove) { _botFinishWithPowerups(null); return; }
               let finalScore = finalMove.cat.calc(botDice);
 
               // Extra Roll: bonus reroll if result is poor and there are dice to reroll.
-              const reHeld = finalMove.held.map(v => v !== 0);
+              // (planned as "one more roll", which is what the power-up gives)
+              const rePlan = botChooseBestMove(1) || finalMove;
+              const reHeld = rePlan.held.map(v => v !== 0);
               const hasUnheld = reHeld.some(h => !h);
               if (_botShouldUseExtraRoll(finalMove.cat, finalScore, hasUnheld)) {
                 _botConsumePowerup('extraRoll');
@@ -373,7 +378,7 @@ function _botPowerupTakeTurn() {
                   showBotDiceInRoller(botDice, botHeld, true);
 
                   setTimeout(() => {
-                    finalMove  = botChooseBestMove() || finalMove;
+                    finalMove  = botChooseBestMove(0) || finalMove;
                     finalScore = finalMove.cat.calc(botDice);
                     _botCommitFinal(finalMove, finalScore);
                   }, _bt(700));
