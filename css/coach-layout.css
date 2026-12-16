@@ -1,0 +1,45 @@
+/* Guided first game (js/first-game-coach.js): one small tip bubble. */
+#coachTip {
+  position: fixed; left: 50%; z-index: 480;
+  width: min(340px, calc(100vw - 24px));
+  display: none; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  padding: 11px 13px; border-radius: 16px;
+  background: linear-gradient(135deg, #fff8e1, #ffe3a1);
+  color: #2b1c00; font-family: 'Nunito', system-ui, sans-serif; font-size: .92rem; font-weight: 700; line-height: 1.3;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 2px rgba(245,166,35,.9);
+  transform: translateX(-50%);
+  animation: coach-in .35s cubic-bezier(.2,1.3,.4,1) both;
+}
+#coachTip.show { display: flex; }
+#coachTip.coach-tray { bottom: calc(var(--ml-tray-h, 230px) + 14px + env(safe-area-inset-bottom, 0px)); }
+#coachTip.coach-top { top: calc(64px + env(safe-area-inset-top, 0px)); }
+#coachTip::after {
+  content: ''; position: absolute; left: 50%; width: 14px; height: 14px; margin-left: -7px;
+  background: #ffe3a1; transform: rotate(45deg); box-shadow: 2px 2px 0 rgba(245,166,35,.9);
+}
+#coachTip.coach-tray::after { bottom: -7px; }
+#coachTip.coach-top::after { display: none; }
+#coachTip b { color: #b45309; font-weight: 900; }
+#coachTip .coach-n {
+  flex: none; padding: 3px 7px; border-radius: 50px; background: rgba(180,83,9,.16); color: #92400e;
+  font-family: 'Bebas Neue', cursive; font-size: .78rem; letter-spacing: 1px; line-height: 1;
+}
+#coachTip .coach-t { flex: 1 1 200px; }
+#coachTip .coach-skip {
+  margin-left: auto; padding: 2px 4px; border: 0; background: none; cursor: pointer;
+  color: rgba(43,28,0,.55); font: inherit; font-size: .74rem; font-weight: 700; text-decoration: underline;
+}
+#coachTip .coach-ok {
+  margin-left: auto; padding: 6px 16px; border: 0; border-radius: 50px; cursor: pointer;
+  background: #b45309; color: #fff; font-family: 'Bebas Neue', cursive; font-size: .95rem; letter-spacing: 1.5px;
+}
+@keyframes coach-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.94); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* What the tip is about gets a soft gold pulse. */
+.coach-glow { animation: coach-glow 1.3s ease-in-out infinite !important; border-radius: 14px; }
+.btn-roll.coach-glow, .btn-confirm.coach-glow { border-radius: 50px; }
+@keyframes coach-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,212,112,.0), 0 0 0 2px rgba(255,212,112,.55); }
+  50% { box-shadow: 0 0 22px 4px rgba(255,212,112,.55), 0 0 0 2px rgba(255,212,112,.95); }
+}
+@media (prefers-reduced-motion: reduce) { #coachTip, .coach-glow { animation: none !important; } }
