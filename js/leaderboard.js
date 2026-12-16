@@ -475,7 +475,15 @@
       el.__lbTapBound = true;
       el.addEventListener('click', (e) => {
         const row = e.target.closest('.lb-row-tap');
-        if (row && row.dataset.uid) showPlayerDetail(row.dataset.uid);
+        if (!row || !row.dataset.uid) return;
+        // The full profile (rank, record, best scores, recent matches) when it
+        // is loaded; the small best-scores card otherwise.
+        const r = rowByUid[row.dataset.uid];
+        if (r && window.YumBoard && typeof window.YumBoard.profile === 'function') {
+          window.YumBoard.profile(r.uid, { name: r.name, avatar: r.avatar });
+        } else {
+          showPlayerDetail(row.dataset.uid);
+        }
       });
     }
   }

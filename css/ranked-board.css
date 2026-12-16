@@ -89,10 +89,19 @@
 .rb-stat { padding: 9px 4px; border-radius: 13px; text-align: center; background: rgba(8,10,26,0.5); border: 1px solid rgba(255,255,255,0.07); }
 .rb-stat b { display: block; font: 400 1.35rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; }
 .rb-stat span { display: block; margin-top: 4px; font-size: .6rem; font-weight: 800; letter-spacing: .6px; color: #8d97c2; text-transform: uppercase; }
-.rb-facts { display: flex; gap: 6px; margin-bottom: 10px; }
-.rb-facts span { flex: 1; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 13px; background: rgba(255,255,255,0.045); font-size: .72rem; font-weight: 700; color: #aab3d3; white-space: nowrap; overflow: hidden; }
-.rb-facts .icn { width: 13px; height: 13px; color: #4ecdc4; flex-shrink: 0; }
-.rb-facts b { color: #fff; margin-left: auto; }
+.rb-bests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.rb-best { position: relative; padding: 10px 4px 8px; border-radius: 13px; text-align: center; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07); }
+.rb-best .icn { width: 15px; height: 15px; color: #4ecdc4; }
+.rb-best b { display: block; margin-top: 4px; font: 400 1.45rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #fff; }
+.rb-best span { display: block; margin-top: 3px; font-size: .64rem; font-weight: 800; color: #aab3d3; }
+.rb-best.rb-fav { border-color: rgba(255,209,102,0.55); background: rgba(255,209,102,0.08); }
+.rb-best.rb-fav .icn { color: #ffd166; }
+.rb-best em { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px; background: #ffd166; color: #2a1c00; font: 400 .6rem/1.2 'Bebas Neue', sans-serif; font-style: normal; letter-spacing: 1px; white-space: nowrap; }
+.rb-wins { display: flex; gap: 6px; margin-bottom: 12px; }
+.rb-wins span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; border-radius: 13px; background: rgba(8,10,26,0.5); font-size: .72rem; font-weight: 700; color: #aab3d3; white-space: nowrap; }
+.rb-wins .icn { width: 13px; height: 13px; color: #4ecdc4; flex-shrink: 0; }
+.rb-wins b { color: #fff; }
+.rb-psheet .rb-label { margin-top: 2px; }
 .rb-actions { display: flex; gap: 8px; margin-bottom: 12px; }
 .rb-btn {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 10px; border: 0; border-radius: 13px; cursor: pointer;
@@ -135,3 +144,6 @@
 #rkCard { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { .rb-sheet, .rb-pop, .rk-ring, .rb-pop .rk-badge.rk-big { animation: none !important; } }
+
+/* Tier badge beside names on the Online / vs Bot leaderboard */
+#leaderboardOverlay .lb-name .rk-badge { font-size: 1.05em; margin-right: 5px; }
