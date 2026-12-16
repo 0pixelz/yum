@@ -712,6 +712,7 @@
     mmBothSeen = false;
     mmReadyShown = false;
     mmReadyHandled = false;
+    mmSelfLocked = false;
     clearPairingTimers();
 
     const modeLabel = chosenMode === 'powerup' ? 'Power-Up' : chosenMode === 'megayam' ? 'Mega Yam' : 'Classic';
@@ -840,6 +841,7 @@
   function clearPairingTimers() {
     clearPromoteTimer();
     clearOfferWaitTimer();
+    clearClaimRetry();
   }
 
   // Reversed-direction host promotion: an unmatched waiter that the normal
@@ -869,12 +871,16 @@
           ((info.mode || 'normal') === mmMode)
         )
         .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
-      for (const [oppUid, oppInfo] of candidates) {
-        // Stop the moment we ourselves get claimed — onMyOfferChanged (or the
-        // yield branch below) will hand us off as the waiter instead.
-        if (!mmActive || mmRole || mmOfferSeen) return;
-        const claimed = await tryClaimPromote(oppUid, oppInfo);
-        if (claimed) return;
+      if (candidates.length && !mmClaimInFlight && await lockSelf()) {
+        mmClaimInFlight = true;
+        try {
+          for (const [oppUid, oppInfo] of candidates) {
+            if (!mmActive || mmRole) break;
+            const claimed = await tryClaimPromote(oppUid, oppInfo);
+            if (claimed) return;
+          }
+          if (mmRole !== 'seeker') await unlockSelf();
+        } finally { mmClaimInFlight = false; }
       }
     }
     // Still unmatched — keep retrying as the queue churns.
@@ -905,11 +911,18 @@
     if (candidates.length === 0) return;
 
     mmClaimInFlight = true;
+    let claimed = false;
     try {
+      // Lock ourselves first; if that fails we are being claimed right now.
+      if (!(await lockSelf())) return;
       for (const [oppUid, oppInfo] of candidates) {
         if (!mmActive || mmRole) break;
-        const claimed = await tryClaimOne(oppUid, oppInfo);
+        claimed = await tryClaimOne(oppUid, oppInfo);
         if (claimed) break;
+      }
+      if (!claimed && mmRole !== 'seeker') {
+        await unlockSelf();
+        scheduleClaimRetry();
       }
     } finally {
       mmClaimInFlight = false;
@@ -944,12 +957,85 @@
       )
       .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
 
+    if (candidates.length === 0) return false;
+    if (!(await lockSelf())) return false;
     for (const [oppUid, oppInfo] of candidates) {
-      if (!mmActive) return false;
+      if (!mmActive) break;
       const claimed = await tryClaimOne(oppUid, oppInfo);
       if (claimed) return true;
     }
+    if (mmRole !== 'seeker') await unlockSelf();
     return false;
+  }
+
+  // ── Self-lock ────────────────────────────────────────────────────────
+  // Before claiming anyone we take our OWN offer slot (a placeholder whose
+  // `from` is us). A seeker claims a player by winning that same slot, so a
+  // player is either being claimed or claiming, never both. Without it a
+  // crowd joining at once forms chains (A claims B while B claims C): B hosts
+  // C and never joins A, and A times out on the Accept screen.
+  let mmSelfLocked = false;
+  let mmRetryTimer = null;
+  let mmRetryCount = 0;
+
+  async function lockSelf() {
+    if (mmSelfLocked) return true;
+    if (!mmDb || !mmUid) return false;
+    const mine = mmDb.ref(OFFERS_PATH + '/' + mmUid);
+    const lock = { from: mmUid, fromName: mmName, ts: window.yumServerTs() };
+    try {
+      const result = await mine.transaction(curr => {
+        if (curr) return undefined;     // someone claimed us first
+        return lock;
+      });
+      mmSelfLocked = !!(result && result.committed);
+    } catch (e) { mmSelfLocked = false; }
+    return mmSelfLocked;
+  }
+
+  async function unlockSelf() {
+    if (!mmSelfLocked) return;
+    mmSelfLocked = false;
+    if (!mmDb || !mmUid) return;
+    try {
+      await mmDb.ref(OFFERS_PATH + '/' + mmUid).transaction(curr => {
+        if (curr && curr.from === mmUid) return null;
+        return undefined;
+      });
+    } catch (e) {}
+  }
+
+  // A claim round found candidates but won none (they were locked or taken at
+  // that instant). Look again shortly, with jitter so a crowd doesn't retry in
+  // lockstep, backing off while nothing changes.
+  function scheduleClaimRetry() {
+    if (mmRetryTimer || !mmActive || mmRole) return;
+    const delay = Math.min(3000, 350 + mmRetryCount * 250) + Math.floor(Math.random() * 700);
+    mmRetryCount++;
+    mmRetryTimer = setTimeout(async () => {
+      mmRetryTimer = null;
+      if (!mmActive || mmRole || !mmInQueue || mmOfferSeen) return;
+      try {
+        const snap = await mmDb.ref(QUEUE_PATH)
+          .orderByChild('ts').limitToFirst(QUEUE_SCAN_LIMIT).once('value');
+        if (mmActive && !mmRole) await onQueueChange(snap);
+      } catch (e) {}
+    }, delay);
+  }
+
+  function clearClaimRetry() {
+    if (mmRetryTimer) { clearTimeout(mmRetryTimer); mmRetryTimer = null; }
+    mmRetryCount = 0;
+  }
+
+  // We won a player's slot from a queue snapshot that may be a beat old. Make
+  // sure they are still waiting: a player who just got matched has left the
+  // queue, and claiming them would leave us hosting a room nobody joins.
+  async function stillQueued(uid) {
+    try {
+      const snap = await mmDb.ref(QUEUE_PATH + '/' + uid).once('value');
+      return !!(snap && snap.exists());
+    } catch (e) { return true; }
   }
 
   // Atomically claim an offer slot by writing our placeholder only if empty.
@@ -980,9 +1066,12 @@
       return false;
     }
 
+    if (!mmSelfLocked) return false;      // callers take the self-lock first
     const offerRef = mmDb.ref(OFFERS_PATH + '/' + oppUid);
     const won = await winOfferSlot(offerRef);
-    if (!won || !mmActive) return false;
+    if (!won) return false;
+    if (!mmActive) { try { await offerRef.remove(); } catch (e) {} return false; }
+    if (!(await stillQueued(oppUid))) { try { await offerRef.remove(); } catch (e) {} return false; }
     return await finishClaim(offerRef, oppUid, oppInfo);
   }
 
@@ -994,31 +1083,16 @@
       return false;
     }
 
+    // Our own slot must be ours before we host anyone: if the lower-UID peer
+    // claimed us at this very moment the lock fails and we stay their waiter.
+    if (!mmSelfLocked) return false;
     const offerRef = mmDb.ref(OFFERS_PATH + '/' + oppUid);
     const won = await winOfferSlot(offerRef);
     if (!won || !mmActive || mmRole) {
-      // We grabbed the slot but a role landed first (we got claimed) — release.
       if (won) { try { await offerRef.remove(); } catch (e) {} }
       return false;
     }
-
-    // Guard the rare same-instant race where the lower-UID peer claimed us via
-    // the normal path at the very moment we promoted. If our own offer slot is
-    // now occupied, the lower UID keeps the host role: yield, release the slot
-    // we grabbed, and let our still-attached offer listener join their room as
-    // the waiter once their roomCode arrives.
-    let mineOccupied = false;
-    try {
-      const mineSnap = await mmDb.ref(OFFERS_PATH + '/' + mmUid).once('value');
-      mineOccupied = !!(mineSnap && mineSnap.exists());
-    } catch (e) {}
-    if (mineOccupied || mmOfferSeen || mmRole || !mmActive) {
-      // Mark that we've been claimed so the promotion loop stops here and the
-      // offer listener takes over to join the lower-UID peer's room as waiter.
-      mmOfferSeen = true;
-      try { await offerRef.remove(); } catch (e) {}
-      return false;
-    }
+    if (!(await stillQueued(oppUid))) { try { await offerRef.remove(); } catch (e) {} return false; }
 
     return await finishClaim(offerRef, oppUid, oppInfo);
   }
@@ -1525,9 +1599,9 @@
       watchRoomForReady(offer.roomCode, 'waiter');
       // Our player slot now exists, so accepting is valid — enable the button.
       setReadyButtonsState('idle');
-      if (mmDb && mmUid) {
-        mmDb.ref(OFFERS_PATH + '/' + mmUid).remove().catch(() => {});
-      }
+      // Our offer slot stays occupied until matchmaking ends (finish/cancel
+      // clear it). Freeing it here let a seeker holding a slightly stale queue
+      // snapshot claim us again and wait for a player already in a match.
     }).catch(e => {
       console.warn('[matchmaking] joinGame failed:', e);
       handleRemoteCancel('Failed to join match.');
@@ -1649,6 +1723,7 @@
     mmReadyHandled = false;
     mmOfferSeen = false;
     mmBothSeen = false;
+    mmSelfLocked = false;
     clearPairingTimers();
   }
 
