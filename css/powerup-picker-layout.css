@@ -191,3 +191,7 @@
   #powerupPickerModal.open #ppConfirm, #powerupPickerModal.open .pup-pick-btn, #ppShow .pp-rays, #ppShow .pp-icon,
   #ppShow.pp-swap .pp-icon, #powerupPickerModal .pup-pick-btn.pp-sel::after, #ppConfirm::after { animation: none !important; }
 }
+
+/* Closed picker: stop its looping animations so they do not run (and repaint)
+   behind the whole match. */
+#powerupPickerModal:not(.open) *, #powerupPickerModal:not(.open) *::before, #powerupPickerModal:not(.open) *::after { animation: none !important; }
