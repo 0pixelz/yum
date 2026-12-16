@@ -51,6 +51,8 @@
     claimInviteReward: ({ inviterUid }) => call('claimInviteReward', { inviterUid }),
     settleRanked: ({ roomId }) => call('settleRanked', { roomId }),
     forfeitRanked: ({ roomId }) => call('forfeitRanked', { roomId }),
-    settleRankedStandin: ({ won }) => call('settleRankedStandin', { won })
+    // The extra fields only label the match in the player's history.
+    settleRankedStandin: (d) => call('settleRankedStandin', d || {}),
+    claimSeasonReward: () => call('claimSeasonReward', {})
   };
 })();

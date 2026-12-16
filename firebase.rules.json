@@ -383,6 +383,9 @@
       ".indexOn": ["rating"],
       "$uid": { ".write": false }
     },
+    "rankedHistory": {
+      "$uid": { ".read": "auth != null", ".write": false }
+    },
     "leaderboard": {
       ".read": "auth != null",
       ".indexOn": ["totalWins", "onlineWins", "botWins"],

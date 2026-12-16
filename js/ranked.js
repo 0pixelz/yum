@@ -68,19 +68,21 @@
       window.db.ref('ranked/' + uid).on('value', function (s) { setMe(s.val() || { rating: START, games: 0 }); }, function () { listeningFor = null; });
     } catch (e) { listeningFor = null; }
   }
-  function ratingOf(uid) {
+  // `playedOnly`: null for someone who has never played a ranked match.
+  function ratingOf(uid, playedOnly) {
     if (!uid) return null;
     if (uid === myUid()) return myRating();
     var c = others[uid], now = Date.now();
     if (!c || now - c.at > 60000) {
-      others[uid] = { rating: c ? c.rating : null, at: now };
+      others[uid] = { rating: c ? c.rating : null, played: c ? c.played : false, at: now };
       try {
         window.db.ref('ranked/' + uid).once('value').then(function (s) {
-          others[uid] = { rating: num(inSeason(s.val()).rating) || START, at: Date.now() };
+          others[uid] = { rating: num(inSeason(s.val()).rating) || START, played: !!s.val(), at: Date.now() };
           paint();
         }).catch(function () {});
       } catch (e) {}
     }
+    if (playedOnly && !others[uid].played) return null;
     return others[uid].rating;
   }
   // The Quick Match stand-in gets a steady rank near the player's own.
@@ -98,6 +100,37 @@
   function pill(rating) {
     var t = tierOf(rating);
     return '<span class="rk-pill rk-' + t.id + '"><i class="icn icn-rank"></i>' + t.name.toUpperCase() + '</span>';
+  }
+
+  // Gold and above wear a ring in their tier colour around their avatar.
+  function frameClass(rating) {
+    var t = rating ? tierOf(rating) : null;
+    return t && TIERS.indexOf(t) >= 2 ? 'rk-ring rk-' + t.id : '';
+  }
+  function frame(el, rating) {
+    if (!el) return;
+    var want = frameClass(rating);
+    if ((el.getAttribute('data-rk') || '') === want) return;
+    (el.getAttribute('data-rk') || '').split(' ').forEach(function (c) { if (c) el.classList.remove(c); });
+    want.split(' ').forEach(function (c) { if (c) el.classList.add(c); });
+    el.setAttribute('data-rk', want);
+  }
+
+  // Friends list: tier badge beside each friend who has played ranked.
+  function paintFriends() {
+    var rows = document.querySelectorAll('#frList .fr-row[data-uid]');
+    Array.prototype.forEach.call(rows, function (row) {
+      var name = row.querySelector('.fr-name');
+      if (!name) return;
+      var r = ratingOf(row.getAttribute('data-uid'), true);
+      var want = r ? tierOf(r).id : '';
+      var have = name.querySelector('.rk-badge');
+      if ((have ? have.getAttribute('data-t') : '') === want) return;
+      if (have) have.remove();
+      if (!want) return;
+      name.insertAdjacentHTML('afterbegin', badge(r));
+      name.querySelector('.rk-badge').setAttribute('data-t', want);
+    });
   }
 
   function online() {
@@ -122,6 +155,7 @@
       var r = online() ? ratingForRow(row.getAttribute('data-pid')) : null;
       var have = name.querySelector('.rk-badge');
       var want = r ? tierOf(r).id : '';
+      frame(row.querySelector('.lb-avatar'), r);
       if (have && have.getAttribute('data-t') === want) return;
       if (have) have.remove();
       if (!want) return;
@@ -154,11 +188,14 @@
       var t = tierOf(myRating());
       var key = t.id + ':' + myRating();
       var chip = cta.parentNode.querySelector('.rk-find');
-      if (!chip) { chip = document.createElement('div'); chip.className = 'rk-find'; cta.parentNode.insertBefore(chip, cta); }
+      if (!chip) {
+        chip = document.createElement('div'); chip.className = 'rk-find'; cta.parentNode.insertBefore(chip, cta);
+        chip.addEventListener('click', openBoard);
+      }
       if (chip.getAttribute('data-k') !== key) {
         chip.setAttribute('data-k', key);
         chip.className = 'rk-find rk-' + t.id;
-        chip.innerHTML = '<span><i class="icn icn-rank"></i>' + t.name.toUpperCase() + '<b>' + myRating() + ' RP</b></span>';
+        chip.innerHTML = '<span role="button" tabindex="0" aria-label="Open the ranked ladder"><i class="icn icn-rank"></i>' + t.name.toUpperCase() + '<b>' + myRating() + ' RP</b><i class="rk-find-go"></i></span>';
       }
     }
     var modal = byId('findMatchModeModal');
@@ -170,6 +207,7 @@
       card = document.createElement('div');
       card.id = 'rkCard'; card.className = 'rk-card';
       sub.insertAdjacentElement('afterend', card);
+      card.addEventListener('click', openBoard);
     }
     var rec = myRecord(), rating = myRating(), t = tierOf(rating), n = nextTier(t);
     var k = [rating, rec.games, rec.wins, rec.losses, currentSeasonId()].join(':');
@@ -188,7 +226,8 @@
       '</div>';
   }
 
-  function paint() { try { paintChips(); paintViewer(); paintLobby(); } catch (e) {} }
+  function openBoard() { if (window.YumBoard && typeof window.YumBoard.open === 'function') window.YumBoard.open(); }
+  function paint() { try { paintChips(); paintViewer(); paintLobby(); paintFriends(); } catch (e) {} }
 
   // ── result panel on the game over screen ────────────────────────────
   function clearResult() { var el = byId('rkResult'); if (el) el.remove(); }
@@ -253,7 +292,16 @@
           var tied = players[0].score === players[1].score;
           if (!tied && settledGame !== botScores) {
             settledGame = botScores;
-            cloud('settleRankedStandin', { won: !!players[0].isMe }).then(showResult);
+            var mine = players[0].isMe ? players[0] : players[1], theirs = players[0].isMe ? players[1] : players[0];
+            var mode = (typeof powerupMode !== 'undefined' && powerupMode) ? 'powerup' : (window.megaYamMode ? 'megayam' : 'normal');
+            var av = '';
+            try { av = window.YumAvatars.getCurrentId(); } catch (e) {}
+            cloud('settleRankedStandin', {
+              won: !!players[0].isMe, mode: mode,
+              name: String(mine.name || '').replace(/\s*\(you\)\s*$/i, ''), avatar: av,
+              oppName: theirs.name, oppAvatar: window.__yumQuickMatchAvatarId || '',
+              mine: mine.score, theirs: theirs.score
+            }).then(showResult);
           }
         }
       } catch (e) {}
@@ -319,7 +367,12 @@
     window.openOppViewer = wrappedOpen;
   }
 
-  window.YumRanked = { myRating: myRating, tierOf: tierOf, record: myRecord, showResult: showResult };
+  window.YumRanked = {
+    myRating: myRating, tierOf: tierOf, record: myRecord, showResult: showResult,
+    tiers: TIERS, nextTier: nextTier, tierPct: tierPct, badge: badge, pill: pill, inSeason: inSeason,
+    raw: function () { return me; }, myUid: myUid, ratingOf: ratingOf, frameClass: frameClass,
+    seasonName: seasonName, seasonId: currentSeasonId, months: MONTHS
+  };
 
   function tick() { listen(); paint(); watchPlayerLeft(); }
   function init() { tick(); setInterval(tick, 800); }

@@ -1076,9 +1076,9 @@
       const safeUid = encodeURIComponent(f.uid);
       const inviteAttrs = online ? '' : 'disabled title="Friend is offline"';
       return `
-        <div class="${cls.join(' ')}">
-          <div class="fr-avatar">${avatarMarkup(avId, name)}<span class="fr-avatar-dot"></span></div>
-          <div class="fr-info">
+        <div class="${cls.join(' ')}" data-uid="${escapeHtml(f.uid)}">
+          <div class="fr-avatar" onclick="window.YumFriends.viewProfile('${safeUid}')">${avatarMarkup(avId, name)}<span class="fr-avatar-dot"></span></div>
+          <div class="fr-info" onclick="window.YumFriends.viewProfile('${safeUid}')" style="cursor:pointer">
             <div class="fr-name">${escapeHtml(name)}</div>
             <div class="fr-status">${escapeHtml(statusText(info))}</div>
           </div>
@@ -1128,6 +1128,31 @@
     showToast('<i class="icn icn-check"></i> Friend added!');
     // A new player adding their inviter's code also counts as an invite.
     try { if (window.YamioInvite) window.YamioInvite.setInviter(code); } catch (e) {}
+  }
+
+  // Add a known player (from their profile) straight to the friend list.
+  function addFriend(uid, name, avatar) {
+    if (!uid || typeof uid !== 'string') return false;
+    const mine = getMyUid();
+    if (mine && uid === mine) return false;
+    const friends = loadFriends();
+    if (friends.some(f => f.uid === uid)) return true;
+    friends.push({ uid, name: name || '', avatar: avatar || null, addedAt: Date.now() });
+    saveFriends(friends);
+    attachFriendPresence(uid);
+    saveRecent(loadRecent().filter(r => r.uid !== uid));
+    renderRecentOpponents();
+    renderFriendList();
+    return true;
+  }
+  function isFriend(uid) { return loadFriends().some(f => f.uid === uid); }
+  function viewProfile(uidEnc) {
+    const uid = decodeURIComponent(uidEnc);
+    const f = loadFriends().find(x => x.uid === uid) || {};
+    const info = (friendPresenceWatchers[uid] && friendPresenceWatchers[uid].info) || {};
+    if (window.YumBoard && typeof window.YumBoard.profile === 'function') {
+      window.YumBoard.profile(uid, { name: info.name || f.name, avatar: info.avatar || f.avatar });
+    }
   }
 
   function removeFriend(uidEnc) {
@@ -1471,7 +1496,11 @@
     shareLink,
     closeShareModal,
     recordRecentOpponent,
-    addRecent: addRecentAsFriend
+    addRecent: addRecentAsFriend,
+    add: addFriend,
+    isFriend,
+    viewProfile,
+    invite(uid) { openSendModal(encodeURIComponent(uid)); }
   };
 
   // Deep link: opening the app with ?friend=CODE prefills the Add-a-Friend

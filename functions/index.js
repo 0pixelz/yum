@@ -290,12 +290,20 @@ exports.submitScore = onCall(async (req) => {
   updates['rollCount'] = 0;
   await roomRef.update(updates);
 
-  // Ranked ladder: remember who actually played this matchmaking game, so the
-  // result can be settled (or forfeited) later. Never blocks scoring.
-  if (room.mode === 'matchmaking' && !(player.scores && Object.keys(player.scores).length)) {
+  // Ranked ladder: keep the server's own copy of every score in a matchmaking
+  // game. The result is settled from this copy, never from the room (which the
+  // players can write to). Never blocks scoring.
+  if (room.mode === 'matchmaking') {
     try {
       const mref = db().ref('rankedMatches/' + rankedKey(roomId, room));
-      await mref.child('players/' + uid).set(true);
+      const ledger = {};
+      Object.keys(updates).forEach((k) => {
+        const pre = 'players/' + uid + '/scores/';
+        if (k.indexOf(pre) === 0) ledger['scores/' + uid + '/' + k.slice(pre.length)] = updates[k];
+      });
+      if (megaBonusTotal !== null) ledger['mega/' + uid] = megaBonusTotal;
+      ledger['players/' + uid] = true;
+      await mref.update(ledger);
       await mref.child('startedAt').transaction((cur) => (cur ? undefined : Date.now()));
     } catch (e) { /* ladder bookkeeping only */ }
   }
@@ -993,6 +1001,10 @@ const STANDIN_CAP = 1299;                   // stand-in wins stop adding RP at t
 const STANDIN_GAP_MS = 150 * 1000;
 const STANDIN_DAILY = 12;
 const UPPER_IDS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+const RANK_POWERUP_BONUS_CAP = 100;
+const RANK_TIERS = [0, 1050, 1150, 1300, 1450];          // Bronze, Silver, Gold, Platinum, Diamond
+const SEASON_REWARDS = [5, 10, 25, 50, 100];             // credits for the tier a season peaked in
+const RANK_HISTORY_MAX = 10;
 
 function rankedKey(roomId, room) {
   return roomId + '_' + (Number(room.createdAt) || 0) + '_' + (Number(room.roundId) || 0);
@@ -1011,6 +1023,8 @@ function currentRank(r) {
     peak: Number.isFinite(r.peak) ? r.peak : RANK_START,
     season: r.season || seasonId()
   };
+  if (r.name) out.name = String(r.name).slice(0, 20);
+  if (r.avatar) out.avatar = String(r.avatar).slice(0, 30);
   if (r.last) out.last = r.last;
   if (out.season !== seasonId()) {
     if (out.games > 0) out.last = { season: out.season, rating: out.rating, peak: out.peak };
@@ -1021,14 +1035,40 @@ function currentRank(r) {
   }
   return out;
 }
-function rankedTotal(p, gameMode) {
-  const sc = (p && p.scores) || {};
+// A player's total from the server's own score sheet for the match.
+function sheetTotal(sheet, bonus, gameMode) {
+  const sc = sheet || {};
   let sum = 0, upper = 0;
   Object.keys(sc).forEach((k) => { const v = Number(sc[k]) || 0; sum += v; if (UPPER_IDS.indexOf(k) >= 0) upper += v; });
   if (upper >= 63) sum += (gameMode === 'megayam' ? 35 : 25);
-  return sum + (Number(p && p.megaYamBonus) || 0);
+  return sum + (Number(bonus) || 0);
 }
-function filledCount(p) { return Object.keys((p && p.scores) || {}).length; }
+function sheetCount(sheet) { return Object.keys(sheet || {}).length; }
+// The extra points a player holds outside the 13 boxes. Mega Yam bonuses are
+// counted by the server; the power-up +25 is banked by the client, so only a
+// believable amount of it counts toward a ranked result.
+function matchBonus(match, room, uid) {
+  if (room.gameMode === 'powerup') {
+    const p = (room.players || {})[uid] || {};
+    return Math.max(0, Math.min(RANK_POWERUP_BONUS_CAP, Number(p.megaYamBonus) || 0));
+  }
+  return Number((match.mega || {})[uid]) || 0;
+}
+// Totals no honest game reaches. A match with one is settled with no rank change.
+function implausible(total, gameMode) {
+  const cap = gameMode === 'powerup' ? 700 : (gameMode === 'megayam' ? 800 : 300);
+  return total > cap;
+}
+function tierIndex(rating) {
+  let t = 0;
+  for (let i = 0; i < RANK_TIERS.length; i++) if (rating >= RANK_TIERS[i]) t = i;
+  return t;
+}
+function cleanShown(name) {
+  const n = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20);
+  return n && isNameClean(n) ? n : 'Player';
+}
+function cleanAvatar(a) { return (typeof a === 'string' && /^[a-z0-9_-]{1,30}$/i.test(a)) ? a : 'classic'; }
 
 // Winner gains more than the loser drops, so playing moves you up over time.
 function rankDeltas(winnerRating, loserRating) {
@@ -1039,7 +1079,7 @@ function rankDeltas(winnerRating, loserRating) {
   };
 }
 
-async function writeRank(uid, rec, delta, outcome) {
+async function writeRank(uid, rec, delta, outcome, who) {
   const before = rec.rating;
   rec.rating = Math.max(RANK_FLOOR, rec.rating + delta);
   rec.games += 1;
@@ -1047,18 +1087,42 @@ async function writeRank(uid, rec, delta, outcome) {
   if (outcome === 'loss') rec.losses += 1;
   rec.peak = Math.max(rec.peak, rec.rating);
   rec.updatedAt = Date.now();
+  if (who && who.name) rec.name = cleanShown(who.name);
+  if (who && who.avatar) rec.avatar = cleanAvatar(who.avatar);
   await db().ref('ranked/' + uid).set(rec);
   return { before, rating: rec.rating, delta: rec.rating - before, outcome, season: rec.season };
 }
 
-// Apply one finished match. winner === null means a tie. Returns { uid: result }.
-async function applyRankedMatch(a, b, winner) {
+// One line of a player's recent ranked matches (public, newest kept).
+async function addHistory(uid, row) {
+  try {
+    const ref = db().ref('rankedHistory/' + uid);
+    await ref.push(Object.assign({ at: Date.now() }, row));
+    const keys = Object.keys((await ref.once('value')).val() || {}).sort();
+    const drop = {};
+    keys.slice(0, Math.max(0, keys.length - RANK_HISTORY_MAX)).forEach((k) => { drop[k] = null; });
+    if (Object.keys(drop).length) await ref.update(drop);
+  } catch (e) { /* history is a nicety */ }
+}
+
+// Apply one finished match. winner === null means a tie. `info` carries what
+// to show: { who: {uid:{name,avatar}}, totals: {uid:n}, mode, forfeit, void }.
+async function applyRankedMatch(a, b, winner, info) {
+  info = info || {};
+  const who = info.who || {}, totals = info.totals || {};
   const snaps = await Promise.all([db().ref('ranked/' + a).once('value'), db().ref('ranked/' + b).once('value')]);
   const ra = currentRank(snaps[0].val()), rb = currentRank(snaps[1].val());
   const out = {};
+  const log = async (uid, opp, res) => addHistory(uid, {
+    opp, oppName: cleanShown((who[opp] || {}).name), oppAvatar: cleanAvatar((who[opp] || {}).avatar),
+    outcome: res.outcome, delta: res.delta, rating: res.rating,
+    mine: Number(totals[uid]) || 0, theirs: Number(totals[opp]) || 0,
+    mode: String(info.mode || 'normal').slice(0, 12), forfeit: !!info.forfeit
+  });
   if (!winner) {
-    out[a] = await writeRank(a, ra, 0, 'tie');
-    out[b] = await writeRank(b, rb, 0, 'tie');
+    out[a] = await writeRank(a, ra, 0, 'tie', who[a]);
+    out[b] = await writeRank(b, rb, 0, 'tie', who[b]);
+    await log(a, b, out[a]); await log(b, a, out[b]);
     return out;
   }
   const loser = winner === a ? b : a;
@@ -1068,16 +1132,18 @@ async function applyRankedMatch(a, b, winner) {
   const pair = [a, b].sort().join('__');
   const tx = await db().ref('rankedMeta/pairs/' + day + '/' + pair).transaction((n) => (n || 0) + 1);
   const capped = (tx.snapshot.val() || 0) > RANK_PAIR_DAILY;
-  const d = capped ? { win: 0, loss: 0 } : rankDeltas(rw.rating, rl.rating);
-  out[winner] = await writeRank(winner, rw, d.win, 'win');
-  out[loser] = await writeRank(loser, rl, d.loss, 'loss');
+  const d = (capped || info.void) ? { win: 0, loss: 0 } : rankDeltas(rw.rating, rl.rating);
+  out[winner] = await writeRank(winner, rw, d.win, 'win', who[winner]);
+  out[loser] = await writeRank(loser, rl, d.loss, 'loss', who[loser]);
   if (capped) { out[winner].capped = true; out[loser].capped = true; }
+  if (info.void) { out[winner].review = true; out[loser].review = true; }
+  await log(winner, loser, out[winner]); await log(loser, winner, out[loser]);
   return out;
 }
 
 // Settle a match exactly once. `decide` returns the winner uid, null for a
 // tie, or throws. Later callers get the stored result back.
-async function settleOnce(mref, a, b, decide) {
+async function settleOnce(mref, a, b, decide, info) {
   const lock = await mref.child('settled').transaction((cur) => (cur ? undefined : true));
   if (!lock.committed) {
     for (let i = 0; i < 6; i++) {
@@ -1088,7 +1154,7 @@ async function settleOnce(mref, a, b, decide) {
     return null;
   }
   try {
-    const result = await applyRankedMatch(a, b, decide());
+    const result = await applyRankedMatch(a, b, decide(), info);
     await mref.child('result').set(result);
     await mref.child('at').set(Date.now());
     return result;
@@ -1096,6 +1162,18 @@ async function settleOnce(mref, a, b, decide) {
     await mref.child('settled').remove();
     throw e;
   }
+}
+
+// What to show for the two players of a room: names, avatars, totals so far.
+function matchInfo(match, room, a, b, extra) {
+  const players = room.players || {}, sheets = match.scores || {};
+  const who = {}, totals = {};
+  [a, b].forEach((id) => {
+    const p = players[id] || {};
+    who[id] = { name: p.name, avatar: p.avatar };
+    totals[id] = sheetTotal(sheets[id], matchBonus(match, room, id), room.gameMode);
+  });
+  return Object.assign({ who, totals, mode: room.gameMode || 'normal' }, extra || {});
 }
 
 function rankedReply(result, uid) {
@@ -1122,16 +1200,24 @@ exports.settleRanked = onCall(async (req) => {
 
   const players = room.players || {};
   const me = players[uid], them = players[opp];
+  const sheets = match.scores || {};
+  const info = matchInfo(match, room, uid, opp);
   let winner;
-  if (me && them && filledCount(me) >= 13 && filledCount(them) >= 13) {
-    const mine = rankedTotal(me, room.gameMode), theirs = rankedTotal(them, room.gameMode);
+  if (sheetCount(sheets[uid]) >= 13 && sheetCount(sheets[opp]) >= 13) {
+    const mine = info.totals[uid], theirs = info.totals[opp];
     winner = mine === theirs ? null : (mine > theirs ? uid : opp);
+    // A total nobody reaches honestly: record the game, move no rating.
+    if (winner && implausible(info.totals[winner], room.gameMode)) {
+      info.void = true;
+      try { await db().ref('rankedFlags/' + winner).push({ at: Date.now(), total: info.totals[winner], mode: room.gameMode || 'normal', room: roomId }); } catch (e) {}
+    }
   } else if (me && (!them || (Number(them.disconnectedAt) > 0 && now - Number(them.disconnectedAt) > RANK_DISCONNECT_MS))) {
     winner = uid;   // the opponent left or dropped out for good
+    info.forfeit = true;
   } else {
     throw new HttpsError('failed-precondition', 'match not finished');
   }
-  return rankedReply(await settleOnce(mref, uid, opp, () => winner), uid);
+  return rankedReply(await settleOnce(mref, uid, opp, () => winner, info), uid);
 });
 
 // The caller is walking out of a game that is still being played.
@@ -1150,25 +1236,26 @@ exports.forfeitRanked = onCall(async (req) => {
   const opp = ids[0] === uid ? ids[1] : ids[0];
   const players = room.players || {};
   if (!players[opp]) return { ranked: false };                     // nobody left to award it to
-  const me = players[uid];
+  const info = matchInfo(match, room, uid, opp, { forfeit: true });
   // The opponent has dropped off: leaving now is not a loss. Once they have
   // been gone long enough it is their forfeit instead.
   const away = Number(players[opp].disconnectedAt) || 0;
   if (away > 0) {
     if (Date.now() - away <= RANK_DISCONNECT_MS) return { ranked: false, reason: 'opponent-away' };
-    return rankedReply(await settleOnce(mref, uid, opp, () => uid), uid);
+    return rankedReply(await settleOnce(mref, uid, opp, () => uid, info), uid);
   }
-  if (me && filledCount(me) >= 13 && filledCount(players[opp]) >= 13) {
+  if (sheetCount((match.scores || {})[uid]) >= 13 && sheetCount((match.scores || {})[opp]) >= 13) {
     return { ranked: false, reason: 'finished' };                  // a finished game settles normally
   }
-  return rankedReply(await settleOnce(mref, uid, opp, () => opp), uid);
+  return rankedReply(await settleOnce(mref, uid, opp, () => opp, info), uid);
 });
 
 // A Quick Match played against the stand-in. The result comes from the client,
 // so it is worth little, rate limited, and cannot lift a player past Gold.
 exports.settleRankedStandin = onCall(async (req) => {
   const uid = requireAuth(req);
-  const won = (req.data || {}).won === true;
+  const data = req.data || {};
+  const won = data.won === true;
   const now = Date.now();
   const day = new Date().toISOString().slice(0, 10);
 
@@ -1185,6 +1272,44 @@ exports.settleRankedStandin = onCall(async (req) => {
   const rec = currentRank((await db().ref('ranked/' + uid).once('value')).val());
   let delta = won ? STANDIN_WIN : -STANDIN_LOSS;
   if (won) delta = Math.max(0, Math.min(delta, STANDIN_CAP - rec.rating));
-  const res = await writeRank(uid, rec, delta, won ? 'win' : 'loss');
+  const res = await writeRank(uid, rec, delta, won ? 'win' : 'loss', { name: data.name, avatar: data.avatar });
+  const pts = (v) => Math.max(0, Math.min(2000, Math.round(Number(v) || 0)));
+  await addHistory(uid, {
+    opp: '', oppName: cleanShown(data.oppName), oppAvatar: cleanAvatar(data.oppAvatar),
+    outcome: res.outcome, delta: res.delta, rating: res.rating,
+    mine: pts(data.mine), theirs: pts(data.theirs),
+    mode: ['normal', 'powerup', 'megayam'].indexOf(data.mode) >= 0 ? data.mode : 'normal', forfeit: false
+  });
   return Object.assign({ ranked: true, standin: true }, res);
+});
+
+// Last season's reward: credits for the tier the player peaked in. Paid once.
+exports.claimSeasonReward = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const ref = db().ref('ranked/' + uid);
+  const stored = (await ref.once('value')).val();
+  if (!stored) return { reward: 0 };
+  const rec = currentRank(stored);
+  const last = rec.last;
+  if (!last || !last.season || last.claimed) return { reward: 0 };
+
+  const lock = await db().ref('rankedMeta/seasonClaims/' + uid + '/' + last.season)
+    .transaction((cur) => (cur ? undefined : true));
+  if (!lock.committed) return { reward: 0 };
+
+  const tier = tierIndex(Number(last.peak) || Number(last.rating) || RANK_START);
+  const reward = SEASON_REWARDS[tier];
+  const tx = await db().ref('users/' + uid).transaction((curr) => {
+    const u = curr || {};
+    addCredits(u, reward, 'season-' + last.season);
+    return u;
+  });
+  rec.last = Object.assign({}, last, { claimed: true });
+  rec.updatedAt = Date.now();
+  await ref.set(rec);
+  const after = (tx.snapshot && tx.snapshot.val()) || {};
+  return {
+    reward, tier, season: last.season, rating: Number(last.rating) || RANK_START, peak: Number(last.peak) || RANK_START,
+    newRating: rec.rating, credits: (after.creditWallet || {}).credits
+  };
 });
