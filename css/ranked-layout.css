@@ -29,14 +29,14 @@
 }
 .rk-pill .icn { width: 11px; height: 11px; font-size: 11px; color: var(--rk); }
 
-/* On the Find Match button */
-.lobby-btn-find, .mn-cta { position: relative; }
-.rk-find {
-  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px;
-  font: 400 .8rem/1.2 'Bebas Neue', sans-serif; letter-spacing: 1px; color: var(--rk);
-  background: rgba(8,10,26,0.55); border: 1px solid color-mix(in srgb, var(--rk) 60%, transparent);
+/* Rank line in the lobby, above the Find Match button */
+.rk-find { margin: -4px 0 10px; text-align: center; line-height: 1; }
+.rk-find span {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px;
+  font: 400 .8rem/1.2 'Bebas Neue', sans-serif; letter-spacing: 1.4px; color: var(--rk);
+  background: color-mix(in srgb, var(--rk) 12%, transparent); border: 1px solid color-mix(in srgb, var(--rk) 50%, transparent);
 }
+.rk-find b { font-weight: 400; color: #e8ecff; margin-left: 3px; }
 .rk-find .icn { width: 12px; height: 12px; font-size: 12px; color: var(--rk); }
 
 /* Shared progress bar */
