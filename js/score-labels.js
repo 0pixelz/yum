@@ -170,7 +170,11 @@
   function progressForAchievement(ach, stats, unlocked) {
     const done = !!unlocked[ach.id];
     let current = 0, target = 1, label = 'progress';
-    switch (ach.id) {
+    // Achievements that carry their own counter (js/achievements-more.js).
+    if (typeof ach.val === 'function') {
+      try { current = safeNumber(ach.val(stats)); } catch (e) {}
+      target = safeNumber(ach.target) || 1; label = ach.label || 'progress';
+    } else switch (ach.id) {
       case 'first_game': current=safeNumber(stats.gamesPlayed); target=1; label='games'; break;
       case 'first_win': current=safeNumber(stats.gamesWon); target=1; label='wins'; break;
       case 'wins_50_diamond': current=safeNumber(stats.gamesWon); target=50; label='wins'; break;
