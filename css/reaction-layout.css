@@ -145,3 +145,15 @@
   background: radial-gradient(closest-side, rgba(8,10,26,0.86), rgba(8,10,26,0.6) 55%, transparent);
   animation: rxLabelIn .3s ease-out both;
 }
+
+/* ---- Mute reactions, on the scorecard sheet (js/reaction-mute.js) */
+#oppViewer .opp-mod-bar { flex-wrap: wrap; }
+#oppViewer .rx-mute-btn { display: inline-flex; align-items: center; gap: 6px; flex: 1 0 100%; color: #cfd6f5; }
+#oppViewer .rx-mute-ico { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; }
+#oppViewer .rx-mute-ico .icn { width: 15px; height: 15px; font-size: 15px; }
+#oppViewer .rx-mute-btn.rx-muted { color: #ff8094; border-color: rgba(255,128,148,0.55); background: rgba(255,128,148,0.12); }
+#oppViewer .rx-mute-btn.rx-muted .rx-mute-ico::after {
+  content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px;
+  background: currentColor; transform: rotate(-42deg); box-shadow: 0 0 0 1.5px #1a2046;
+}
+#oppViewer .opp-mod-bar.rx-mute-only > :not(.rx-mute-btn) { display: none !important; }
