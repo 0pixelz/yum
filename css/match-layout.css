@@ -752,3 +752,17 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
 .ml-pups-in { display: flex; flex-direction: column; }
 .ml-pups-row.me:first-child { order: 2; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
 .ml-pups-row.me:first-child + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* History pill next to "Return to lobby" (see js/history-btn-layout.js), so
+   it no longer floats over the ROLL button. */
+body.ml-on .ml-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+body.ml-on .ml-links .total-row { flex: 1 0 100%; }
+body.ml-on .ml-links .new-game-btn { width: auto; margin-left: 0; margin-right: 0; }
+body.ml-on #sessionBtn.ml-hist {
+  position: static; inset: auto; z-index: auto; padding: 4px 6px 4px 11px; gap: 6px; font-size: .82rem; letter-spacing: 1.5px;
+  background: rgba(245,166,35,.12); border: 1.5px solid rgba(245,166,35,.5); box-shadow: none; color: #ffd470;
+  transition: transform .12s ease;
+}
+body.ml-on #sessionBtn.ml-hist:active { transform: scale(.94); }
+body.ml-on #sessionBtn.ml-hist .icn { font-size: .8rem; }
+body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; line-height: 18px; font-size: .68rem; padding: 0 5px; }
