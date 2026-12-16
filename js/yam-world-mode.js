@@ -672,6 +672,13 @@
     // Name the opponent, then launch a Power-Up vs-Bot game. botName is a
     // top-level binding shared across the app's scripts.
     botName = stage.bot;
+    // Opponents get sharper as the journey goes on: the first stages
+    // misjudge a lot (easy), the last ones hardly at all.
+    try {
+      const at = STAGES.findIndex(x => x.key === stage.key);
+      const t = STAGES.length > 1 ? Math.max(0, at) / (STAGES.length - 1) : 1;
+      botSlip = 22 - 20 * t;
+    } catch (e) {}
     startVsBot('powerup');
   }
 
