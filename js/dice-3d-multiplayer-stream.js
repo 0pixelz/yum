@@ -146,7 +146,8 @@
     // next active=true opens fresh with the new player's name and dice.
     closeSpectator(true);
     watchedTurnId = oppId;
-    if (!oppId || oppId === playerId) return;
+    // A late turn update can land just after the player left the room.
+    if (!oppId || oppId === playerId || !roomRef) return;
     liveRef = roomRef.child('players/' + oppId + '/live3d');
     liveHandler = function (snap) { handleLiveSnap(snap.val()); };
     liveRef.on('value', liveHandler);

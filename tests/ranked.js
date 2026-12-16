@@ -36,7 +36,7 @@ async function run(browser, base, check) {
   const A = await O.open(browser, base, 'Alice');
   const B = await O.open(browser, base, 'Bobby');
 
-  const chip = await A.waitForFunction(() => !!document.querySelector('.lobby-btn-find .rk-find'), null, { timeout: 10000 }).then(() => true, () => false);
+  const chip = await A.waitForFunction(() => { const c = document.querySelectorAll('.rk-find'); return c.length === 1 && c[0].getBoundingClientRect().width > 0; }, null, { timeout: 10000 }).then(() => true, () => false);
   check('ranked: the Find Match button shows the rank', chip);
 
   check('ranked: matchmaking pairs the two players', await pair(A, B));

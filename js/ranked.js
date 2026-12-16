@@ -146,7 +146,11 @@
   }
 
   function paintLobby() {
-    var btn = document.querySelector('.lobby-btn-find');
+    // The lobby's main Find Match button (menu-layout.js), or the plain one.
+    var btn = document.querySelector('.mn-cta') || document.querySelector('.lobby-btn-find');
+    // Drop a chip left on the hidden plain button from before the menu was built.
+    var stale = document.querySelector('.lobby-btn-find .rk-find');
+    if (stale && btn && !btn.contains(stale)) stale.remove();
     if (btn) {
       var key = tierOf(myRating()).id + ':' + myRating();
       var chip = btn.querySelector('.rk-find');

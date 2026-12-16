@@ -30,7 +30,7 @@
 .rk-pill .icn { width: 11px; height: 11px; font-size: 11px; color: var(--rk); }
 
 /* On the Find Match button */
-.lobby-btn-find { position: relative; }
+.lobby-btn-find, .mn-cta { position: relative; }
 .rk-find {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
   display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px;
