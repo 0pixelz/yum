@@ -198,7 +198,13 @@
     var row = byId('diceRow');
     if (!row) return;
     row.querySelectorAll('.die[data-i]').forEach(function (el) {
+      // Skins write their own glyphs ("\u2744" + digit, circled digits, plain digits).
       var t = el.textContent, v = t.length === 1 ? GLYPHS.indexOf(t) + 1 : 0;
+      if (!v && t) {
+        var last = t.charAt(t.length - 1);
+        if (last >= '1' && last <= '6') v = +last;
+        else { var c = '\u2460\u2461\u2462\u2463\u2464\u2465'.indexOf(last); if (c >= 0) v = c + 1; }
+      }
       if (v > 0) { if (el.getAttribute('data-ml-v') !== String(v)) el.setAttribute('data-ml-v', v); }
       else if (el.hasAttribute('data-ml-v')) el.removeAttribute('data-ml-v');
     });

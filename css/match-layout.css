@@ -313,52 +313,56 @@ body.ml-on #mlTray #botThinkMsg + div { display: none; }
   body.ml-on > header #gameModeBadge { left: 62px; }
 }
 
-/* ── Ivory 3D dice ────────────────────────────────────────────────
-   Classic skin only. The game still writes the die glyph as text (other
-   scripts compare it); match-layout.js mirrors the value into data-ml-v and
-   the face is drawn here: sunken pips in the die's own text colour plus a
-   soft shading layer, so custom per-die colours and the gold held state
-   keep working. Premium skins ([data-die-skin] / other body skins) are
-   left untouched. */
-body.skin-classic .dice-section .die[data-ml-v]:not([data-die-skin]) {
-  font-size: 0 !important;
-  box-shadow: 0 6px 12px rgba(0,0,0,0.45) !important;
-}
-body.skin-classic .dice-section .die[data-ml-v]:not([data-die-skin])::before {
+/* ── Pip dice ─────────────────────────────────────────────────────
+   Every skin. The game still writes the die glyph as text (other scripts
+   compare it); match-layout.js mirrors the value into data-ml-v and the face
+   is drawn here: round pips in the die's own text colour plus a soft shading
+   layer, so each skin's colours, per-die colours and the gold held state keep
+   working. The classic skin gets its ivory finish on top. */
+.dice-section .die[data-ml-v] { font-size: 0 !important; position: relative; }
+.dice-section .die[data-ml-v]::before {
   content: '';
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   --pip: radial-gradient(circle at 50% 50%, currentColor 56%, transparent 62%);
+  --lip: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.16) 56%, transparent 64%);
+  --shade: linear-gradient(145deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.22) 100%);
+  background-repeat: no-repeat;
+  box-shadow: inset -3px -4px 6px rgba(0,0,0,0.22), inset 2px 2px 4px rgba(255,255,255,0.22);
+}
+body.skin-classic .dice-section .die[data-ml-v]:not([data-die-skin]),
+.dice-section .die[data-ml-v][data-die-skin="classic"] { box-shadow: 0 6px 12px rgba(0,0,0,0.45) !important; }
+body.skin-classic .dice-section .die[data-ml-v]:not([data-die-skin])::before,
+.dice-section .die[data-ml-v][data-die-skin="classic"]::before {
   --lip: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.75) 56%, transparent 64%);
   --shade: linear-gradient(145deg, rgba(255,253,240,0.35) 0%, rgba(255,250,225,0.05) 45%, rgba(150,125,60,0.30) 100%);
-  background-repeat: no-repeat;
   box-shadow: inset -3px -4px 6px rgba(0,0,0,0.20), inset 3px 3px 5px rgba(255,255,255,0.85);
 }
-body.skin-classic .dice-section .die[data-ml-v="1"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="1"]::before {
   background-image: var(--pip), var(--lip), var(--shade);
   background-position: 50% 50%, 50% calc(50% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 100% 100%;
 }
-body.skin-classic .dice-section .die[data-ml-v="2"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="2"]::before {
   background-image: var(--pip), var(--pip), var(--lip), var(--lip), var(--shade);
   background-position: 86% 14%, 14% 86%, 86% calc(14% + 1.5px), 14% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
 }
-body.skin-classic .dice-section .die[data-ml-v="3"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="3"]::before {
   background-image: var(--pip), var(--pip), var(--pip), var(--lip), var(--lip), var(--lip), var(--shade);
   background-position: 86% 14%, 50% 50%, 14% 86%, 86% calc(14% + 1.5px), 50% calc(50% + 1.5px), 14% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
 }
-body.skin-classic .dice-section .die[data-ml-v="4"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="4"]::before {
   background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--lip), var(--lip), var(--lip), var(--lip), var(--shade);
   background-position: 14% 14%, 86% 14%, 14% 86%, 86% 86%, 14% calc(14% + 1.5px), 86% calc(14% + 1.5px), 14% calc(86% + 1.5px), 86% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
 }
-body.skin-classic .dice-section .die[data-ml-v="5"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="5"]::before {
   background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--lip), var(--lip), var(--lip), var(--lip), var(--lip), var(--shade);
   background-position: 14% 14%, 86% 14%, 50% 50%, 14% 86%, 86% 86%, 14% calc(14% + 1.5px), 86% calc(14% + 1.5px), 50% calc(50% + 1.5px), 14% calc(86% + 1.5px), 86% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
 }
-body.skin-classic .dice-section .die[data-ml-v="6"]:not([data-die-skin])::before {
+.dice-section .die[data-ml-v="6"]::before {
   background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--lip), var(--lip), var(--lip), var(--lip), var(--lip), var(--lip), var(--shade);
   background-position: 14% 14%, 86% 14%, 14% 50%, 86% 50%, 14% 86%, 86% 86%, 14% calc(14% + 1.5px), 86% calc(14% + 1.5px), 14% calc(50% + 1.5px), 86% calc(50% + 1.5px), 14% calc(86% + 1.5px), 86% calc(86% + 1.5px), 0 0;
   background-size: 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 21% 21%, 100% 100%;
@@ -752,3 +756,17 @@ body.ml-on #botActionPopup .bap-label { color: var(--ml-pop); }
 .ml-pups-in { display: flex; flex-direction: column; }
 .ml-pups-row.me:first-child { order: 2; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.07); }
 .ml-pups-row.me:first-child + .ml-pups-row { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* History pill next to "Return to lobby" (see js/history-btn-layout.js), so
+   it no longer floats over the ROLL button. */
+body.ml-on .ml-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+body.ml-on .ml-links .total-row { flex: 1 0 100%; }
+body.ml-on .ml-links .new-game-btn { width: auto; margin-left: 0; margin-right: 0; }
+body.ml-on #sessionBtn.ml-hist {
+  position: static !important; inset: auto !important; z-index: auto !important; padding: 4px 6px 4px 11px !important; gap: 6px !important; font-size: .82rem !important; letter-spacing: 1.5px !important;
+  background: rgba(245,166,35,.12) !important; border: 1.5px solid rgba(245,166,35,.5) !important; box-shadow: none !important; color: #ffd470 !important;
+  transition: transform .12s ease;
+}
+body.ml-on #sessionBtn.ml-hist:active { transform: scale(.94); }
+body.ml-on #sessionBtn.ml-hist .icn { font-size: .8rem; }
+body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; line-height: 18px; font-size: .68rem; padding: 0 5px; }
