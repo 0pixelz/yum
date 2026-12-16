@@ -212,7 +212,7 @@
       ? `<div class="tdn-streak"><i class="icn icn-flame"></i> ${st.streak}-DAY STREAK${bonusAvailToday ? " · KEEP IT ALIVE" : ""}</div>`
       : '';
 
-    const title = bonusAvailToday ? 'Welcome back — your bonus is waiting' : 'Welcome back to Yamio';
+    const title = bonusAvailToday ? 'Welcome back. Your bonus is waiting' : 'Welcome back to Yamio';
     const sub = bonusAvailToday
       ? 'Two quick things keep your streak going today:'
       : 'Got 3 minutes? A quick game keeps the fun going:';

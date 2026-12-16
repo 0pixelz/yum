@@ -449,7 +449,7 @@
       const pill = document.createElement('div');
       pill.id = 'directJoinPill';
       pill.className = 'direct-join-pill';
-      pill.textContent = `Room ${code} ready — tap JOIN GAME`;
+      pill.textContent = `Room ${code} ready. Tap JOIN GAME`;
       const roomWrap = document.querySelector('.room-code-input-wrap');
       if (roomWrap) roomWrap.insertAdjacentElement('beforebegin', pill);
       else lobby.insertAdjacentElement('afterbegin', pill);

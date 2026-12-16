@@ -55,19 +55,22 @@ async function playTurn(p) {
   await step('server score ' + cat, () => p.waitForFunction(n => categories.filter(c => scores[c.id] !== undefined && scores[c.id] !== null).length > n, before, { timeout: 15000 }));
 }
 
-async function run(browser, base, check) {
+// Two players in a started match, past the roll-off. `label` prefixes the
+// check names; `gameMode` is normal | powerup | megayam.
+async function startMatch(browser, base, check, label, gameMode) {
   const A = await open(browser, base, 'Alice');
   const B = await open(browser, base, 'Bobby');
 
   await A.evaluate(() => { createGame(); });
   await A.waitForFunction(() => typeof roomRef !== 'undefined' && roomRef && Object.keys(allPlayers || {}).length === 1, null, { timeout: 20000 });
   const code = await A.evaluate(() => roomCode);
-  check('online: host creates a room', /^[A-Z0-9]{4,6}$/.test(code || ''), code);
+  check(label + ': host creates a room', /^[A-Z0-9]{4,6}$/.test(code || ''), code);
+  if (gameMode && gameMode !== 'normal') { await A.evaluate(m => setMpGameMode(m), gameMode); await A.waitForTimeout(500); }
 
   await B.locator('#joinCode').fill(code);
   await B.evaluate(() => { joinGame(); });
   const two = p => p.waitForFunction(() => Object.keys(allPlayers || {}).length === 2, null, { timeout: 20000 }).then(() => true, () => false);
-  check('online: second player joins, both see 2 players', (await two(A)) && (await two(B)));
+  check(label + ': second player joins, both see 2 players', (await two(A)) && (await two(B)));
 
   await A.evaluate(() => { startGame(); });
   const fr = p => p.waitForFunction(() => document.getElementById('firstRollOverlay').style.display !== 'none' && typeof frPlayerRoll === 'function', null, { timeout: 15000 });
@@ -82,7 +85,22 @@ async function run(browser, base, check) {
   }
   for (const p of [A, B]) await p.evaluate(() => { try { closeFirstRoll(); } catch (e) {} });
   const gone = p => p.waitForFunction(() => document.getElementById('firstRollOverlay').style.display === 'none', null, { timeout: 15000 }).then(() => true, () => false);
-  check('online: roll-off picks who starts on both screens', started && (await gone(A)) && (await gone(B)));
+  check(label + ': roll-off picks who starts on both screens', started && (await gone(A)) && (await gone(B)));
+  return [A, B];
+}
+
+// Whoever has the turn, or null after ~15s.
+async function whoseTurn(A, B) {
+  for (let w = 0; w < 60; w++) {
+    if (await myTurn(A)) return A;
+    if (await myTurn(B)) return B;
+    await A.waitForTimeout(250);
+  }
+  return null;
+}
+
+async function run(browser, base, check) {
+  const [A, B] = await startMatch(browser, base, check, 'online', 'normal');
 
   // Full game: 13 turns each, every roll and score goes through the server.
   let turns = 0, stuck = '';
@@ -121,7 +139,7 @@ async function run(browser, base, check) {
   await A.context().close(); await B.context().close();
 }
 
-module.exports = { run };
+module.exports = { run, open, startMatch, playTurn, whoseTurn, myTurn, filled };
 
 if (require.main === module) {
   (async () => {

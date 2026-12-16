@@ -681,12 +681,12 @@
 
     const db = await ensureDb();
     if (!db) {
-      lobbyErr('Multiplayer not available — check your internet and reload.');
+      lobbyErr('Multiplayer not available. Check your internet and reload.');
       return;
     }
     const user = await ensureAuth();
     if (!user) {
-      lobbyErr('Sign-in failed — check your internet and reload.');
+      lobbyErr('Sign-in failed. Check your internet and reload.');
       return;
     }
 
@@ -1268,7 +1268,7 @@
       if (!snap.exists()) {
         if (mmReadyShown && !mmReadyHandled) {
           mmReadyHandled = true;
-          handleRemoteCancel('Match canceled — opponent left.');
+          handleRemoteCancel('Match canceled. Opponent left.');
         }
         return;
       }
@@ -1385,7 +1385,7 @@
       setReadyButtonsState('idle');
       setReadyTag('me', 'pending');
       setAvatarStatus('me', null);
-      setReadySub('Could not send accept — try again.');
+      setReadySub('Could not send accept. Try again.');
     }
   }
 
@@ -1416,12 +1416,12 @@
       cleanupMatchmakingState();
       const lobby = el('lobbyOverlay');
       if (lobby) lobby.style.display = 'flex';
-      lobbyErr('Match canceled — accept timed out.');
+      lobbyErr('Match canceled. Accept timed out.');
       return;
     }
     mmReadyHandled = true;
     cancelFindMatch().then(() => {
-      lobbyErr('Match canceled — accept timed out.');
+      lobbyErr('Match canceled. Accept timed out.');
     });
   }
 
@@ -1440,7 +1440,7 @@
       mmReadyDisconnectTimer = null;
       if (!mmActive || mmReadyHandled) return;
       mmReadyHandled = true;
-      handleRemoteCancel('Match canceled — opponent disconnected.');
+      handleRemoteCancel('Match canceled. Opponent disconnected.');
     }, READY_DISCONNECT_GRACE_MS);
   }
 
@@ -1484,7 +1484,7 @@
       const lobby = el('lobbyOverlay');
       if (lobby) lobby.style.display = 'flex';
       const detail = lastErr && (lastErr.code || lastErr.message);
-      lobbyErr('Could not join queue — try again.' + (detail ? ' (' + detail + ')' : ''));
+      lobbyErr('Could not join queue. Try again.' + (detail ? ' (' + detail + ')' : ''));
       return;
     }
 
@@ -1536,7 +1536,7 @@
       if (mmOfferSeen && !mmRole) {
         mmOfferSeen = false;
         clearOfferWaitTimer();
-        handleRemoteCancel('Match canceled — opponent dropped.');
+        handleRemoteCancel('Match canceled. Opponent dropped.');
       }
       return;
     }
@@ -1572,7 +1572,7 @@
 
     if (typeof window.joinGame !== 'function') {
       console.warn('[matchmaking] joinGame missing');
-      handleRemoteCancel('Match canceled — multiplayer unavailable.');
+      handleRemoteCancel('Match canceled. Multiplayer unavailable.');
       return;
     }
 
@@ -1593,7 +1593,7 @@
       // before attaching the ready-check listener; otherwise we'd silently
       // watch an empty path and never show the Accept button.
       if (typeof roomRef === 'undefined' || !roomRef || roomRef.key !== offer.roomCode) {
-        handleRemoteCancel('Match canceled — opponent room unavailable.');
+        handleRemoteCancel('Match canceled. Opponent room unavailable.');
         return;
       }
       watchRoomForReady(offer.roomCode, 'waiter');

@@ -411,7 +411,7 @@ function showPlayerLeftPopup(name, survivingCount) {
   // cancel countdown when we're down to a single player (no game possible).
   if (typeof survivingCount === 'number' && survivingCount >= 2) {
     if (typeof showToast === 'function') {
-      showToast('<i class="icn icn-warn icn-gold"></i> ' + name + ' left — game continues');
+      showToast('<i class="icn icn-warn icn-gold"></i> ' + name + ' left. Game continues');
     }
     return;
   }

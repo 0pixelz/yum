@@ -274,7 +274,7 @@ async function rollDice() {
       const msg = String((err && err.message) || '');
       if (/not your turn/i.test(msg)) showToast("It's not your turn!");
       else if (/no rolls left/i.test(msg)) showToast('No rolls left');
-      else showToast("Couldn't roll — check your connection");
+      else showToast("Couldn't roll. Check your connection");
     } finally {
       _yumRollInFlight = false;
     }
@@ -754,7 +754,7 @@ function holdDesc(initHeld) {
   const kept = initHeld.filter(v=>v>0);
   const reroll = initHeld.filter(v=>v===0).length;
   if(kept.length===0) return 'Re-roll all 5 dice';
-  if(kept.length===5) return 'Keep all — score now!';
+  if(kept.length===5) return 'Keep all. Score now!';
   return `Keep ${diceLabel(initHeld)} · re-roll ${reroll}`;
 }
 
@@ -1257,7 +1257,7 @@ async function createGame() {
     }
     const _db = window.db;
     if(!_db) {
-      showLobbyErr('Multiplayer not available — check your internet and reload.');
+      showLobbyErr('Multiplayer not available. Check your internet and reload.');
       return;
     }
     let _authUser = null;
@@ -1270,7 +1270,7 @@ async function createGame() {
       }
     } catch(e) { console.warn('auth wait failed:', e); }
     if (!_authUser) {
-      showLobbyErr('Sign-in failed — check your internet and reload.');
+      showLobbyErr('Sign-in failed. Check your internet and reload.');
       return;
     }
     // Use firebase auth.uid as the player slot key so a page refresh during a
@@ -1333,9 +1333,9 @@ async function createGame() {
       if (err && err.message === 'timeout') {
         msg = `Timeout creating room (db=${dbPresent}, fb=${connected}). Tap Create to retry.`;
       } else if (err && err.message === 'collision') {
-        msg = 'All tried room codes were taken — tap Create to try again.';
+        msg = 'All tried room codes were taken. Tap Create to try again.';
       } else {
-        msg = `Create failed: ${code} — ${detail} (db=${dbPresent}, fb=${connected})`;
+        msg = `Create failed: ${code}. ${detail} (db=${dbPresent}, fb=${connected})`;
       }
       showLobbyErr(msg, { text: true, holdMs: 15000 });
       try { if (roomRef) { roomRef.off(); } } catch(e) {}
@@ -1396,7 +1396,7 @@ async function joinGame() {
     }
   }
   const _db = window.db;
-  if(!_db) { showLobbyErr('Multiplayer not available — check your internet and reload.'); return; }
+  if(!_db) { showLobbyErr('Multiplayer not available. Check your internet and reload.'); return; }
 
   let _authUser2 = null;
   try {
@@ -1407,7 +1407,7 @@ async function joinGame() {
       ]);
     }
   } catch(e) { console.warn('auth wait failed:', e); }
-  if (!_authUser2) { showLobbyErr('Sign-in failed — check your internet and reload.'); return; }
+  if (!_authUser2) { showLobbyErr('Sign-in failed. Check your internet and reload.'); return; }
   // Use firebase auth.uid as the player slot key (see createGame for rationale).
   playerId = _authUser2.uid;
 
@@ -1583,7 +1583,7 @@ function listenRoom() {
       timerOffBtn.disabled = !isHost;
       if(timerInfo) timerInfo.textContent = timerOn
         ? 'Players have 60s per turn before auto-pick'
-        : 'Take as long as you want — no auto-pick';
+        : 'Take as long as you want. No auto-pick';
     }
 
     // A room whose game isn't started yet (a fresh room, or a rematch path that
@@ -2170,7 +2170,7 @@ function _toastPowerupCard(msg) {
   if (used) {
     eyebrow = used[1] + ' used';
     if (pup) { name = pup.name; sub = trim(text.slice(at + pup.name.length)); }
-    else { const m = /^([^!→(—]+)(.*)$/.exec(used[2]) || [0, used[2], '']; name = m[1].trim(); sub = trim(m[2]); }
+    else { const m = /^([^!→(—.:]+)(.*)$/.exec(used[2]) || [0, used[2], '']; name = m[1].trim(); sub = trim(m[2]); }
   } else {
     name = pup.name;
     sub = at === 0 ? trim(text.slice(pup.name.length)) : text;
@@ -2199,7 +2199,7 @@ function _toastCard(msg) {
   const isTurn = !isErr && !isWin && /your turn|.s turn$/i.test(text);
   const kind = isErr ? 'warn' : isWin ? 'win' : isTurn ? 'go' : 'ok';
   if (!ico) ico = '<i class="icn ' + ({ warn: 'icn-warn', win: 'icn-coin', go: 'icn-dice', ok: 'icn-check' })[kind] + '"></i>';
-  const m = /^(.+?)(?:\s[—–-]\s|:\s|!\s+)(.+)$/.exec(text);
+  const m = /^(.+?)(?:\s[—–-]\s|:\s|!\s+|\.\s+)(.+)$/.exec(text);
   const esc = window.escapeHtml || (x => x);
   const title = m ? m[1] + (/!\s/.test(text.slice(m[1].length, m[1].length + 2)) ? '!' : '') : text;
   const sub = m ? m[2].replace(/^[a-z]/, c => c.toUpperCase()) : '';
@@ -2363,15 +2363,15 @@ confirmScore = async function() {
       else if (/already scored/i.test(msg)) showToast('Category already used');
       else if (/not your turn/i.test(msg)) showToast("It's not your turn!");
       else if (/unauthenticated|sign in required/i.test(msg + ' ' + ((err && err.code) || ''))) {
-        showToast("Couldn't save score — you've been signed out. Reload and rejoin.");
+        showToast("Couldn't save score. You've been signed out. Reload and rejoin.");
       } else if (_YUM_SCORE_FATAL.test(String((err && err.code) || '') + ' ' + msg)) {
         // A definitive server rejection, not a network problem — show the
         // reason so it isn't mistaken for a bad connection.
         const reason = msg.replace(/^.*failed:\s*/i, '').slice(0, 60);
         const safe = (typeof escapeHtml === 'function') ? escapeHtml(reason) : reason.replace(/[<>&]/g, '');
-        showToast("Couldn't save score (" + safe + ") — tap Confirm to retry");
+        showToast("Couldn't save score (" + safe + "). Tap Confirm to retry");
       }
-      else showToast("Couldn't save score — check your connection and tap Confirm again");
+      else showToast("Couldn't save score. Check your connection and tap Confirm again");
     } finally {
       _yumScoreInFlight = false;
     }
@@ -2558,6 +2558,7 @@ function chooseBotMode(mode) {
   window.__yumQuickMatchAvatarId = null;
   botName = 'Bot';
   botSlip = BOT_LEVELS[getBotLevel()];
+  window.__botGameLevel = getBotLevel();
   startVsBot(mode);
 }
 
@@ -2693,7 +2694,7 @@ function renderBotLeaderboard() {
       <div style="width:8px"></div>
       ${botLbAvatar}
       <div class="lb-name-col">
-        <div class="lb-name">${botName} ${!playerTurn?'<i class="icn icn-dice icn-gold"></i>':''} <span style="font-size:0.65rem;color:var(--muted)"><i class="icn icn-eye"></i> tap</span></div>
+        <div class="lb-name">${botName}${botLevelNow()?` <span class="lb-level lb-level-${botLevelNow()}">${botLevelNow().toUpperCase()}</span>`:''} ${!playerTurn?'<i class="icn icn-dice icn-gold"></i>':''} <span style="font-size:0.65rem;color:var(--muted)"><i class="icn icn-eye"></i> tap</span></div>
         ${botPupHtml}
       </div>
       <div class="lb-filled">${bFilled}/13</div>
@@ -2739,8 +2740,38 @@ const BOT_LEVEL_KEY = 'yamio_bot_level';
 const BOT_LEVELS = { easy: 22, normal: 9, hard: 0 };   // about 140 / 170 / 194 points a game
 function getBotLevel() { try { const l = localStorage.getItem(BOT_LEVEL_KEY); return BOT_LEVELS[l] !== undefined ? l : 'normal'; } catch (e) { return 'normal'; } }
 function setBotLevel(l) { if (BOT_LEVELS[l] === undefined) return; try { localStorage.setItem(BOT_LEVEL_KEY, l); } catch (e) {} syncBotLevelUi(); }
+// Level of the bot in the current game, or null when it is not a plain bot
+// game (Quick Match opponent, Yam World stage).
+function botLevelNow() {
+  if (!botMode || window.__yumQuickMatch || window.yamWorldActive) return null;
+  return BOT_LEVELS.hasOwnProperty(window.__botGameLevel) ? window.__botGameLevel : null;
+}
+// Win / loss record against each bot level, kept on this device.
+const BOT_LEVEL_STATS_KEY = 'yamio_bot_level_stats';
+function getBotLevelStats() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(BOT_LEVEL_STATS_KEY) || 'null'); } catch (e) {}
+  s = (s && typeof s === 'object') ? s : {};
+  Object.keys(BOT_LEVELS).forEach(k => { const r = s[k] || {}; s[k] = { w: r.w | 0, l: r.l | 0, t: r.t | 0 }; });
+  return s;
+}
+function recordBotLevelResult(pTotal, bTotal) {
+  const lvl = botLevelNow();
+  if (!lvl || window.__botLevelCountedFor === botScores) return;   // once per game
+  window.__botLevelCountedFor = botScores;
+  const s = getBotLevelStats();
+  s[lvl][pTotal > bTotal ? 'w' : pTotal < bTotal ? 'l' : 't']++;
+  try { localStorage.setItem(BOT_LEVEL_STATS_KEY, JSON.stringify(s)); } catch (e) {}
+  syncBotLevelUi();
+}
 function syncBotLevelUi() {
   const cur = getBotLevel();
+  const rec = document.getElementById('botLevelRec');
+  if (rec) {
+    const r = getBotLevelStats()[cur], n = r.w + r.l + r.t;
+    const name = cur.charAt(0).toUpperCase() + cur.slice(1);
+    rec.textContent = n ? name + ' bot: ' + r.w + (r.w === 1 ? ' win' : ' wins') + ', ' + r.l + (r.l === 1 ? ' loss' : ' losses') + (r.t ? ', ' + r.t + (r.t === 1 ? ' tie' : ' ties') : '')
+                        : name + ' bot: no games yet';
+  }
   document.querySelectorAll('.bot-level-btn').forEach(b => {
     const on = b.getAttribute('data-level') === cur;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -3155,6 +3186,7 @@ function showBotGameOver() {
     { name: playerName, score: pTotal, isMe: true },
     { name: botName,    score: bTotal, isMe: false }
   ].sort((a,b) => b.score - a.score);
+  try { recordBotLevelResult(pTotal + ((typeof powerupMode !== 'undefined' && powerupMode) ? (Number(window.__yumScoreBonus) || 0) : 0), bTotal); } catch (e) {}
   setTimeout(() => showGameOver(players), 600);
 }
 
@@ -3353,7 +3385,7 @@ function showOpponentDiceInRoller(liveDice, oppName) {
     }
   }
 
-  let rollText = `${oppName} — Roll ${rollNum} / 3`;
+  let rollText = `${oppName}: Roll ${rollNum} / 3`;
   if (typeof powerupMode !== 'undefined' && powerupMode) {
     const oppPup = allPlayers[currentTurnId]?.livePowerups;
     if (oppPup?.pending) {

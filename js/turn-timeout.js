@@ -110,7 +110,7 @@
   function onTimeout() {
     if (!isPlayerTurn() || !gameInProgress()) return;
     if (typeof showToast === 'function') {
-      showToast('<i class="icn icn-bolt"></i> Time\'s up — auto-picking a score');
+      showToast('<i class="icn icn-bolt"></i> Time\'s up. Auto-picking a score');
     }
     autoPickScore();
   }

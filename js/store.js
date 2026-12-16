@@ -671,7 +671,7 @@
         : '';
 
       pickerHTML = `<div class="per-die-picker open">
-        <div class="per-die-picker-label">Die ${selectedPerDieIndex + 1} skin — tap to assign:</div>
+        <div class="per-die-picker-label">Die ${selectedPerDieIndex + 1} skin. Tap to assign:</div>
         <div class="per-die-swatches">${swatches}${resetBtn}</div>
       </div>`;
     }
@@ -799,7 +799,7 @@
     }
 
     if (!window.YumCloud || typeof window.YumCloud.purchaseSkin !== 'function') {
-      if (typeof showToast === 'function') showToast('Store unavailable — reload and try again');
+      if (typeof showToast === 'function') showToast('Store unavailable. Reload and try again');
       return;
     }
 
@@ -819,7 +819,7 @@
       if (typeof window.hydrateYumCreditsFromFirebase === 'function') {
         try { await window.hydrateYumCreditsFromFirebase(); } catch (e) {}
       }
-      if (typeof showToast === 'function') showToast('Purchase failed — not enough credits');
+      if (typeof showToast === 'function') showToast('Purchase failed. Not enough credits');
       return;
     }
 

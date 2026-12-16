@@ -13,7 +13,13 @@ async function open(browser, base, name) {
   p.on('pageerror', e => p.__errs.push(name + ': ' + String(e).slice(0, 160)));
   await p.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), r => r.abort());
   await p.route(/\.(png|jpg|jpeg|webp|mp3|ogg|woff2?)(\?|$)/, r => r.abort());
+  // Keep each simulated player light: no animations, no 3D engine, no canvas
+  // work. Matchmaking itself is untouched.
+  await p.route(/(dice-3d|three|cannon|confetti)[^/]*\.js(\?|$)/, r => r.abort());
   await p.addInitScript(() => {
+    const st = document.createElement('style');
+    st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;backdrop-filter:none!important;filter:none!important;box-shadow:none!important}';
+    document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st));
     localStorage.setItem('yamio_daily_nudge_date', new Date().toISOString().slice(0, 10));
     localStorage.setItem('yamio_coach_done', '1');
   });
@@ -30,24 +36,29 @@ async function run(browser, base, check, opts) {
   for (let i = 0; i < N; i += 4) pages.push(...await Promise.all([0, 1, 2, 3].filter(k => i + k < N).map(k => open(browser, base, 'P' + String(i + k).padStart(2, '0')))));
 
   const t0 = Date.now();
-  await Promise.all(pages.map(async (p, i) => {
+  const inRoom = {};
+  const res = await Promise.all(pages.map(async (p, i) => {
+    // Each player arrives, searches and accepts on their own schedule.
     if (opts.stagger) await p.waitForTimeout(Math.floor(Math.random() * opts.stagger));
     p.__mode = modes(i); p.__t = Date.now();
     await p.evaluate(m => { window.findMatch(m); }, p.__mode);
-  }));
-
-  // Everyone accepts as soon as the ready check shows. Stop before the
-  // Quick Match stand-in would step in (35s).
-  const res = await Promise.all(pages.map(async p => {
-    const ready = await p.waitForFunction(() => getComputedStyle(document.getElementById('mmReadyOverlay')).display !== 'none', null, { timeout: 30000 }).then(() => true, () => false);
+    const ready = await p.waitForFunction(() => getComputedStyle(document.getElementById('mmReadyOverlay')).display !== 'none', null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
     const tReady = Date.now() - p.__t;
     if (!ready) return { name: p.__name, mode: p.__mode, ready: false, log: p.__log, dbg: await p.evaluate(() => [getComputedStyle(document.getElementById('mmSearchOverlay')).display, (document.getElementById('lobbyErr') || {}).innerText].join('|')) };
     const opp = await p.evaluate(() => (document.getElementById('mmReadyOppName') || {}).innerText);
     await p.waitForTimeout(300 + Math.floor(Math.random() * 900));
     await p.evaluate(() => { window.mmAcceptMatch(); });
     const inGame = await p.waitForFunction(() => typeof mpMode !== 'undefined' && mpMode && !window.__yumQuickMatch && Object.keys(allPlayers || {}).length === 2 &&
-      getComputedStyle(document.getElementById('mmReadyOverlay')).display === 'none', null, { timeout: 25000 }).then(() => true, () => false);
+      getComputedStyle(document.getElementById('mmReadyOverlay')).display === 'none', null, { timeout: 25000, polling: 200 }).then(() => true, () => false);
     const info = await p.evaluate(() => ({ dbg: [document.getElementById('mmReadySub').innerText, getComputedStyle(document.getElementById('mmReadyOverlay')).display, getComputedStyle(document.getElementById('mmSearchOverlay')).display, getComputedStyle(document.getElementById('lobbyOverlay')).display, (document.getElementById('lobbyErr') || {}).innerText, typeof mpMode !== 'undefined' && mpMode].join('|'), room: roomCode, me: playerId, ids: Object.keys(allPlayers || {}).sort(), qm: !!window.__yumQuickMatch, mode: (typeof powerupMode !== 'undefined' && powerupMode) ? 'powerup' : (window.megaYamMode ? 'megayam' : 'normal') }));
+    // Free the CPU as soon as a pair is confirmed in its game, so finished
+    // matches don't slow down the players still searching.
+    if (inGame && info.room) {
+      const other = inRoom[info.room];
+      const stop = q => { q.__done = true; q.context().close().catch(() => {}); };
+      if (other) { stop(other); stop(p); }
+      else { inRoom[info.room] = p; setTimeout(() => { if (!p.__done) stop(p); }, 12000); }
+    }
     return Object.assign({ opp, log: p.__log, name: p.__name, mode: p.__mode, ready: true, tReady, inGame, tGame: Date.now() - p.__t }, info);
   }));
 
@@ -63,9 +74,9 @@ async function run(browser, base, check, opts) {
   check(label + ': everyone who can be paired gets into a game', ok.length === expected, ok.length + '/' + expected + ' in a game, not paired: ' + res.filter(r => !(r.ready && r.inGame)).map(r => r.name + '(' + r.mode + (r.ready ? ',ready but no game' : '') + ')').join(' '));
   check(label + ': every room has exactly two different players of the same mode', badRooms.length === 0 && wrongMode.length === 0, Object.keys(rooms).length + ' rooms' + (badRooms.length ? ', bad: ' + badRooms.map(b => b[0]).join(' ') : ''));
   check(label + ': time to find an opponent', pct(0.5) < 15000, 'median ' + (pct(0.5) / 1000).toFixed(1) + 's, slowest ' + ((times[times.length - 1] || 0) / 1000).toFixed(1) + 's');
-  const errs = [].concat(...pages.map(p => p.__errs));
+  const errs = [].concat(...pages.map(p => p.__errs)).filter(e => !/Target closed|has been closed/.test(e));
   check(label + ': no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
-  await Promise.all(pages.map(p => p.context().close()));
+  await Promise.all(pages.map(p => p.context().close().catch(() => {})));
   return Date.now() - t0;
 }
 

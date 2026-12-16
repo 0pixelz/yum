@@ -243,14 +243,14 @@
   <input class="lobby-input" id="playerName" placeholder="Username" maxlength="16" autocomplete="off">
   <div id="lobbyErr" class="lobby-err"></div>
   <button class="lobby-btn lobby-btn-create" onclick="createGame()" style="white-space:nowrap;font-size:0.85rem"><svg class="mp-dice-icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px;pointer-events:none"><rect x="2" y="14" width="8" height="8" rx="1.4" fill="#fff"/><circle cx="4" cy="16" r="0.8" fill="#c0392b"/><circle cx="6" cy="18" r="0.8" fill="#c0392b"/><circle cx="8" cy="20" r="0.8" fill="#c0392b"/><rect x="8" y="8" width="8" height="8" rx="1.4" fill="#fff" stroke="rgba(192,57,43,0.35)" stroke-width="0.5"/><circle cx="10" cy="10" r="0.8" fill="#c0392b"/><circle cx="14" cy="14" r="0.8" fill="#c0392b"/><rect x="14" y="2" width="8" height="8" rx="1.4" fill="#fff" stroke="rgba(192,57,43,0.35)" stroke-width="0.5"/><circle cx="18" cy="6" r="0.95" fill="#c0392b"/></svg>CREATE MULTIPLAYER GAME</button>
-  <div class="lobby-divider">— OR JOIN —</div>
+  <div class="lobby-divider">OR JOIN</div>
   <div class="room-code-input-wrap">
     <input class="lobby-input" id="joinCode" placeholder="Room Code" maxlength="4" style="text-transform:uppercase;letter-spacing:6px;font-size:1.4rem">
   </div>
   <button class="lobby-btn lobby-btn-join" onclick="joinGame()"><i class="icn icn-players"></i> JOIN GAME</button>
-  <div class="lobby-divider">— OR —</div>
+  <div class="lobby-divider">OR</div>
   <button class="lobby-btn lobby-btn-find" onclick="openFindMatchModeChoice()"><i class="icn icn-players"></i> FIND MATCH (1v1)</button>
-  <div class="lobby-divider">— OR —</div>
+  <div class="lobby-divider">OR</div>
   <button class="lobby-btn lobby-btn-bot" onclick="openBotModeChoice()"><i class="icn icn-bot"></i> PLAY VS BOT</button>
   <button class="lobby-btn lobby-btn-yamworld" onclick="openYamWorld()"><svg class="yw-btn-logo" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:4px"><circle cx="12" cy="11" r="6.5" fill="#ffffff"/><circle cx="9.7" cy="9" r="2.1" fill="#ffffff" opacity="0.55"/><ellipse cx="12" cy="12" rx="11" ry="3.6" fill="none" stroke="#ffffff" stroke-width="1.7" transform="rotate(-20 12 12)"/></svg> YAM WORLD</button>
   <button class="lobby-btn lobby-btn-howto" onclick="openHowToPlay()"><i class="icn icn-orb"></i> HOW TO PLAY</button>
@@ -274,6 +274,7 @@
       <button type="button" class="bot-level-btn" data-level="normal" onclick="setBotLevel('normal')">NORMAL</button>
       <button type="button" class="bot-level-btn" data-level="hard" onclick="setBotLevel('hard')">HARD</button>
     </div>
+    <div class="bot-level-rec" id="botLevelRec"></div>
     <div class="pup-picker-grid">
       <button class="pup-pick-btn" onclick="chooseBotMode('normal')" style="--pup-col:#4ecdc4">
         <div class="pup-pick-icon"><i class="icn icn-gamepad"></i></div>
@@ -293,7 +294,7 @@
         <div class="pup-pick-icon"><i class="icn icn-trophy"></i></div>
         <div class="pup-pick-info">
           <div class="pup-pick-name">Mega Yam Game</div>
-          <div class="pup-pick-desc">Pro scoring — YAM 50 pts, +100 for each extra YAM</div>
+          <div class="pup-pick-desc">Pro scoring: YAM 50 pts, +100 for each extra YAM</div>
         </div>
       </button>
     </div>
@@ -325,7 +326,7 @@
         <div class="pup-pick-icon"><i class="icn icn-trophy"></i></div>
         <div class="pup-pick-info">
           <div class="pup-pick-name">Mega Yam 1v1</div>
-          <div class="pup-pick-desc">Pro scoring — YAM 50 pts, +100 for each extra YAM</div>
+          <div class="pup-pick-desc">Pro scoring: YAM 50 pts, +100 for each extra YAM</div>
         </div>
       </button>
     </div>

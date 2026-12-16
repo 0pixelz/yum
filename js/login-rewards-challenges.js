@@ -389,7 +389,7 @@
       return;
     }
     if (!window.YumCloud || typeof window.YumCloud.claimDailyChallenge !== 'function') {
-      if (window.showToast) showToast('Challenges unavailable — reload and try again');
+      if (window.showToast) showToast('Challenges unavailable. Reload and try again');
       return;
     }
 

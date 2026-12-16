@@ -138,7 +138,7 @@
       .ach-card .ach-mini-label{margin-top:5px;font-size:.64rem;font-weight:800;color:var(--muted);letter-spacing:.5px}
       .ach-card.unlocked .ach-mini-label{color:var(--green)}
       .diamond-badge{display:inline-flex;align-items:center;margin-left:5px;font-size:.78em;letter-spacing:1px;filter:drop-shadow(0 0 5px rgba(91,199,255,.55))}
-      /* "Your turn" — compact popup pinned to the bottom, snappy slide-up. */
+      /* "Your turn". Compact popup pinned to the bottom, snappy slide-up. */
       #yourTurnPop{align-items:flex-end!important;justify-content:center!important;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 96px)!important;pointer-events:none!important}
       #yourTurnPop .your-turn-box{margin:0 auto!important;max-width:min(78vw,300px)!important;padding:9px 20px!important;border-radius:16px!important;animation:turnPopBottom .2s cubic-bezier(.34,1.56,.64,1) forwards!important}
       #yourTurnPop .your-turn-emoji{font-size:1.25rem!important;margin-bottom:0!important;display:inline-block!important}
