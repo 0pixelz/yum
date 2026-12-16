@@ -173,6 +173,13 @@
     'transform="rotate(-20 12 12)"/></svg>';
 
   // Padlock mark shown on locked planets.
+  const ROCKET_SVG =
+    '<svg class="yw-rocket" viewBox="0 0 32 32" aria-hidden="true">' +
+    '<path class="yw-flame" d="M12 24c0 3 2 6 4 7 2-1 4-4 4-7z" fill="#f5a623"/>' +
+    '<path d="M16 1c5 4 7 10 7 15v8H9v-8c0-5 2-11 7-15z" fill="#eef2ff"/>' +
+    '<path d="M16 1c2.6 2 4.4 4.700 5.500 7.500h-11C11.600 5.700 13.400 3 16 1z" fill="#e94560"/>' +
+    '<circle cx="16" cy="14" r="3.200" fill="#4ecdc4" stroke="#1a2350" stroke-width="1.400"/>' +
+    '<path d="M9 17l-5 6v4l5-3zM23 17l5 6v4l-5-3z" fill="#e94560"/></svg>';
   const LOCK_SVG =
     '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-2px">' +
     '<rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="#dbe3ff"/>' +
@@ -392,16 +399,18 @@
       <div class="yw-sheet yw-sheet-space">
         <div class="yw-head">
           <div class="yw-title">${PLANET_LOGO} YAM WORLD</div>
-          <button class="yw-close" id="ywMapClose"><i class="icn icn-close"></i></button>
+          <button class="yw-close" id="ywMapClose" aria-label="Close"><i class="icn icn-close"></i></button>
         </div>
-        <div class="yw-credit-box">
-          <div>
-            <div class="yw-credit-label">Blast across the worlds — beat stages to earn credits</div>
-            <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Spend them in the shop on power-ups</div>
+        <div class="yw-hero" id="ywHero">
+          <div class="yw-hero-orb" id="ywHeroOrb"></div>
+          <div class="yw-hero-main">
+            <div class="yw-hero-name" id="ywHeroName"></div>
+            <div class="yw-hero-bar"><i id="ywHeroFill"></i></div>
+            <div class="yw-hero-sub" id="ywHeroSub"></div>
           </div>
-          <div style="display:flex;align-items:center;gap:12px">
-            <div class="yw-credit-value" id="ywMapCredits">0</div>
-            <button class="yw-shop-btn" id="ywOpenShop"><i class="icn icn-palette"></i> SHOP</button>
+          <div class="yw-hero-side">
+            <div class="yw-wallet"><i class="icn icn-coin"></i><b class="yw-credit-value" id="ywMapCredits">0</b></div>
+            <button class="yw-shop-btn" id="ywOpenShop"><i class="icn icn-bolt"></i> SHOP</button>
           </div>
         </div>
         <div id="ywWorldTabsHost"></div>
@@ -458,7 +467,7 @@
     const w = WORLDS[wi];
     if (!w) return;
     if (w.firstKey > state.unlocked) {
-      if (typeof showToast === 'function') showToast(`${w.name} is locked — beat ${WORLDS[wi - 1].name} first!`);
+      if (typeof showToast === 'function') showToast(`${w.name} is locked. Beat ${WORLDS[wi - 1].name} first!`);
       return;
     }
     selectedWorldIdx = wi;
@@ -484,84 +493,65 @@
     const sel = shownWorldIdx();
     const world = WORLDS[sel];
     if (tabsHost) tabsHost.innerHTML = `<div class="yw-worlds">${renderWorldTabs(sel)}</div>`;
-    path.style.backgroundColor = world.tint;
 
     const stages = world.stages;
-    const n = stages.length;
-    const topPad = 78, gap = 128, amp = 26, baseSize = 58, bossSize = 84;
+    const done = stages.filter(st => state.cleared[st.key]).length;
+    const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
+    set('ywHeroOrb', el => { el.style.background = world.orb; });
+    set('ywHeroName', el => { el.textContent = world.name; });
+    set('ywHeroFill', el => { el.style.width = Math.round(done / stages.length * 100) + '%'; });
+    set('ywHeroSub', el => { el.textContent = done + ' of ' + stages.length + ' stages cleared'; });
 
-    // Geometry: planets wind down the scene on a sine path, first stage at top.
-    const pts = stages.map((st, i) => ({
-      st, i,
-      leftPct: 50 + amp * Math.sin(i * 0.95 + 0.6),
-      top: topPad + i * gap,
-      size: st.isBoss ? bossSize : baseSize
-    }));
-    const height = topPad + (n - 1) * gap + bossSize / 2 + 46;
-
-    // Dotted trail between consecutive planets.
-    let dots = '';
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1], steps = 6;
-      for (let s = 1; s <= steps; s++) {
-        const t = s / (steps + 1);
-        const l = a.leftPct + (b.leftPct - a.leftPct) * t;
-        const tp = a.top + (b.top - a.top) * t;
-        dots += `<div class="yw-dot" style="left:${l.toFixed(2)}%;top:${tp.toFixed(1)}px"></div>`;
-      }
-    }
-
-    // Planets + labels.
+    // Flight plan: one row per stage, planets on a rail down the left.
+    const cur = currentStage();
     const bossLabel = sel === WORLDS.length - 1 ? 'FINAL BOSS' : 'WORLD BOSS';
-    const nodes = pts.map(p => {
-      const st = p.st;
+    const rows = stages.map((st, i) => {
       const cleared = !!state.cleared[st.key];
       const unlocked = st.key <= state.unlocked;
-      const isCurrent = unlocked && !cleared;
-      const grad = st.isBoss ? world.boss : world.planets[p.i % world.planets.length];
-      const cls = ['yw-planet',
+      const isCurrent = cur.key === st.key && unlocked && !cleared;
+      const grad = st.isBoss ? world.boss : world.planets[i % world.planets.length];
+      const cls = ['yw-row',
         cleared ? 'cleared' : '', isCurrent ? 'current' : '', !unlocked ? 'locked' : '',
-        st.isBoss ? 'yw-planet-boss' : ''].filter(Boolean).join(' ');
+        st.isBoss ? 'boss' : ''].filter(Boolean).join(' ');
       const face = cleared ? '<i class="icn icn-check"></i>' : (unlocked ? st.local : LOCK_SVG);
       const onclick = unlocked ? `onclick="yamWorldPlay(${st.key})"` : '';
       const rewardN = cleared ? REPEAT_REWARD : st.reward;
-      const status = !unlocked ? 'Locked' : (cleared ? 'Cleared · replay' : 'Tap to launch');
       const armed = botLoadoutForStage(st.key).length;
-      const armedTag = armed > 0 ? ` · <span style="white-space:nowrap"><i class="icn icn-bolt"></i>×${armed}</span>` : '';
-      const labelTop = p.top + p.size / 2 + 9;
-
-      const planet = `<div class="${cls}" ${onclick}
-        style="left:${p.leftPct.toFixed(2)}%;top:${p.top}px;width:${p.size}px;height:${p.size}px;background:${grad}">
-        <span class="yw-planet-num">${face}</span></div>`;
-      const label = `<div class="yw-plabel" style="left:${p.leftPct.toFixed(2)}%;top:${labelTop}px">
-        <div class="yw-plabel-vs">Human vs ${escapeName(st.bot)}</div>
-        <div class="yw-plabel-sub">Stage ${st.local} · ${st.isBoss ? bossLabel : escapeName(st.title)}${armedTag}</div>
-        <div class="yw-plabel-reward"><i class="icn icn-coin"></i> ${rewardN} · ${status}</div></div>`;
-      return planet + label;
+      const action = !unlocked ? `<span class="yw-act yw-act-lock">${LOCK_SVG}</span>`
+        : cleared ? '<span class="yw-act yw-act-replay">REPLAY</span>'
+        : '<span class="yw-act yw-act-go">LAUNCH</span>';
+      return `<div class="${cls}" ${onclick} style="--i:${i}">
+        <div class="yw-rail"><div class="yw-planet" style="background:${grad}"><span class="yw-planet-num">${face}</span></div>${isCurrent ? ROCKET_SVG : ''}</div>
+        <div class="yw-card">
+          <div class="yw-card-main">
+            ${st.isBoss ? `<div class="yw-boss-tag">${bossLabel}</div>` : ''}
+            <div class="yw-card-name">vs ${escapeName(st.bot)}</div>
+            <div class="yw-card-sub">Stage ${st.local} · ${escapeName(st.title)}</div>
+            <div class="yw-card-chips">
+              <span class="yw-tag yw-tag-coin"><i class="icn icn-coin"></i> ${rewardN}</span>
+              ${armed > 0 ? `<span class="yw-tag yw-tag-pup" title="Power-ups your opponent starts with"><i class="icn icn-bolt"></i> ×${armed}</span>` : ''}
+              ${cleared ? '<span class="yw-tag yw-tag-done">CLEARED</span>' : ''}
+            </div>
+          </div>
+          ${action}
+        </div>
+      </div>`;
     }).join('');
 
-    // Rocket parked at the campaign's current stage — only in its own world.
-    const cur = currentStage();
-    let rocket = '', scrollTop = 0;
-    if (cur.world === sel) {
-      const cp = pts[cur.local - 1];
-      rocket = `<div class="yw-rocket" style="left:${(cp.leftPct + 10).toFixed(2)}%;top:${cp.top - 4}px">🚀</div>`;
-      scrollTop = Math.max(0, cp.top - 170);
-    }
-
-    // Destination marker: the next world to reach (champion badge on the last).
+    // What comes after this world.
     const nextW = WORLDS[sel + 1];
-    const decor = nextW
-      ? `<div class="yw-moon" style="background:${nextW.orb}"></div><div class="yw-moon-label">${nextW.name}</div>`
-      : `<div class="yw-moon" style="background:radial-gradient(circle at 34% 30%, #fff2b8 0%, #f5a623 55%, #7a4a05 100%)"></div><div class="yw-moon-label">GRAND CHAMPION</div>`;
+    const dest = nextW
+      ? `<div class="yw-dest"><span class="yw-dest-orb" style="background:${nextW.orb}"></span><div><small>NEXT STOP</small><b>${nextW.name}</b></div></div>`
+      : `<div class="yw-dest yw-dest-champ"><span class="yw-dest-orb"></span><div><small>THE END OF THE ROAD</small><b>GRAND CHAMPION</b></div></div>`;
 
-    path.style.height = height + 'px';
-    path.innerHTML = decor + dots + nodes + rocket;
+    path.style.height = '';
+    path.innerHTML = rows + dest;
 
     // Bring the current stage into view.
     setTimeout(() => {
       const sheet = document.querySelector('#yamWorldOverlay .yw-sheet');
-      if (sheet) sheet.scrollTop = scrollTop;
+      const row = path.querySelector('.yw-row.current');
+      if (sheet) sheet.scrollTop = row && cur.world === sel ? Math.max(0, row.offsetTop - 200) : 0;
     }, 30);
   }
 
@@ -616,7 +606,7 @@
         }).join('');
         loadoutEl.innerHTML = `<div class="yw-loadout-title">LOADOUT FOR YOUR NEXT STAGE</div><div class="yw-loadout-chips">${chips}</div>`;
       } else {
-        loadoutEl.innerHTML = `<div class="yw-loadout-title">LOADOUT FOR YOUR NEXT STAGE</div><div class="yw-loadout-empty">Empty — buy power-ups below to bring them into your next game.</div>`;
+        loadoutEl.innerHTML = `<div class="yw-loadout-title">LOADOUT FOR YOUR NEXT STAGE</div><div class="yw-loadout-empty">Empty. Buy power-ups below to bring them into your next game.</div>`;
       }
     }
 
@@ -656,7 +646,7 @@
   function playStage(k) {
     const stage = STAGES.find(s => s.key === k);
     if (!stage) return;
-    if (k > state.unlocked) { if (typeof showToast === 'function') showToast('Locked — clear the earlier stages first!'); return; }
+    if (k > state.unlocked) { if (typeof showToast === 'function') showToast('Locked. Clear the earlier stages first!'); return; }
     if (!_requireName()) return;
 
     // Close the campaign overlays.

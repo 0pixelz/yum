@@ -1,0 +1,127 @@
+/* Yam World: full-height space sheet, world hero with progress, and a
+   flight plan (planets on a rail, one card per stage). Markup comes from
+   js/yam-world-mode.js; these rules sit on top of the ones it injects. */
+#yamWorldOverlay, #yamWorldShopOverlay { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#yamWorldOverlay .yw-sheet, #yamWorldShopOverlay .yw-sheet {
+  position: relative; height: 94dvh; max-height: 94dvh; padding: 14px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 45% at 50% 0%, #26327a 0%, #121a44 48%, #080d26 100%);
+  border: 0; border-top: 2px solid rgba(245,166,35,.6); box-shadow: 0 -18px 50px rgba(0,0,0,.6);
+  font-family: 'Nunito', sans-serif; color: #fff;
+}
+#yamWorldOverlay.open .yw-sheet, #yamWorldShopOverlay.open .yw-sheet { animation: ywSheet .4s cubic-bezier(.2,.9,.3,1.1) both; }
+@keyframes ywSheet { from { transform: translateY(60px); opacity: 0; } }
+/* Stars scroll with the content */
+#yamWorldOverlay .yw-sheet {
+  background-image:
+    radial-gradient(1.6px 1.6px at 20px 30px, #fff, transparent), radial-gradient(1.2px 1.2px at 130px 90px, rgba(200,220,255,.9), transparent),
+    radial-gradient(1.4px 1.4px at 250px 50px, #fff, transparent), radial-gradient(1px 1px at 330px 150px, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 80px 190px, rgba(255,240,200,.9), transparent), radial-gradient(1.1px 1.1px at 200px 230px, #fff, transparent),
+    radial-gradient(1.3px 1.3px at 300px 280px, rgba(200,220,255,.9), transparent), radial-gradient(1px 1px at 40px 300px, #fff, transparent),
+    radial-gradient(120% 45% at 50% 0%, #26327a 0%, #121a44 48%, #080d26 100%);
+  background-size: 360px 320px, 360px 320px, 360px 320px, 360px 320px, 360px 320px, 360px 320px, 360px 320px, 360px 320px, 100% 100%;
+  background-attachment: local, local, local, local, local, local, local, local, scroll;
+}
+.yw-head { margin-bottom: 12px; }
+#yamWorldOverlay .yw-title, #yamWorldShopOverlay .yw-title { display: flex; align-items: center; gap: 8px; font-size: 1.75rem; letter-spacing: 3px; color: #ffd470; }
+#yamWorldOverlay .yw-title svg { width: 1.1em; height: 1.1em; margin: 0; animation: ywTilt 5s ease-in-out infinite; }
+@keyframes ywTilt { 50% { transform: rotate(-14deg) scale(1.08); } }
+#yamWorldOverlay .yw-close, #yamWorldShopOverlay .yw-close { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.09); color: #c3cbee; font-size: .95rem; }
+
+/* Hero: the world you are in, how far along, and your credits */
+.yw-hero { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 12px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); border: 1.5px solid rgba(255,255,255,.14); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+#yamWorldOverlay.open .yw-hero { animation: ywRise .45s .08s ease-out both; }
+@keyframes ywRise { from { opacity: 0; transform: translateY(14px); } }
+.yw-hero-orb { position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%; box-shadow: inset -7px -9px 14px rgba(0,0,0,.5), 0 0 22px rgba(120,150,255,.55); animation: ywFloat 4s ease-in-out infinite; }
+.yw-hero-orb::after { content: ''; position: absolute; left: -9px; right: -9px; top: 50%; height: 15px; margin-top: -7px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); border-top-color: transparent; transform: rotate(-18deg); }
+@keyframes ywFloat { 50% { transform: translateY(-4px); } }
+.yw-hero-main { flex: 1; min-width: 0; }
+.yw-hero-name { font: 400 1.45rem/1 'Bebas Neue', cursive; letter-spacing: 2px; }
+.yw-hero-bar { height: 8px; margin: 7px 0 5px; border-radius: 4px; background: rgba(255,255,255,.13); overflow: hidden; }
+.yw-hero-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #4ecdc4, #ffd470); transition: width .7s cubic-bezier(.2,.8,.2,1); }
+.yw-hero-sub { font-size: .72rem; font-weight: 800; color: #aab4e0; }
+.yw-hero-side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.yw-wallet { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(245,166,35,.14); border: 1.5px solid rgba(245,166,35,.5); color: #ffd470; }
+.yw-wallet .icn { font-size: .85rem; }
+#yamWorldOverlay .yw-credit-value { font-size: 1.3rem; letter-spacing: 1px; line-height: 1.1; color: #ffd470; }
+#yamWorldOverlay .yw-shop-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 14px; border: 0; border-radius: 12px; font-size: .78rem; letter-spacing: 1.5px; color: #0d1228; background: linear-gradient(180deg, #8fe6df, #4ecdc4); box-shadow: 0 4px 0 #2b8a84; transition: transform .1s ease, box-shadow .1s ease; }
+#yamWorldOverlay .yw-shop-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b8a84; }
+
+/* World tabs */
+#yamWorldOverlay .yw-worlds { gap: 6px; margin: 0 0 14px; scrollbar-width: none; }
+#yamWorldOverlay .yw-worlds::-webkit-scrollbar { display: none; }
+#yamWorldOverlay .yw-wtab { padding: 8px 13px; font-size: .74rem; border: 1.5px solid rgba(255,255,255,.12); color: #aab4e0; transition: transform .15s cubic-bezier(.34,1.6,.64,1), background .2s ease; }
+#yamWorldOverlay .yw-wtab:active { transform: scale(.94); }
+#yamWorldOverlay .yw-wtab.active { color: #0d1228; background: linear-gradient(180deg, #ffd98a, #f5a623); border-color: #f5a623; box-shadow: 0 3px 0 #a86a0c, 0 6px 14px rgba(245,166,35,.3); }
+#yamWorldOverlay .yw-wtab.locked { opacity: .55; }
+#yamWorldOverlay .yw-worb { width: 16px; height: 16px; flex-basis: 16px; }
+
+/* Flight plan */
+#yamWorldOverlay .yw-space { margin: 0; overflow: visible; background: none; border-radius: 0; }
+.yw-row { position: relative; display: flex; align-items: stretch; gap: 12px; padding-bottom: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#yamWorldOverlay.open .yw-row { animation: ywRow .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.14s + var(--i) * .05s); }
+@keyframes ywRow { from { opacity: 0; transform: translateX(22px); } }
+.yw-rail { position: relative; flex: none; width: 60px; display: flex; justify-content: center; align-items: center; }
+/* The trail to the next stage */
+.yw-rail::before { content: ''; position: absolute; left: 50%; top: 50%; bottom: -60%; width: 0; margin-left: -1.5px; border-left: 3px dotted rgba(160,185,255,.4); }
+.yw-row.cleared .yw-rail::before { border-left: 3px solid #4ecdc4; box-shadow: 0 0 10px rgba(78,205,196,.6); }
+.yw-row.boss .yw-rail::before { display: none; }
+#yamWorldOverlay .yw-row .yw-planet { position: relative; left: auto; top: auto; transform: none; width: 50px; height: 50px; border: 0; transition: transform .15s cubic-bezier(.34,1.6,.64,1); }
+#yamWorldOverlay .yw-row:active .yw-planet { transform: scale(.92); }
+#yamWorldOverlay .yw-row .yw-planet-num { font-size: 1.35rem; }
+#yamWorldOverlay .yw-row.boss .yw-planet { width: 58px; height: 58px; }
+#yamWorldOverlay .yw-row.cleared .yw-planet { box-shadow: inset -7px -9px 16px rgba(0,0,0,.5), 0 0 0 2.5px #4ecdc4, 0 0 16px rgba(78,205,196,.45); }
+#yamWorldOverlay .yw-row.cleared .yw-planet-num { color: #b9fff8; }
+#yamWorldOverlay .yw-row.current .yw-planet { animation: ywPulse 1.8s ease-in-out infinite; }
+.yw-row.current .yw-rail::after { content: ''; position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; border: 2px solid #ffd470; animation: ywRing 1.8s ease-out infinite; pointer-events: none; }
+@keyframes ywRing { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+#yamWorldOverlay .yw-rocket { position: absolute; left: auto; right: -9px; top: 50%; width: 26px; height: 26px; margin-top: -30px; font-size: 0; transform: rotate(38deg); filter: drop-shadow(0 0 6px rgba(140,190,255,.8)); animation: ywBob 2.2s ease-in-out infinite; z-index: 3; }
+.yw-flame { transform-origin: 16px 24px; animation: ywFlame .28s ease-in-out infinite alternate; }
+@keyframes ywFlame { from { transform: scaleY(.7); opacity: .8; } to { transform: scaleY(1.15); opacity: 1; } }
+
+.yw-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.09); transition: transform .12s ease, background .2s ease; }
+.yw-row:active .yw-card { transform: scale(.985); }
+.yw-card-main { flex: 1; min-width: 0; }
+.yw-card-name { font-weight: 900; font-size: 1.02rem; line-height: 1.15; }
+.yw-card-sub { font-size: .74rem; font-weight: 700; color: #aab4e0; margin-top: 1px; }
+.yw-card-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.yw-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 900; letter-spacing: .3px; }
+.yw-tag .icn { font-size: .7rem; }
+.yw-tag-coin { color: #ffd470; background: rgba(245,166,35,.14); border: 1px solid rgba(245,166,35,.45); }
+.yw-tag-pup { color: #c4b5fd; background: rgba(167,139,250,.14); border: 1px solid rgba(167,139,250,.45); }
+.yw-tag-done { color: #4ecdc4; background: rgba(78,205,196,.12); border: 1px solid rgba(78,205,196,.45); letter-spacing: 1px; }
+.yw-boss-tag { display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: 6px; font: 400 .78rem 'Bebas Neue', cursive; letter-spacing: 2px; color: #0d1228; background: linear-gradient(90deg, #ffd470, #f5a623); }
+.yw-act { flex: none; display: grid; place-items: center; font: 400 .95rem 'Bebas Neue', cursive; letter-spacing: 2px; }
+.yw-act-go { position: relative; overflow: hidden; padding: 9px 13px; border-radius: 12px; color: #fff; background: linear-gradient(180deg, #ff6b81, #e94560); box-shadow: 0 4px 0 #9c2238; }
+.yw-act-go::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-150%); animation: ywSheen 2.6s 1s ease-in-out infinite; }
+@keyframes ywSheen { 0% { transform: translateX(-150%); } 40%, 100% { transform: translateX(380%); } }
+.yw-act-replay { padding: 7px 10px; border-radius: 10px; font-size: .8rem; color: #4ecdc4; border: 1.5px solid rgba(78,205,196,.5); }
+.yw-act-lock { width: 34px; height: 34px; border-radius: 50%; font-size: .9rem; background: rgba(255,255,255,.06); opacity: .7; }
+.yw-row.current .yw-card { background: linear-gradient(180deg, rgba(245,166,35,.2), rgba(245,166,35,.07)); border-color: #f5a623; box-shadow: 0 8px 22px rgba(0,0,0,.4), 0 0 18px rgba(245,166,35,.25); }
+.yw-row.locked { cursor: default; }
+.yw-row.locked .yw-card { opacity: .55; }
+.yw-row.boss .yw-card { border-color: rgba(192,132,252,.6); background: linear-gradient(180deg, rgba(168,85,247,.2), rgba(168,85,247,.06)); }
+
+.yw-dest { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 12px 14px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.22); }
+.yw-dest-orb { flex: none; width: 38px; height: 38px; border-radius: 50%; box-shadow: inset -5px -6px 10px rgba(0,0,0,.45), 0 0 16px rgba(180,200,255,.45); animation: ywFloat 4s ease-in-out infinite; }
+.yw-dest-champ .yw-dest-orb { background: radial-gradient(circle at 34% 30%, #fff2b8 0%, #f5a623 55%, #7a4a05 100%); }
+.yw-dest small { display: block; font-size: .6rem; font-weight: 900; letter-spacing: 2px; color: #8f9acb; }
+.yw-dest b { font: 400 1.15rem 'Bebas Neue', cursive; letter-spacing: 2px; }
+
+/* Shop */
+#yamWorldShopOverlay .yw-credit-box { border-radius: 16px; background: rgba(245,166,35,.12); border: 1.5px solid rgba(245,166,35,.45); }
+#yamWorldShopOverlay .yw-credit-label { color: #fff; font-size: .86rem; }
+#yamWorldShopOverlay .yw-loadout { border-radius: 16px; }
+#yamWorldShopOverlay .yw-shop-card { border-radius: 16px; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.09); }
+#yamWorldShopOverlay.open .yw-shop-card { animation: ywRow .4s cubic-bezier(.2,.8,.2,1) both; }
+#yamWorldShopOverlay.open .yw-shop-card:nth-child(2) { animation-delay: .05s; } #yamWorldShopOverlay.open .yw-shop-card:nth-child(3) { animation-delay: .1s; }
+#yamWorldShopOverlay.open .yw-shop-card:nth-child(n+4) { animation-delay: .15s; }
+#yamWorldShopOverlay .yw-shop-icon { width: 46px; height: 46px; flex-basis: 46px; border-radius: 13px; color: #0d1228; }
+#yamWorldShopOverlay .yw-shop-desc { font-size: .78rem; font-weight: 700; color: #aab4e0; }
+#yamWorldShopOverlay .yw-buy-btn { border-radius: 12px; font-family: 'Bebas Neue', cursive; font-weight: 400; font-size: .95rem; letter-spacing: 1.5px; color: #0d1228; background: linear-gradient(180deg, #ffd98a, #f5a623); box-shadow: 0 4px 0 #a86a0c; }
+#yamWorldShopOverlay .yw-buy-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86a0c; }
+#yamWorldShopOverlay .yw-buy-btn.locked { background: rgba(255,255,255,.08); color: #8f9acb; box-shadow: none; }
+
+@media (max-width: 360px) { .yw-rail { width: 52px; } .yw-act-go { padding: 8px 10px; } }
+@media (prefers-reduced-motion: reduce) {
+  #yamWorldOverlay *, #yamWorldOverlay *::before, #yamWorldOverlay *::after, #yamWorldShopOverlay * { animation: none !important; }
+}
