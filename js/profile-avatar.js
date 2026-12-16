@@ -54,6 +54,59 @@
   const MILE = {};
   MILESTONES.forEach(m => { MILE[m.id] = m; });
 
+  // ── Rank avatars ─────────────────────────────────────────────────────
+  // The rank badge as an avatar, earned for good by reaching that tier on the
+  // ranked ladder (thresholds match the tiers in js/ranked.js).
+  const RANKS = [
+    { id:'rankdiamond',     name:'Diamond',      min:1450, top:'#dbe8ff', mid:'#6a8dff', bot:'#2a3aa8', stroke:'#131c5c', ink:'#ffffff', glow:'rgba(120,160,255,0.6)' },
+    { id:'rankmaster',      name:'Master',       min:1600, top:'#ecd9ff', mid:'#9a5cff', bot:'#4a1fa6', stroke:'#240a5a', ink:'#ffffff', glow:'rgba(168,110,255,0.6)' },
+    { id:'rankelite',       name:'Elite Master', min:1750, top:'#ffd6ee', mid:'#ec4fa8', bot:'#8a1560', stroke:'#470a30', ink:'#ffffff', glow:'rgba(240,90,175,0.6)' },
+    { id:'rankgrandmaster', name:'Grandmaster',  min:1900, top:'#ffd9d2', mid:'#ee4a3f', bot:'#8a1414', stroke:'#450808', ink:'#ffffff', glow:'rgba(240,80,70,0.65)' },
+    { id:'ranklegend',      name:'Legend',       min:2100, top:'#fff7d6', mid:'#ffb02e', bot:'#d9480f', stroke:'#5a1f05', ink:'#3a1500', glow:'rgba(255,170,50,0.75)' }
+  ];
+  const RANK = {};
+  RANKS.forEach(r => { RANK[r.id] = r; });
+  const RANK_BEST_KEY = 'yum_rank_best';
+  // Highest rank points this player has ever reached, from the server's record.
+  function bestRating() {
+    let cached = 0;
+    try { cached = Number(localStorage.getItem(RANK_BEST_KEY)) || 0; } catch (e) {}
+    try {
+      const rec = window.YumRanked && window.YumRanked.raw && window.YumRanked.raw();
+      if (rec && typeof rec === 'object') {
+        const played = (Number(rec.games) || 0) > 0 || !!rec.last;
+        const top = played ? Math.max(Number(rec.rating) || 0, Number(rec.peak) || 0,
+          Number(rec.best && rec.best.rating) || 0, Number(rec.last && rec.last.peak) || 0) : 0;
+        if (top !== cached) { cached = top; try { localStorage.setItem(RANK_BEST_KEY, String(top)); } catch (e) {} }
+      }
+    } catch (e) {}
+    return cached;
+  }
+  function rankUnlocked(r) { return !!r && bestRating() >= r.min; }
+  function rankBadgeSvg(r, sizeAttr) {
+    const id = 'avr-' + Math.random().toString(36).slice(2, 9);
+    return `<svg viewBox="0 0 64 64" ${sizeAttr || ''} aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}-f" x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="${r.top}"/>
+          <stop offset="50%" stop-color="${r.mid}"/>
+          <stop offset="100%" stop-color="${r.bot}"/>
+        </linearGradient>
+        <radialGradient id="${id}-g" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="${r.glow}"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+      </defs>
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="#12172f" stroke="${r.mid}" stroke-width="1.6"/>
+      <circle cx="32" cy="32" r="27" fill="url(#${id}-g)"/>
+      <path d="M32 9.500l19 6.700v15c0 11.200-7.600 19.900-19 23.900-11.400-4-19-12.700-19-23.900v-15z"
+            fill="url(#${id}-f)" stroke="${r.stroke}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M32 12.800l16 5.600v12.800c0 9.400-6.300 16.700-16 20.300" fill="rgba(0,0,0,0.14)"/>
+      <path d="M32 20.500l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300-7.400-3.900-7.400 3.900 1.400-8.300-6-5.900 8.300-1.200z"
+            fill="${r.ink}" stroke="${r.stroke}" stroke-width="0.9" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
   // ── Premium avatars (bought with store credit) ───────────────────────
   // Prices MUST match AVATAR_COSTS in functions/index.js. Ownership is
   // server-authoritative (purchaseAvatar writes users/$uid/avatars).
@@ -304,6 +357,7 @@
       // A milestone avatar stays selected only while it's still unlocked (win
       // counts don't drop, but this keeps things safe if stats reset).
       if (id && MILE[id] && milestoneUnlocked(MILE[id])) return id;
+      if (id && RANK[id] && rankUnlocked(RANK[id])) return id;
       // A premium avatar stays selected while it's owned.
       if (id && PREM[id] && premiumOwned(id)) return id;
     } catch(e) {}
@@ -313,6 +367,7 @@
   function setCurrentId(id) {
     if (id === 'google') { if (!googleProfile()) return; }
     else if (MILE[id]) { if (!milestoneUnlocked(MILE[id])) return; } // locked — ignore
+    else if (RANK[id]) { if (!rankUnlocked(RANK[id])) return; }      // tier not reached
     else if (PREM[id]) { if (!premiumOwned(id)) return; }            // not bought — ignore
     else if (!THEMES[id]) return;
     try { localStorage.setItem(STORAGE_KEY, id); } catch(e) {}
@@ -346,6 +401,7 @@
   function markup(id, name) {
     if (id === 'google') return googlePhotoMarkup(name);
     if (MILE[id]) return numberDieSvg(MILE[id]);
+    if (RANK[id]) return rankBadgeSvg(RANK[id]);
     if (PREM[id]) return premiumDieSvg(PREM[id]);
     const theme = THEMES[id] || THEMES[DEFAULT_ID];
     return dieSvg(theme);
@@ -601,6 +657,22 @@
         </button>`;
     }).join('');
 
+    // Rank avatars, locked until the tier has been reached once.
+    const best = bestRating();
+    const rankTiles = RANKS.map(r => {
+      const unlocked = best >= r.min;
+      const sel = current === r.id;
+      return `
+        <button type="button" class="ya-pick-tile ${sel ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
+                data-id="${r.id}" data-locked="${unlocked ? '0' : '1'}" data-rank="${r.name}">
+          <span class="ya-pick-check">✓</span>
+          ${unlocked ? '' : `<span class="ya-pick-lock">${lockSvg()}</span>`}
+          <div class="ya-pick-art">${rankBadgeSvg(r)}</div>
+          <div class="ya-pick-name">${r.name}</div>
+          ${unlocked ? '' : `<div class="ya-pick-req">${r.min} RP</div>`}
+        </button>`;
+    }).join('');
+
     // Premium avatars: owned ones select normally; unowned show a credit price
     // and buy on tap.
     const c = credits();
@@ -621,6 +693,8 @@
     grid.innerHTML = tiles.join('') +
       `<div class="ya-section">WIN MILESTONES <span class="ya-section-note">${wins} win${wins === 1 ? '' : 's'} so far</span></div>` +
       mileTiles +
+      `<div class="ya-section">RANKED <span class="ya-section-note">${best ? 'Best ' + best + ' RP' : 'Play ranked matches'}</span></div>` +
+      rankTiles +
       `<div class="ya-section">PREMIUM <span class="ya-section-note"><i class="icn icn-coin"></i> ${c} credit${c === 1 ? '' : 's'}</span></div>` +
       premTiles;
 
@@ -629,8 +703,8 @@
         const id = btn.getAttribute('data-id');
         if (!id) return;
         if (btn.getAttribute('data-locked') === '1') {
-          const req = btn.getAttribute('data-req');
-          if (window.showToast) showToast(`Reach ${req} wins to unlock this avatar`);
+          const req = btn.getAttribute('data-req'), rk = btn.getAttribute('data-rank');
+          if (window.showToast) showToast(rk ? `Reach ${rk} on the ranked ladder to unlock this avatar` : `Reach ${req} wins to unlock this avatar`);
           return;
         }
         if (btn.getAttribute('data-buy') === '1') {
@@ -683,6 +757,7 @@
   window.YumAvatars = {
     list: ORDER.map(id => ({ id, name: THEMES[id].name, face: THEMES[id].face }))
       .concat(MILESTONES.map(m => ({ id: m.id, name: m.name, wins: m.wins })))
+      .concat(RANKS.map(r => ({ id: r.id, name: r.name, rank: r.min })))
       .concat(PREMIUM.map(p => ({ id: p.id, name: p.name, price: p.price }))),
     getCurrentId,
     setCurrentId,
@@ -696,6 +771,7 @@
     nameOf(id) {
       if (id === 'google') return 'Google photo';
       if (MILE[id]) return MILE[id].name;
+      if (RANK[id]) return RANK[id].name;
       if (PREM[id]) return PREM[id].name;
       return (THEMES[id] || THEMES[DEFAULT_ID]).name;
     }

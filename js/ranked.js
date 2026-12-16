@@ -303,7 +303,8 @@
     var before = num(res.before), after = num(res.rating), delta = after - before;
     var t0 = tierOf(before), t1 = tierOf(after), n = nextTier(t1);
     var moved = TIERS.indexOf(t1) - TIERS.indexOf(t0);
-    var note = moved > 0 ? 'Promoted to ' + t1.name + '!'
+    var gift = moved > 0 && TIERS.indexOf(t1) >= 4;   // Diamond and above come with an avatar
+    var note = moved > 0 ? 'Promoted to ' + t1.name + '!' + (gift ? ' New avatar unlocked' : '')
              : moved < 0 ? 'Dropped to ' + t1.name
              : res.capped ? 'No change: played this opponent too often today'
              : n ? (n.min - after) + ' RP to ' + n.name : 'Top rank';

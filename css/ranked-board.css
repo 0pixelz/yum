@@ -80,6 +80,9 @@
 .rb-rw em { font-style: normal; display: inline-flex; align-items: center; gap: 5px; font: 400 1.1rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #ffd166; }
 .rb-rw em .icn { width: 14px; height: 14px; }
 .rb-rw .rk-badge { font-size: 1.2rem; }
+.rb-rw-av { width: 30px; height: 30px; flex-shrink: 0; display: block; margin-right: 8px; }
+.rb-rw-av svg { width: 100%; height: 100%; display: block; }
+.rb-rw em { min-width: 58px; justify-content: flex-end; }
 
 /* Profile */
 .rb-phead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
