@@ -605,7 +605,7 @@
     let total = 0;
     if (snap && snap.exists()) {
       const all = snap.val() || {};
-      const now = Date.now();
+      const now = serverNow();
       for (const uid in all) {
         total++;
         const info = all[uid];
@@ -617,6 +617,8 @@
     // Query is capped at PRESENCE_PEEK_LIMIT so once we hit the ceiling we
     // can only say "at least this many" — show a "+" so a busy server
     // doesn't appear flat-lined at the cap.
+    // You are online yourself while this screen is up, so never show 0.
+    if (count < 1) count = 1;
     out.textContent = (total >= PRESENCE_PEEK_LIMIT) ? (count + '+') : String(count);
   }
 
@@ -653,6 +655,9 @@
     }
     return window.db || null;
   }
+
+  // Server time: queue entries and heartbeats carry server timestamps.
+  function serverNow() { return (typeof window.yumServerNow === 'function') ? window.yumServerNow() : Date.now(); }
 
   async function ensureAuth() {
     if (typeof window.ensureFirebaseAuth !== 'function') return null;
@@ -772,6 +777,7 @@
     // 10s per user) would otherwise fan out a snapshot to every searching
     // client. limitToLast(PRESENCE_PEEK_LIMIT) keeps the payload bounded
     // while .indexOn:["ts"] in the rules makes the query cheap.
+    try { if (typeof window.__yumStartPresence === 'function') window.__yumStartPresence(); } catch (e) {}
     const pollOnce = () => {
       if (!mmActive || !mmDb) return;
       mmDb.ref(PRESENCE_PATH)
@@ -852,7 +858,7 @@
     } catch (e) { snap = null; }
     if (mmActive && !mmRole && snap && snap.exists()) {
       const all = snap.val() || {};
-      const now = Date.now();
+      const now = serverNow();
       const candidates = Object.entries(all)
         .filter(([uid, info]) =>
           uid !== mmUid &&
@@ -882,7 +888,7 @@
     if (!snap || !snap.exists()) return;
 
     const all = snap.val() || {};
-    const now = Date.now();
+    const now = serverNow();
     const candidates = Object.entries(all)
       .filter(([uid, info]) =>
         uid !== mmUid &&
@@ -920,7 +926,7 @@
     } catch (e) { return false; }
     if (!snap || !snap.exists()) return false;
     const all = snap.val() || {};
-    const now = Date.now();
+    const now = serverNow();
     const candidates = Object.entries(all)
       .filter(([uid, info]) =>
         uid !== mmUid &&

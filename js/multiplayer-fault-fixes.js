@@ -178,7 +178,7 @@
     if (!hostId) return true;                  // no host recorded
     if (!players[hostId]) return true;          // host removed
     const dAt = players[hostId].disconnectedAt;
-    if (typeof dAt === 'number' && (Date.now() - dAt) > HOST_STALE_MS) return true;
+    if (typeof dAt === 'number' && ((window.yumServerNow ? window.yumServerNow() : Date.now()) - dAt) > HOST_STALE_MS) return true;
     return false;
   }
 
@@ -187,7 +187,7 @@
       const dAt = players[id].disconnectedAt;
       // Treat a player who's been gone briefly as still eligible — only
       // strict ghosts get demoted from the candidate list.
-      return !(typeof dAt === 'number' && (Date.now() - dAt) > HOST_STALE_MS);
+      return !(typeof dAt === 'number' && ((window.yumServerNow ? window.yumServerNow() : Date.now()) - dAt) > HOST_STALE_MS);
     });
   }
 
@@ -219,7 +219,7 @@
       const cur = getAllPlayers() || {};
       if (curr && cur[curr]) {
         const dAt = cur[curr] && cur[curr].disconnectedAt;
-        if (!(typeof dAt === 'number' && (Date.now() - dAt) > HOST_STALE_MS)) {
+        if (!(typeof dAt === 'number' && ((window.yumServerNow ? window.yumServerNow() : Date.now()) - dAt) > HOST_STALE_MS)) {
           return undefined;
         }
       }

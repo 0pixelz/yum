@@ -71,7 +71,7 @@
   function state() {
     var s = { opp: false, rolls: null, oppName: '' };
     try { s.rolls = rollsLeft; } catch (e) {}
-    try { if (botMode && !playerTurn) { s.opp = true; s.oppName = 'Bot'; } } catch (e) {}
+    try { if (botMode && !playerTurn) { s.opp = true; s.oppName = (window.__yumQuickMatch && botName) ? botName : 'Bot'; } } catch (e) {}
     try {
       if (mpMode && currentTurnId && currentTurnId !== playerId) {
         s.opp = true;

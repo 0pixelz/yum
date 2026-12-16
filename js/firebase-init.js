@@ -44,6 +44,8 @@
       : Date.now();
   };
 
+  window.yumServerNow = function yumServerNow() { return Date.now() + (Number(window.__yumServerOffset) || 0); };
+
   window.ensureFirebaseDb = function ensureFirebaseDb() {
     try {
       if (!window.firebase || !firebase.database) {
@@ -72,6 +74,14 @@
       }
 
       window.db = firebase.database();
+      // Server clock offset. Queue entries and heartbeats are stamped with the
+      // server's time, so freshness checks must use the server's time too:
+      // window.yumServerNow(). Comparing against the phone's own clock made a
+      // phone that runs a minute or two fast see every opponent as stale.
+      if (!window.__yumOffsetWatched) {
+        window.__yumOffsetWatched = true;
+        try { window.db.ref('.info/serverTimeOffset').on('value', function (s) { window.__yumServerOffset = Number(s.val()) || 0; }); } catch (e) {}
+      }
       // In non-module browser scripts, assigning to window.db usually exposes global db too.
       // Some browsers are stricter, so also eval a var assignment as a fallback for legacy code using db.ref(...).
       try { window.eval('var db = window.db;'); } catch(e) {}
