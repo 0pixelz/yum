@@ -11,6 +11,7 @@
     "ignore": [
       "firebase.json",
       "firebase.rules.json",
+      "firebase.test.json",
       ".firebaserc",
       "**/.*",
       "**/node_modules/**",

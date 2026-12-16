@@ -95,3 +95,17 @@
   #botModeModal.open .pup-pick-icon, #findMatchModeModal.open .pup-pick-icon,
   #botModeModal.open .pup-pick-btn::after, #findMatchModeModal.open .pup-pick-btn::after { animation: none !important; }
 }
+
+/* Bot difficulty: one row of three, above the mode cards. */
+#botModeModal .bot-level { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+#botModeModal .bot-level-lbl { font-family: 'Bebas Neue', cursive; font-size: .78rem; letter-spacing: 2px; color: rgba(255,255,255,.5); margin-right: 4px; white-space: nowrap; }
+#botModeModal .bot-level-btn {
+  flex: 1; padding: 9px 0; border-radius: 12px; cursor: pointer;
+  font-family: 'Bebas Neue', cursive; font-size: .95rem; letter-spacing: 1.5px; line-height: 1;
+  color: rgba(255,255,255,.65); background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.14);
+  transition: transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
+}
+#botModeModal .bot-level-btn:active { transform: scale(.95); }
+#botModeModal .bot-level-btn.on { color: #1a1205; background: linear-gradient(135deg, #ffd470, #f5a623); border-color: #f5a623; box-shadow: 0 0 14px rgba(245,166,35,.4); }
+#botModeModal .bot-level-btn[data-level="easy"].on { background: linear-gradient(135deg, #8ff0e6, #4ecdc4); border-color: #4ecdc4; box-shadow: 0 0 14px rgba(78,205,196,.4); }
+#botModeModal .bot-level-btn[data-level="hard"].on { color: #fff; background: linear-gradient(135deg, #ff7a8a, #e94560); border-color: #e94560; box-shadow: 0 0 14px rgba(233,69,96,.45); }

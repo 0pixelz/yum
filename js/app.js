@@ -2416,7 +2416,7 @@ const REACTIONS = [
 let reactionTargetId = null;
 
 function openReactionPicker(targetId) {
-  if(!mpMode) return;
+  if(!mpMode && !(botMode && window.__yumQuickMatch)) return;
   reactionTargetId = targetId;
   // Build grid
   const grid = document.getElementById('reactionGrid');
@@ -2563,6 +2563,7 @@ function chooseBotMode(mode) {
   window.__yumQuickMatch = false;
   window.__yumQuickMatchAvatarId = null;
   botName = 'Bot';
+  botSlip = BOT_LEVELS[getBotLevel()];
   startVsBot(mode);
 }
 
@@ -2574,6 +2575,9 @@ window.startQuickMatchGame = function (mode, handle, avatarId) {
   window.__yumQuickMatch = true;
   window.__yumQuickMatchAvatarId = avatarId || null;
   botName = (handle && String(handle).trim()) || 'Player';
+  // Stand-ins are not all equally good: mostly average, some weak, some sharp.
+  const roll = Math.random();
+  botSlip = roll < 0.3 ? BOT_LEVELS.easy : roll < 0.8 ? BOT_LEVELS.normal : 3;
   startVsBot(mode);
 };
 
@@ -2734,6 +2738,22 @@ function _renderBotLbPupHtml(inv, pendingId) {
 //    average outcome of each (all dice results, not random samples), then
 //    keeps the best. With two rolls left it also accounts for choosing again
 //    after the next roll.
+// Difficulty. A level is how blurry the bot's judgement is: every option's
+// value is misread by up to that many points, the way a person misjudges, so
+// it sometimes keeps the wrong dice or picks a weaker row. Hard sees clearly.
+const BOT_LEVEL_KEY = 'yamio_bot_level';
+const BOT_LEVELS = { easy: 22, normal: 9, hard: 0 };   // about 140 / 170 / 194 points a game
+function getBotLevel() { try { const l = localStorage.getItem(BOT_LEVEL_KEY); return BOT_LEVELS[l] !== undefined ? l : 'normal'; } catch (e) { return 'normal'; } }
+function setBotLevel(l) { if (BOT_LEVELS[l] === undefined) return; try { localStorage.setItem(BOT_LEVEL_KEY, l); } catch (e) {} syncBotLevelUi(); }
+function syncBotLevelUi() {
+  const cur = getBotLevel();
+  document.querySelectorAll('.bot-level-btn').forEach(b => {
+    const on = b.getAttribute('data-level') === cur;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+document.addEventListener('DOMContentLoaded', syncBotLevelUi);
+let botSlip = BOT_LEVELS.normal;   // set when a game starts
 let botPlanRolls = 0;          // rolls the bot still has when it next plans
 const _BB_P = [1, 6, 36, 216, 1296, 7776];   // key = sum of 6^(face-1) per die
 let _bbOut = null;             // _bbOut[k] = every result of rolling k dice: {key, w, dice}
@@ -2792,20 +2812,22 @@ function botChooseBestMove(rolls) {
     return { cat: c, face, worth };
   });
   // Value of ending the turn on these dice, and the row to write it in.
-  function finalEval(d) {
+  function finalEval(d, fuzz) {
     let best = -1e9, bi = 0;
     for (let i = 0; i < info.length; i++) {
       const it = info[i];
       const pts = it.cat.calc(d);
       let v = pts - it.worth;
       if (it.face > 0 && bonusLive) v += (pts / it.face - 3) * it.face * 0.6;
+      if (fuzz) v += (Math.random() - 0.5) * fuzz;
       if (v > best) { best = v; bi = i; }
     }
     return [best, bi];
   }
+  const fz = botSlip || 0;   // how blurry the bot's judgement is this game
 
   if (r <= 0) {
-    const fe = finalEval(botDice);
+    const fe = finalEval(botDice, fz * 0.7);
     return { cat: info[fe[1]].cat, held: botDice.slice(), exp: fe[0] };
   }
 
@@ -2814,7 +2836,7 @@ function botChooseBestMove(rolls) {
   const F = new Float64Array(46656), FC = new Int8Array(46656);
   _bbOut[5].forEach(o => { const fe = finalEval(o.dice); F[o.key] = fe[0]; FC[o.key] = fe[1]; });
 
-  function bestMask(d, W) {
+  function bestMask(d, W, fuzz) {
     let bestE = -1e9, bestM = 31, bestHeldN = -1;
     for (let mask = 0; mask < 32; mask++) {
       let hk = 0, n = 0;
@@ -2822,6 +2844,7 @@ function botChooseBestMove(rolls) {
       const outs = _bbOut[5 - n];
       let e = 0;
       for (let j = 0; j < outs.length; j++) e += outs[j].w * W[hk + outs[j].key];
+      if (fuzz) e += (Math.random() - 0.5) * fuzz;
       // on a tie keep more dice: it reads as a more natural move
       if (e > bestE + 1e-9 || (e > bestE - 1e-9 && n > bestHeldN)) { bestE = e; bestM = mask; bestHeldN = n; }
     }
@@ -2833,7 +2856,7 @@ function botChooseBestMove(rolls) {
     W = new Float64Array(46656);
     _bbOut[5].forEach(o => { W[o.key] = bestMask(o.dice, F)[0]; });
   }
-  const bm = bestMask(botDice, W);
+  const bm = bestMask(botDice, W, fz);
   const mask = bm[1];
 
   // The row it is most likely to end up scoring (shown, and used by power-ups).
@@ -3444,6 +3467,23 @@ function showGameOver(players) {
 }
 
 function rematch() {
+  // Quick Match stand-in: a person takes a moment to answer, and now and then
+  // has already left. Wait a beat before the new game starts.
+  if (botMode && window.__yumQuickMatch && !window.__qmRematchOk) {
+    if (window.__qmGone) { showToast(botName + ' left the match'); return; }
+    if (window.__qmRematchWait) return;
+    window.__qmRematchWait = true;
+    showToast('Waiting for ' + botName + '…');
+    setTimeout(function () {
+      window.__qmRematchWait = false;
+      if (!botMode || !window.__yumQuickMatch) return;
+      if (Math.random() < 0.15) { window.__qmGone = true; showToast(botName + ' left the match'); return; }
+      showToast(botName + ' accepted the rematch');
+      window.__qmRematchOk = true;
+      try { rematch(); } finally { window.__qmRematchOk = false; }
+    }, 1300 + Math.random() * 3200);
+    return;
+  }
   document.getElementById('gameOverlay').classList.remove('open');
   if(botMode) {
     // Full reset

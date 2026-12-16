@@ -19,7 +19,8 @@ setGlobalOptions({
   maxInstances: 200,
 });
 
-const SERVER_TIMESTAMP = admin.database.ServerValue.TIMESTAMP;
+// The local emulator wraps `admin.database`, which hides ServerValue there.
+const SERVER_TIMESTAMP = (admin.database.ServerValue || require('firebase-admin/database').ServerValue).TIMESTAMP;
 const ROOM_ID_RE = /^[A-Z0-9]{4,8}$/;
 const MAX_ROLL = 3;
 const MAX_CREDITS = 1000000;

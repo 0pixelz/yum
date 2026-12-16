@@ -268,6 +268,12 @@
   <div class="pup-picker-sheet" onclick="event.stopPropagation()">
     <div class="pup-picker-title"><i class="icn icn-bot"></i> CHOOSE GAME MODE</div>
     <div class="pup-picker-sub">How do you want to play vs the bot?</div>
+    <div class="bot-level" role="group" aria-label="Bot difficulty">
+      <span class="bot-level-lbl">BOT LEVEL</span>
+      <button type="button" class="bot-level-btn" data-level="easy" onclick="setBotLevel('easy')">EASY</button>
+      <button type="button" class="bot-level-btn" data-level="normal" onclick="setBotLevel('normal')">NORMAL</button>
+      <button type="button" class="bot-level-btn" data-level="hard" onclick="setBotLevel('hard')">HARD</button>
+    </div>
     <div class="pup-picker-grid">
       <button class="pup-pick-btn" onclick="chooseBotMode('normal')" style="--pup-col:#4ecdc4">
         <div class="pup-pick-icon"><i class="icn icn-gamepad"></i></div>
@@ -711,6 +717,7 @@
 <script src="js/pup-strip.js"></script>
 <script src="js/history-btn-layout.js"></script>
 <script src="js/first-game-coach.js"></script>
+<script src="js/quickmatch-social.js"></script>
 <script src="js/bonus-layout.js"></script>
 <script src="js/howto-layout.js"></script>
 </body>
