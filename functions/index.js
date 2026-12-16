@@ -290,6 +290,16 @@ exports.submitScore = onCall(async (req) => {
   updates['rollCount'] = 0;
   await roomRef.update(updates);
 
+  // Ranked ladder: remember who actually played this matchmaking game, so the
+  // result can be settled (or forfeited) later. Never blocks scoring.
+  if (room.mode === 'matchmaking' && !(player.scores && Object.keys(player.scores).length)) {
+    try {
+      const mref = db().ref('rankedMatches/' + rankedKey(roomId, room));
+      await mref.child('players/' + uid).set(true);
+      await mref.child('startedAt').transaction((cur) => (cur ? undefined : Date.now()));
+    } catch (e) { /* ladder bookkeeping only */ }
+  }
+
   return { score: finalScore, nextTurn, megaBonus: megaBonusTotal };
 });
 
@@ -961,4 +971,220 @@ exports.claimInviteReward = onCall(async (req) => {
     credits: after.creditWallet.credits,
     earned: after.creditWallet.earned
   };
+});
+
+// ─── Ranked ladder ───────────────────────────────────────────────────
+// Rank points (RP) for 1v1 matchmaking games. Everything under /ranked,
+// /rankedMeta and /rankedMatches is written here only; the rules give clients
+// read access to /ranked and nothing else.
+//
+// A player joins a match's record the first time they score in a matchmaking
+// room (see submitScore). When the game ends either player calls settleRanked;
+// a player who walks out calls forfeitRanked. Each match settles once.
+const RANK_START = 1000;
+const RANK_FLOOR = 800;
+// A real game takes longer than this (shortened under the local emulator).
+const RANK_MIN_MATCH_MS = process.env.FUNCTIONS_EMULATOR ? 3000 : 60 * 1000;
+const RANK_DISCONNECT_MS = 45 * 1000;       // gone this long = forfeit
+const RANK_PAIR_DAILY = 5;                  // rated games per day between the same two players
+const STANDIN_WIN = 8;
+const STANDIN_LOSS = 4;
+const STANDIN_CAP = 1299;                   // stand-in wins stop adding RP at the top of Gold
+const STANDIN_GAP_MS = 150 * 1000;
+const STANDIN_DAILY = 12;
+const UPPER_IDS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+
+function rankedKey(roomId, room) {
+  return roomId + '_' + (Number(room.createdAt) || 0) + '_' + (Number(room.roundId) || 0);
+}
+function seasonId() {
+  const d = new Date();
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+// A stored rank record brought up to the current season. A new season pulls
+// every rating halfway back to the start and remembers where it finished.
+function currentRank(r) {
+  r = (r && typeof r === 'object') ? r : {};
+  const out = {
+    rating: Number.isFinite(r.rating) ? r.rating : RANK_START,
+    games: r.games | 0, wins: r.wins | 0, losses: r.losses | 0,
+    peak: Number.isFinite(r.peak) ? r.peak : RANK_START,
+    season: r.season || seasonId()
+  };
+  if (r.last) out.last = r.last;
+  if (out.season !== seasonId()) {
+    if (out.games > 0) out.last = { season: out.season, rating: out.rating, peak: out.peak };
+    out.rating = Math.round(RANK_START + (out.rating - RANK_START) * 0.5);
+    out.games = 0; out.wins = 0; out.losses = 0;
+    out.peak = out.rating;
+    out.season = seasonId();
+  }
+  return out;
+}
+function rankedTotal(p, gameMode) {
+  const sc = (p && p.scores) || {};
+  let sum = 0, upper = 0;
+  Object.keys(sc).forEach((k) => { const v = Number(sc[k]) || 0; sum += v; if (UPPER_IDS.indexOf(k) >= 0) upper += v; });
+  if (upper >= 63) sum += (gameMode === 'megayam' ? 35 : 25);
+  return sum + (Number(p && p.megaYamBonus) || 0);
+}
+function filledCount(p) { return Object.keys((p && p.scores) || {}).length; }
+
+// Winner gains more than the loser drops, so playing moves you up over time.
+function rankDeltas(winnerRating, loserRating) {
+  const expected = 1 / (1 + Math.pow(10, (loserRating - winnerRating) / 400));
+  return {
+    win: Math.max(10, Math.round(32 * (1 - expected))),
+    loss: -Math.max(5, Math.round(24 * (1 - expected)))
+  };
+}
+
+async function writeRank(uid, rec, delta, outcome) {
+  const before = rec.rating;
+  rec.rating = Math.max(RANK_FLOOR, rec.rating + delta);
+  rec.games += 1;
+  if (outcome === 'win') rec.wins += 1;
+  if (outcome === 'loss') rec.losses += 1;
+  rec.peak = Math.max(rec.peak, rec.rating);
+  rec.updatedAt = Date.now();
+  await db().ref('ranked/' + uid).set(rec);
+  return { before, rating: rec.rating, delta: rec.rating - before, outcome, season: rec.season };
+}
+
+// Apply one finished match. winner === null means a tie. Returns { uid: result }.
+async function applyRankedMatch(a, b, winner) {
+  const snaps = await Promise.all([db().ref('ranked/' + a).once('value'), db().ref('ranked/' + b).once('value')]);
+  const ra = currentRank(snaps[0].val()), rb = currentRank(snaps[1].val());
+  const out = {};
+  if (!winner) {
+    out[a] = await writeRank(a, ra, 0, 'tie');
+    out[b] = await writeRank(b, rb, 0, 'tie');
+    return out;
+  }
+  const loser = winner === a ? b : a;
+  const rw = winner === a ? ra : rb, rl = winner === a ? rb : ra;
+  // The same two players only move each other's rating a few times a day.
+  const day = new Date().toISOString().slice(0, 10);
+  const pair = [a, b].sort().join('__');
+  const tx = await db().ref('rankedMeta/pairs/' + day + '/' + pair).transaction((n) => (n || 0) + 1);
+  const capped = (tx.snapshot.val() || 0) > RANK_PAIR_DAILY;
+  const d = capped ? { win: 0, loss: 0 } : rankDeltas(rw.rating, rl.rating);
+  out[winner] = await writeRank(winner, rw, d.win, 'win');
+  out[loser] = await writeRank(loser, rl, d.loss, 'loss');
+  if (capped) { out[winner].capped = true; out[loser].capped = true; }
+  return out;
+}
+
+// Settle a match exactly once. `decide` returns the winner uid, null for a
+// tie, or throws. Later callers get the stored result back.
+async function settleOnce(mref, a, b, decide) {
+  const lock = await mref.child('settled').transaction((cur) => (cur ? undefined : true));
+  if (!lock.committed) {
+    for (let i = 0; i < 6; i++) {
+      const r = (await mref.child('result').once('value')).val();
+      if (r) return r;
+      await new Promise((res) => setTimeout(res, 300));
+    }
+    return null;
+  }
+  try {
+    const result = await applyRankedMatch(a, b, decide());
+    await mref.child('result').set(result);
+    await mref.child('at').set(Date.now());
+    return result;
+  } catch (e) {
+    await mref.child('settled').remove();
+    throw e;
+  }
+}
+
+function rankedReply(result, uid) {
+  if (!result || !result[uid]) return { ranked: false };
+  return Object.assign({ ranked: true }, result[uid]);
+}
+
+// End of a matchmaking game (or the opponent is gone): work out who won.
+exports.settleRanked = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const roomId = requireRoomId((req.data || {}).roomId);
+  const room = (await db().ref('rooms/' + roomId).once('value')).val();
+  if (!room || room.mode !== 'matchmaking') return { ranked: false };
+
+  const mref = db().ref('rankedMatches/' + rankedKey(roomId, room));
+  const match = (await mref.once('value')).val() || {};
+  if (match.result) return rankedReply(match.result, uid);
+
+  const ids = Object.keys(match.players || {});
+  if (ids.length !== 2 || ids.indexOf(uid) < 0) return { ranked: false };
+  const opp = ids[0] === uid ? ids[1] : ids[0];
+  const now = Date.now();
+  if (!match.startedAt || now - match.startedAt < RANK_MIN_MATCH_MS) return { ranked: false, reason: 'too-fast' };
+
+  const players = room.players || {};
+  const me = players[uid], them = players[opp];
+  let winner;
+  if (me && them && filledCount(me) >= 13 && filledCount(them) >= 13) {
+    const mine = rankedTotal(me, room.gameMode), theirs = rankedTotal(them, room.gameMode);
+    winner = mine === theirs ? null : (mine > theirs ? uid : opp);
+  } else if (me && (!them || (Number(them.disconnectedAt) > 0 && now - Number(them.disconnectedAt) > RANK_DISCONNECT_MS))) {
+    winner = uid;   // the opponent left or dropped out for good
+  } else {
+    throw new HttpsError('failed-precondition', 'match not finished');
+  }
+  return rankedReply(await settleOnce(mref, uid, opp, () => winner), uid);
+});
+
+// The caller is walking out of a game that is still being played.
+exports.forfeitRanked = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const roomId = requireRoomId((req.data || {}).roomId);
+  const room = (await db().ref('rooms/' + roomId).once('value')).val();
+  if (!room || room.mode !== 'matchmaking') return { ranked: false };
+
+  const mref = db().ref('rankedMatches/' + rankedKey(roomId, room));
+  const match = (await mref.once('value')).val() || {};
+  if (match.result) return rankedReply(match.result, uid);
+
+  const ids = Object.keys(match.players || {});
+  if (ids.length !== 2 || ids.indexOf(uid) < 0) return { ranked: false };
+  const opp = ids[0] === uid ? ids[1] : ids[0];
+  const players = room.players || {};
+  if (!players[opp]) return { ranked: false };                     // nobody left to award it to
+  const me = players[uid];
+  // The opponent has dropped off: leaving now is not a loss. Once they have
+  // been gone long enough it is their forfeit instead.
+  const away = Number(players[opp].disconnectedAt) || 0;
+  if (away > 0) {
+    if (Date.now() - away <= RANK_DISCONNECT_MS) return { ranked: false, reason: 'opponent-away' };
+    return rankedReply(await settleOnce(mref, uid, opp, () => uid), uid);
+  }
+  if (me && filledCount(me) >= 13 && filledCount(players[opp]) >= 13) {
+    return { ranked: false, reason: 'finished' };                  // a finished game settles normally
+  }
+  return rankedReply(await settleOnce(mref, uid, opp, () => opp), uid);
+});
+
+// A Quick Match played against the stand-in. The result comes from the client,
+// so it is worth little, rate limited, and cannot lift a player past Gold.
+exports.settleRankedStandin = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const won = (req.data || {}).won === true;
+  const now = Date.now();
+  const day = new Date().toISOString().slice(0, 10);
+
+  const gate = await db().ref('rankedMeta/standin/' + uid).transaction((m) => {
+    m = m || {};
+    if (m.day !== day) { m.day = day; m.count = 0; }
+    if (m.lastAt && now - m.lastAt < STANDIN_GAP_MS) return;      // too soon after the last one
+    if ((m.count || 0) >= STANDIN_DAILY) return;
+    m.count = (m.count || 0) + 1; m.lastAt = now;
+    return m;
+  });
+  if (!gate.committed) return { ranked: false, reason: 'limit' };
+
+  const rec = currentRank((await db().ref('ranked/' + uid).once('value')).val());
+  let delta = won ? STANDIN_WIN : -STANDIN_LOSS;
+  if (won) delta = Math.max(0, Math.min(delta, STANDIN_CAP - rec.rating));
+  const res = await writeRank(uid, rec, delta, won ? 'win' : 'loss');
+  return Object.assign({ ranked: true, standin: true }, res);
 });

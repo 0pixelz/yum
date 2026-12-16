@@ -428,8 +428,17 @@ function showPlayerLeftPopup(name, survivingCount) {
   requestAnimationFrame(() => ov.classList.add('open'));
 
   let secs = 10;
+  const plRoom = (typeof roomCode !== 'undefined') ? roomCode : null;
   if(plCountdownTimer) clearInterval(plCountdownTimer);
   plCountdownTimer = setInterval(() => {
+    // The player already left this match another way (Quit, Return to lobby):
+    // stop here, or the countdown would later pull them out of their next one.
+    if ((typeof roomCode !== 'undefined' ? roomCode : null) !== plRoom) {
+      clearInterval(plCountdownTimer);
+      ov.classList.remove('open');
+      ov.style.display = 'none';
+      return;
+    }
     secs--;
     const el = document.getElementById('plCountdown');
     if(el) el.textContent = secs;

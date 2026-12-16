@@ -360,6 +360,7 @@
           "ts":   { ".validate": "newData.isNumber() && newData.val() <= now + 3600000 && newData.val() > now - 86400000" },
           "mode": { ".validate": "newData.isString() && (newData.val() === 'normal' || newData.val() === 'powerup' || newData.val() === 'megayam')" },
           "avatar": { ".validate": "(!newData.exists()) || newData.val() === null || (newData.isString() && newData.val().length <= 30)" },
+          "rp": { ".validate": "(!newData.exists()) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000)" },
           "$other": { ".validate": false }
         }
       },
@@ -376,6 +377,11 @@
           "$other":   { ".validate": false }
         }
       }
+    },
+    "ranked": {
+      ".read": "auth != null",
+      ".indexOn": ["rating"],
+      "$uid": { ".write": false }
     },
     "leaderboard": {
       ".read": "auth != null",

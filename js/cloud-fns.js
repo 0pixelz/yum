@@ -48,6 +48,9 @@
     purchaseAvatar: ({ avatarId }) => call('purchaseAvatar', { avatarId }),
     grantAchievementCredits: ({ achievementId }) => call('grantAchievementCredits', { achievementId }),
     setUsername: ({ name }) => call('setUsername', { name }),
-    claimInviteReward: ({ inviterUid }) => call('claimInviteReward', { inviterUid })
+    claimInviteReward: ({ inviterUid }) => call('claimInviteReward', { inviterUid }),
+    settleRanked: ({ roomId }) => call('settleRanked', { roomId }),
+    forfeitRanked: ({ roomId }) => call('forfeitRanked', { roomId }),
+    settleRankedStandin: ({ won }) => call('settleRankedStandin', { won })
   };
 })();
