@@ -890,7 +890,7 @@
         // Leaning on a wall: tip it back onto the felt and keep rolling.
         if (topNormalY(body) >= FLAT_MIN || tips >= 5) break;
         tips++;
-        tipTowards(body, WALL_SIDE / 2, (WALL_BACK + WALL_FRONT) / 2, 1);
+        tipTowards(body, WALL_SIDE / 2, (WALL_BACK + WALL_FRONT) / 2, 1, tips);
       }
     }
     // Still leaning after all that: lay it down over a few frames.
@@ -1761,7 +1761,7 @@
           singleRestSince = 0;
           if (elapsed <= 7500 && singleRelaxTries < 5) {
             singleRelaxTries++;
-            tipTowards(dieBody, duelActive() ? -WALL_SIDE / 2 : 0, (WALL_BACK + WALL_FRONT) / 2, 1);
+            tipTowards(dieBody, duelActive() ? -WALL_SIDE / 2 : 0, (WALL_BACK + WALL_FRONT) / 2, 1, singleRelaxTries);
             settleStart = now;
           } else {
             startFlat(dieBody, DIE_HALF, now);
@@ -2411,19 +2411,32 @@
   // How long every die must lie flat and still before the roll counts.
   const REST_HOLD_MS = 320;
 
-  // Tip a leaning die toward (tx, tz) with a small hop and a roll, so it
-  // falls back onto open felt. `scale` is the die size relative to 1.
-  function tipTowards(b, tx, tz, scale) {
+  // Let a leaning die fall the way it would on a real table: its foot slides
+  // out toward (tx, tz) and it rolls down onto the face that is nearly on
+  // top. No hop. `scale` is the die size relative to 1; `attempt` (1, 2, ...)
+  // makes each retry a little firmer.
+  function tipTowards(b, tx, tz, scale, attempt) {
+    const k = Math.max(1, attempt || 1);
     let dx = tx - b.position.x, dz = tz - b.position.z;
     let len = Math.hypot(dx, dz);
     if (len < 1e-3) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a); dz = Math.sin(a); len = 1; }
     dx /= len; dz /= len;
+    // The face closest to pointing up, and the axis that turns it fully up.
+    const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    let best = null;
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(n => {
+      const w = new THREE.Vector3(n[0], n[1], n[2]).applyQuaternion(q);
+      if (!best || w.y > best.y) best = w;
+    });
+    const axis = new THREE.Vector3().crossVectors(best, new THREE.Vector3(0, 1, 0));
+    if (axis.lengthSq() < 1e-4) axis.set(dz, 0, -dx);
+    axis.normalize();
     b.type = CANNON.Body.DYNAMIC;
     b.wakeUp();
-    const push = (1.5 + Math.random() * 0.6) * scale;
-    b.velocity.set(dx * push, (1.6 + Math.random() * 0.5) * scale, dz * push);
-    const spin = 6 + Math.random() * 3;
-    b.angularVelocity.set(dz * spin + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, -dx * spin + (Math.random() - 0.5) * 2);
+    const slide = (0.45 + 0.3 * k) * scale;
+    b.velocity.set(dx * slide, k > 2 ? 0.35 * (k - 2) * scale : 0, dz * slide);
+    const turn = 1.6 + 0.9 * k;
+    b.angularVelocity.set(axis.x * turn, axis.y * turn, axis.z * turn);
   }
 
   // Where a die would sit if it were laid flat with its current top face up:
@@ -2556,7 +2569,13 @@
       b.collisionResponse = true;
       b._spinAxis = null;
       b.wakeUp();
-      // Gentle lift + sideways tip so it topples off and lands right beside the
+      // Leaning with its foot on the felt (against a wall or another die):
+      // let it slide out and fall onto its face, no hop.
+      if (b.position.y <= HALF * 1.55) {
+        tipTowards(b, b.position.x + dx, b.position.z + dz, TURN_DIE_SIZE, multiRelaxTries);
+        continue;
+      }
+      // Sitting on top of another die. Gentle lift + sideways tip so it topples off and lands right beside the
       // stack — just enough to clear the die below, not a shove across the felt.
       const push = 0.85 + Math.random() * 0.45;
       b.velocity.set(dx * push, 0.6 + Math.random() * 0.35, dz * push);
