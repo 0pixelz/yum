@@ -473,6 +473,9 @@
         return original.apply(this, args);
       };
       patched.__shareLobbyPatched = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(original).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in patched)) patched[k] = original[k]; });
       window[name] = patched;
     });
   }

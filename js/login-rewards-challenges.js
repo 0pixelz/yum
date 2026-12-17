@@ -498,6 +498,9 @@
         return result;
       };
       patched.__dailyChallengeCreditPatched = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(roll).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in patched)) patched[k] = roll[k]; });
       window.rollDice = patched;
     }
 
@@ -517,6 +520,9 @@
         return result;
       };
       patchedConfirm.__dailyChallengeCreditPatched = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(confirm).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in patchedConfirm)) patchedConfirm[k] = confirm[k]; });
       window.confirmScore = patchedConfirm;
     }
 
@@ -528,6 +534,9 @@
           return fn.apply(this, args);
         };
         patched.__dailyChallengeCreditPatched = true;
+        // Keep the markers of the wrappers underneath, so the scripts that
+        // re-check on a timer see their own and do not wrap again.
+        Object.keys(fn).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in patched)) patched[k] = fn[k]; });
         window[name] = patched;
       }
     });
@@ -548,6 +557,9 @@
         return showOver.apply(this, [players, ...rest]);
       };
       patchedOver.__dailyChallengeCreditPatched = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(showOver).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in patchedOver)) patchedOver[k] = showOver[k]; });
       window.showGameOver = patchedOver;
     }
   }
