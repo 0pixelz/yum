@@ -40,7 +40,8 @@
   }
 
   function safeScores() {
-    try { return scores || {}; } catch(e) { return {}; }
+    // While the opponent's card is shown (js/opp-card.js), describe theirs.
+    try { return window.__ocViewScores || scores || {}; } catch(e) { return {}; }
   }
 
   function currentUpperTotal() {

@@ -932,3 +932,31 @@ body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; l
 @media (prefers-reduced-motion: reduce) {
   #rematchVoteBar, #rematchVoteBar .rm-card, #rematchVoteBar .rm-dots i { animation: none; }
 }
+
+/* Opponent card (js/opp-card.js): a pill before "Return to lobby" flips the
+   scorecard to the opponent's card; it flips back when my turn starts. */
+#oppCardBtn { display: none; }
+body.ml-on #oppCardBtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 50px; cursor: pointer;
+  font-family: 'Bebas Neue', cursive; font-size: .82rem; letter-spacing: 1.5px; line-height: 1;
+  color: #c9b3ff; background: rgba(168,85,247,.12); border: 1.5px solid rgba(168,85,247,.5);
+  transition: transform .12s ease, background .15s ease, color .15s ease;
+}
+body.ml-on #oppCardBtn .icn { font-size: .8rem; }
+body.ml-on #oppCardBtn:active { transform: scale(.94); }
+body.ml-on #oppCardBtn.oc-on { color: #0d1330; background: linear-gradient(135deg, #7be0d9, #4ecdc4); border-color: #4ecdc4; box-shadow: 0 0 12px rgba(78,205,196,.4); }
+.oc-tag {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 12px 8px; padding: 7px 12px; border-radius: 12px;
+  font-family: 'Bebas Neue', cursive; font-size: 1rem; letter-spacing: 1.5px; color: #e4d8ff;
+  background: rgba(168,85,247,.14); border: 1px solid rgba(168,85,247,.4);
+}
+.oc-tag .icn { font-size: .85rem; color: #c9b3ff; }
+.oc-tag .oc-tag-pts { color: #ffd470; margin-left: 4px; }
+body.oc-opp #scoreSection .score-card { box-shadow: inset 0 0 0 1.5px rgba(168,85,247,.45); }
+body.oc-opp #scoreSection .score-row { pointer-events: none; }
+body.oc-opp #scoreSection .score-row.ml-best { padding-top: inherit; background: none; box-shadow: none; }
+body.oc-opp #scoreSection .score-row.ml-best::after { content: none; }
+#scoreSection.oc-flip-out { animation: ocFlipOut .2s ease-in forwards; }
+#scoreSection.oc-flip-in  { animation: ocFlipIn .23s ease-out; }
+@keyframes ocFlipOut { from { transform: perspective(1400px) rotateY(0); } to { transform: perspective(1400px) rotateY(90deg); opacity: .6; } }
+@keyframes ocFlipIn  { from { transform: perspective(1400px) rotateY(-90deg); opacity: .6; } to { transform: perspective(1400px) rotateY(0); opacity: 1; } }

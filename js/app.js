@@ -1837,6 +1837,16 @@ function listenRoom() {
               const isPerfect = scored === cat.max && cat.max > 0;
               const isZero = scored === 0;
               showBotActionPopup(p.name, [], cat.name, scored, isPerfect, isZero, true);
+              // Opponent's score sound, same as mine: fanfare for a YAM,
+              // scratch for a zero, the score chime otherwise. Skipped on the
+              // first snapshot after joining (their old scores, not a move).
+              if (prevOpponentScores['_seen_' + id] && typeof SFX !== 'undefined') {
+                try {
+                  if (newKey === 'yum' && Number(scored) > 0) SFX.yum();
+                  else if (isZero) SFX.scratch();
+                  else SFX.score();
+                } catch (e) {}
+              }
               // Remember the opponent's last positive score + which category it
               // went in, so Copycat mirrors that exact category.
               if (Number(scored) > 0) {
@@ -1848,6 +1858,7 @@ function listenRoom() {
         }
         prevOpponentScores[id] = newCount;
         prevOpponentScores['_keys_' + id] = {...newScores};
+        prevOpponentScores['_seen_' + id] = true;
       });
     }
 
@@ -3406,7 +3417,29 @@ function showOpponentDiceInRoller(liveDice, oppName) {
   // spin on all the other dice ("the other dice spin every time they hold").
   const oppSig = currentTurnId + '|' + (liveDice.roll || 0) + '|' + oppDice.join(',');
   const oppRolled = oppSig !== window.__lastOppDiceSig;
+  const firstLook = window.__lastOppDiceSig === undefined;
   window.__lastOppDiceSig = oppSig;
+
+  // Opponent sounds: their roll and their holds, the same sounds I hear on my
+  // own turn. Not on the first update after loading (nothing happened, we
+  // just joined), not for an empty roll, and no roll sound while their 3D
+  // throw is being replayed (that replay plays its own throw sounds).
+  const heldSig = currentTurnId + '|' + oppHeld.map(h => h ? 1 : 0).join('');
+  const prevHeldSig = window.__lastOppHeldSig;
+  window.__lastOppHeldSig = heldSig;
+  if (typeof SFX !== 'undefined' && !firstLook) {
+    try {
+      const spect = (window.dice3DBridge && window.dice3DBridge.isSpectatorActive && window.dice3DBridge.isSpectatorActive()) ||
+        (Date.now() - (window.__yumOpp3dAt || 0) < 4000);
+      if (oppRolled) {
+        if (oppDice.some(v => v > 0) && !spect) SFX.roll();
+      } else if (prevHeldSig && prevHeldSig !== heldSig && prevHeldSig.split('|')[0] === currentTurnId) {
+        const before = prevHeldSig.split('|')[1].split('').filter(x => x === '1').length;
+        const after = oppHeld.filter(Boolean).length;
+        after >= before ? SFX.hold() : SFX.unhold();
+      }
+    } catch (e) {}
+  }
 
   // Temporarily set dice/held for rendering
   const savedDice = dice.slice();
