@@ -53,6 +53,9 @@
     }
     byId('glSeats').addEventListener('click', function (ev) {
       if (ev.target.closest && ev.target.closest('.gl-me')) call('toggleLobbyReady');
+      else if (ev.target.closest && ev.target.closest('.gl-empty')) {
+        try { window.YumFriends.openRoomInvite(); } catch (e) {}
+      }
     });
 
     var cancel = wait.querySelector('.lobby-btn-solo');
@@ -105,7 +108,7 @@
         '<div class="gl-st">' + status + '</div></div>';
     }).join('');
     for (var k = list.length; k < MIN_SEATS; k++) {
-      html += '<div class="gl-seat gl-empty"><div class="gl-av">+</div><div class="gl-name">Open</div><div class="gl-st">&nbsp;</div></div>';
+      html += '<div class="gl-seat gl-empty" role="button" aria-label="Invite a friend"><div class="gl-av">+</div><div class="gl-name">Invite</div><div class="gl-st">&nbsp;</div></div>';
     }
     if (html !== lastSeats) { lastSeats = html; byId('glSeats').innerHTML = html; }
 
