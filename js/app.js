@@ -3674,15 +3674,53 @@ function quitGame() {
 let sessionGames = []; // [{gameNum, players:[{name,scores,isMe}], winner}]
 let sessionTab = 'summary';
 
+// The history is saved on the device so a reload, an update or closing the
+// app doesn't wipe it. It keeps the games of the current day.
+const SESSION_STORE_KEY = 'yamio_session_games';
+function _sessionDay() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function loadSessionGames() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_STORE_KEY) || 'null');
+    if (raw && raw.day === _sessionDay() && Array.isArray(raw.games)) {
+      sessionGames = raw.games.filter(g => g && Array.isArray(g.players) && g.players.length);
+      sessionGames.forEach((g, i) => { g.gameNum = i + 1; });
+    } else {
+      sessionGames = [];
+    }
+  } catch (e) { sessionGames = []; }
+}
+function storeSessionGames() {
+  try {
+    // A new day starts a new history.
+    const raw = JSON.parse(localStorage.getItem(SESSION_STORE_KEY) || 'null');
+    if (raw && raw.day !== _sessionDay()) {
+      const today = sessionGames.filter(g => g.day === _sessionDay());
+      if (today.length !== sessionGames.length) {
+        sessionGames = today;
+        sessionGames.forEach((g, i) => { g.gameNum = i + 1; });
+      }
+    }
+    localStorage.setItem(SESSION_STORE_KEY, JSON.stringify({ day: _sessionDay(), games: sessionGames.slice(-60) }));
+  } catch (e) {}
+}
+loadSessionGames();
+
 function saveGameToSession(players) {
   // players = [{name, score, scores, isMe}]
   const winner = players.slice().sort((a,b)=>b.score-a.score)[0];
   sessionGames.push({
     gameNum: sessionGames.length + 1,
-    players: players,
+    players: players.map(p => ({ name: p.name, score: p.score, scores: Object.assign({}, p.scores || {}), isMe: !!p.isMe,
+                                 avatarId: p.avatarId, id: p.id })),
     winner: winner.name,
-    winnerId: winner.isMe ? 'me' : 'opp'
+    winnerId: winner.isMe ? 'me' : 'opp',
+    day: _sessionDay()
   });
+  storeSessionGames();
+  sessionGames.forEach((g, i) => { g.gameNum = i + 1; });
   updateSessionBtn();
 }
 
@@ -3713,6 +3751,7 @@ function sessionVsLabel(game, opts) {
 
 function updateSessionBtn() {
   const btn = document.getElementById('sessionBtn');
+  if (!btn) return;
   btn.style.display = sessionGames.length > 0 ? 'flex' : 'none';
   document.getElementById('sessionBadge').textContent = sessionGames.length;
 }
