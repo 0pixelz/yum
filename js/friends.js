@@ -837,10 +837,18 @@
   }
 
   function gameStatusLabel() {
-    // Simple heuristic: if a multiplayer banner is visible the user is in a game.
+    // In a game means a match is actually running: against the bot, or online
+    // once the room has left its waiting screen. (This used to look for the
+    // room banner at display:flex, a value the game never sets, so nobody was
+    // ever reported as in a game.)
     try {
-      const banner = el('mpBanner');
-      if (banner && banner.style.display === 'flex') return 'in-game';
+      const bot = (typeof botMode !== 'undefined') && botMode;
+      const mp  = (typeof mpMode  !== 'undefined') && mpMode;
+      const wait = el('waitingOverlay');
+      const waiting = !!wait && getComputedStyle(wait).display !== 'none';
+      const lobbyEl = el('lobbyOverlay');
+      const inLobby = !!lobbyEl && getComputedStyle(lobbyEl).display !== 'none';
+      if (!inLobby && !waiting && (bot || mp)) return 'in-game';
       const lobby = el('lobbyOverlay');
       if (lobby && lobby.style.display !== 'none') return 'lobby';
     } catch(e) {}

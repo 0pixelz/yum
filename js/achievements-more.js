@@ -95,15 +95,20 @@
       var rolls = (typeof rollsLeft !== 'undefined') ? rollsLeft : -1;
       var plain = !(typeof powerupMode !== 'undefined' && powerupMode);
       var r = origConfirm.apply(this, arguments);
-      try {
-        if (catId && !had && scores.hasOwnProperty(catId)) {
+      // Online the score lands when the server answers, so wait for it.
+      var tries = 0;
+      (function look() {
+        try {
+          if (!catId || had) return;
+          if (!scores.hasOwnProperty(catId)) { if (++tries <= 40) setTimeout(look, 250); return; }
           if (Object.keys(scores).length <= 1) maxDeficit = 0;
           maxDeficit = Math.max(maxDeficit, oppBest() - calcTotal(scores));
-          if (catId === 'yum' && scores.yum >= 50 && rolls === 2 && plain) {
+          // A YAM is worth 30 in Classic and 50 in Mega Yam: any YAM counts.
+          if (catId === 'yum' && scores.yum > 0 && rolls === 2 && plain) {
             var m = more(); m.firstRollYums = num(m.firstRollYums) + 1; saveMore(m); check();
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      })();
       return r;
     };
   }
