@@ -177,3 +177,11 @@ body.ml-on #lbRows .lb-name > span[style*="0.65rem"] { display: none; }
 /* No reaction button on the chips: reactions are sent from the REACT button
    on the player's scorecard, opened by tapping the chip. */
 #lbRows .lb-react-btn { display: none !important; }
+/* The dice skin tag does not fit on a chip beside the name and was cut in
+   half when the name wrapped. The skin still shows on the dice themselves. */
+body.ml-on #lbRows .skin-mini-badge { display: none; }
+
+/* No room bar during an online match. The chips show whose turn it is, the
+   status line names the player, and Return to lobby leaves the match. */
+#mpBanner { display: none !important; }
+

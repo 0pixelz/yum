@@ -76,7 +76,11 @@
       if (mpMode && currentTurnId && currentTurnId !== playerId) {
         s.opp = true;
         var row = document.querySelector('#lbRows .lb-row.lb-turn .lb-name');
-        s.oppName = row ? row.textContent.trim() : 'Opponent';
+        // Plain text only: the chip name also holds the rank badge, the
+        // skin tag and the tap hint, which must not leak into the sentence.
+        var nm = '';
+        if (row) for (var n = row.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) nm += n.textContent;
+        s.oppName = nm.trim() || 'Opponent';
       }
     } catch (e) {}
     return s;
