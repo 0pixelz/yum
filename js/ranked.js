@@ -139,18 +139,12 @@
     fitNames();
   }
 
-  // The reaction button sits on the chip's second line, beside the power-ups,
-  // so the name keeps the whole first line.
+  // The reaction button sits on the chip's top corner, out of the text flow,
+  // so every chip lines its name up the same way.
   function placeReact() {
     if (!document.body.classList.contains('ml-on')) return;
-    var btns = document.querySelectorAll('#lbRows .lb-row > .lb-react-btn');
-    Array.prototype.forEach.call(btns, function (btn) {
-      var col = btn.parentNode.querySelector('.lb-name-col');
-      if (!col) return;
-      var line = col.querySelector('.lb-pups');
-      if (!line) { line = document.createElement('div'); line.className = 'lb-pups'; col.appendChild(line); }
-      line.appendChild(btn);
-    });
+    var btns = document.querySelectorAll('#lbRows .lb-row > .lb-react-btn:not(.rk-corner)');
+    Array.prototype.forEach.call(btns, function (btn) { btn.classList.add('rk-corner'); });
   }
 
   // A chip shows the whole name: the text shrinks until it fits on one line,
