@@ -849,6 +849,13 @@
     duel.dice.forEach(d => {
       const o = _duelOpps.find(x => x.name === d.name);
       if (o && o.val >= 1 && o.val <= 6 && d.val === null) d.val = o.val | 0;
+      if (o && o.auto && !d.autoAt) d.autoAt = performance.now() + 900 + Math.random() * 3300;
+      // A stand-in throws on its own clock (see advanceDuel); once the player
+      // has thrown it follows soon after instead of making them wait.
+      if (d.autoAt) {
+        if (duel.myThrown && !d.frames) d.autoAt = Math.min(d.autoAt, performance.now() + 350 + Math.random() * 1250);
+        return;
+      }
       if (d.val !== null && !d.frames && duel.myThrown) startDuelThrow(d);
     });
     _wakeRender(1500);
@@ -940,6 +947,8 @@
         d.mesh.position.set(fr[0], fr[1], fr[2]);
         d.mesh.quaternion.set(fr[3], fr[4], fr[5], fr[6]);
         if (i >= d.frames.length - 1) { d.playing = false; d.done = true; _renderOppRolls(); duelResult(); }
+      } else if (!d.frames && d.autoAt && d.val !== null && performance.now() >= d.autoAt) {
+        startDuelThrow(d);
       } else if (!d.frames) {
         // waiting in hand: hover and turn slowly
         d.mesh.position.y = d.home.y + Math.sin(now * 0.004 + d.lane) * 0.08;
@@ -1793,7 +1802,8 @@
           const t0 = performance.now();
           const wait = () => {
             if (!resolveFn) return;
-            if (duelAnimating() && performance.now() - t0 < 9000) { setTimeout(wait, 120); return; }
+            const due = !!duel && duel.dice.some(d => d.autoAt && d.val !== null && !d.done);
+            if ((duelAnimating() || due) && performance.now() - t0 < 9000) { setTimeout(wait, 120); return; }
             const landed = duel ? duel.dice.filter(d => d.done) : [];
             if (landed.length) {
               statusEl.innerHTML = 'You rolled <b style="color:var(--gold)">' + val + '</b> · ' +
@@ -4393,7 +4403,7 @@
     // Who-goes-first: every opponent, rolled or not ({name, val|null}), so
     // their dice can share the tray and be thrown alongside the player's.
     setFirstRollOpponents(arr) {
-      _duelOpps = Array.isArray(arr) ? arr.map(o => ({ name: String(o.name), val: o.val == null ? null : (o.val | 0) })) : [];
+      _duelOpps = Array.isArray(arr) ? arr.map(o => ({ name: String(o.name), val: o.val == null ? null : (o.val | 0), auto: !!o.auto })) : [];
       try { syncDuelValues(); } catch (_) {}
     }
   };
