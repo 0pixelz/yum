@@ -3136,7 +3136,30 @@ function showBotDiceOverlay(active) {
   }
 }
 
+// Sounds for the bot's turn, so playing a bot sounds like playing a person:
+// a roll on each throw and a click each time it locks in another die.
+let _botSfxHeld = 0;
+function botTurnSfx(heldArr, justRolled) {
+  const n = (heldArr || []).filter(Boolean).length;
+  try {
+    if (typeof SFX !== 'undefined') {
+      if (justRolled) SFX.roll();
+      else if (n > _botSfxHeld) SFX.hold();
+    }
+  } catch (e) {}
+  _botSfxHeld = n;
+}
+function botScoreSfx(catId, scored) {
+  try {
+    if (typeof SFX === 'undefined' || !botMode) return;
+    if (catId === 'yum' && Number(scored) > 0) SFX.yum();
+    else if (Number(scored) === 0) SFX.scratch();
+    else SFX.score();
+  } catch (e) {}
+}
+
 function showBotDiceInRoller(d, heldArr, justRolled) {
+  if (botMode && !playerTurn) botTurnSfx(heldArr, justRolled);
   // Temporarily override the dice display with bot's dice
   dice = d.slice();
   held = heldArr.slice();
@@ -3222,6 +3245,7 @@ function finishBotTurn(move) {
   const isPerfect = scored === move.cat.max && move.cat.max > 0;
   const isZero = scored === 0;
   showBotActionPopup(botName, botDice, move.cat.name, scored, isPerfect, isZero, false);
+  botScoreSfx(move.cat.id, scored);
 
   // Restore dice area to player control
   showBotDiceOverlay(false);
@@ -3259,6 +3283,7 @@ confirmScore = function() {
   if(botMode && !playerTurn) { showToast("Wait for the bot!"); return; }
   // Safety: if selectedScore is 0 (strike) ensure it's explicitly saved
   if(botMode && activeModal && selectedScore === 0) {
+    try { SFX.scratch(); } catch (e) {}
     scores[activeModal] = 0;
     playerScoreDice[activeModal] = dice.slice();
     closeModalEl();
