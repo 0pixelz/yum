@@ -135,22 +135,7 @@
       name.insertAdjacentHTML('afterbegin', badge(r));
       name.querySelector('.rk-badge').setAttribute('data-t', want);
     });
-    placeReact();
     fitNames();
-  }
-
-  // The reaction button sits on the chip's second line, beside the power-ups,
-  // so the name keeps the whole first line.
-  function placeReact() {
-    if (!document.body.classList.contains('ml-on')) return;
-    var btns = document.querySelectorAll('#lbRows .lb-row > .lb-react-btn');
-    Array.prototype.forEach.call(btns, function (btn) {
-      var col = btn.parentNode.querySelector('.lb-name-col');
-      if (!col) return;
-      var line = col.querySelector('.lb-pups');
-      if (!line) { line = document.createElement('div'); line.className = 'lb-pups'; col.appendChild(line); }
-      line.appendChild(btn);
-    });
   }
 
   // A chip shows the whole name: the text shrinks until it fits on one line,
