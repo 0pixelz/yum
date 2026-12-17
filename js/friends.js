@@ -539,6 +539,36 @@
         font-weight: 800; cursor: pointer;
       }
 
+      /* Invite a friend into the room you are already hosting */
+      #friendRoomInviteModal {
+        position: fixed; inset: 0; z-index: 1200;
+        background: rgba(0,0,0,0.85);
+        display: none; align-items: center; justify-content: center;
+        padding: 18px;
+      }
+      #friendRoomInviteModal.open { display: flex; }
+      .fri-list { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
+      .fri-row {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--bg); border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 12px; padding: 8px 10px;
+      }
+      .fri-row.off { opacity: 0.55; }
+      .fri-av { width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; }
+      .fri-av svg, .fri-av img { width: 100%; height: 100%; display: block; }
+      .fri-info { flex: 1; min-width: 0; }
+      .fri-name { font-weight: 900; font-size: 0.92rem; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .fri-status { font-size: 0.72rem; color: var(--muted); }
+      .fri-row.on .fri-status { color: #4ecdc4; }
+      .fri-btn {
+        flex-shrink: 0; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+        font-family: 'Bebas Neue', cursive; font-size: 0.95rem; letter-spacing: 1.5px;
+        background: linear-gradient(145deg, #ffd470, #f5a623); color: #2a1700;
+      }
+      .fri-btn:disabled { background: rgba(255,255,255,0.08); color: var(--muted); cursor: default; }
+      .fri-btn.sent { background: rgba(78,205,196,0.16); color: #4ecdc4; }
+      .fri-empty { text-align: center; color: var(--muted); font-size: 0.85rem; line-height: 1.5; padding: 14px 6px; }
+
       /* Outgoing-invite waiting overlay */
       #friendInviteWaitOverlay {
         position: fixed; inset: 0; z-index: 1180;
@@ -660,6 +690,21 @@
           </div>
         </div>
       `;
+      document.body.appendChild(modal);
+    }
+
+    if (!el('friendRoomInviteModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'friendRoomInviteModal';
+      modal.innerHTML = `
+        <div class="fis-box">
+          <div class="fis-title"><i class="icn icn-players"></i> INVITE A FRIEND</div>
+          <div class="fis-sub" id="friSub">Pick a friend to join your room</div>
+          <div class="fri-list" id="friList"></div>
+          <button class="fis-cancel" onclick="window.YumFriends.closeRoomInvite()"><i class="icn icn-close"></i> Close</button>
+        </div>
+      `;
+      modal.addEventListener('click', ev => { if (ev.target === modal) closeRoomInvite(); });
       document.body.appendChild(modal);
     }
 
@@ -1012,6 +1057,7 @@
       friendPresenceWatchers[uid].info = info;
       // Refresh the row (cheap re-render).
       renderFriendList();
+      if (roomInviteOpen()) renderRoomInvite();
     }, () => {});
     friendPresenceWatchers[uid] = { ref, listener, info: null };
   }
@@ -1277,6 +1323,90 @@
     watchRoomForJoin(code, targetUid);
   }
 
+  // ─── Invite into the room you are already hosting ──────────────────
+  // Opened from an empty seat in the waiting room.
+  let roomInvited = {};                  // uid -> room code the invite was sent for
+  function currentRoomCode() {
+    let code = null;
+    try { code = (typeof roomCode !== 'undefined' && roomCode) ? roomCode : null; } catch (e) {} // eslint-disable-line no-undef
+    if (!code) {
+      const dc = el('displayCode');
+      const txt = dc ? (dc.textContent || '').trim() : '';
+      if (txt && txt !== '----') code = txt;
+    }
+    return code;
+  }
+  function roomInviteOpen() { const m = el('friendRoomInviteModal'); return !!m && m.classList.contains('open'); }
+  function renderRoomInvite() {
+    const list = el('friList');
+    if (!list) return;
+    const code = currentRoomCode();
+    const friends = loadFriends();
+    if (!friends.length) {
+      list.innerHTML = '<div class="fri-empty">No friends yet.<br>Add friends from the Friends menu in the lobby, then invite them here.</div>';
+      return;
+    }
+    const rows = friends.map(f => {
+      const info = (friendPresenceWatchers[f.uid] && friendPresenceWatchers[f.uid].info) || null;
+      return { f, info, online: isOnline(info) };
+    });
+    rows.sort((a, b) => (a.online !== b.online) ? (a.online ? -1 : 1) : (a.f.name || '').localeCompare(b.f.name || ''));
+    list.innerHTML = rows.map(({ f, info, online }) => {
+      const name = (info && info.name) || f.name || 'Friend';
+      const avId = (info && info.avatar) || f.avatar || null;
+      const busy = online && info && info.status === 'in-game';
+      const sent = roomInvited[f.uid] === code;
+      const can = online && !busy && !sent;
+      const label = sent ? 'INVITED' : 'INVITE';
+      return `
+        <div class="fri-row ${online ? 'on' : 'off'}">
+          <div class="fri-av">${avatarMarkup(avId, name)}</div>
+          <div class="fri-info">
+            <div class="fri-name">${escapeHtml(name)}</div>
+            <div class="fri-status">${escapeHtml(statusText(info))}</div>
+          </div>
+          <button class="fri-btn ${sent ? 'sent' : ''}" ${can ? '' : 'disabled'} onclick="window.YumFriends.inviteToRoom('${encodeURIComponent(f.uid)}')">${label}</button>
+        </div>`;
+    }).join('');
+  }
+  function openRoomInvite() {
+    injectStyles(); injectMarkup();
+    if (!currentRoomCode()) { showToast('Create a room first.'); return; }
+    attachAllFriendPresence();
+    renderRoomInvite();
+    el('friendRoomInviteModal').classList.add('open');
+  }
+  function closeRoomInvite() {
+    const m = el('friendRoomInviteModal');
+    if (m) m.classList.remove('open');
+  }
+  async function inviteToRoom(uidEnc) {
+    const uid = decodeURIComponent(uidEnc);
+    const code = currentRoomCode();
+    const db = window.db;
+    if (!code || !db || !myUid) { showToast('Could not send invite.'); return; }
+    const w = friendPresenceWatchers[uid];
+    if (!w || !isOnline(w.info)) { showToast('Friend is offline.'); return; }
+    let mode = 'normal';
+    try {
+      const snap = await db.ref('rooms/' + code + '/gameMode').once('value');
+      const m = snap.val();
+      if (m === 'powerup' || m === 'megayam') mode = m;
+    } catch (e) {}
+    const payload = { from: myUid, fromName: getMyProfileName(), roomCode: code, mode, ts: Date.now() };
+    const av = getMyAvatarId();
+    if (av) payload.fromAvatar = av;
+    try {
+      await db.ref(INVITES_PATH + '/' + uid).set(payload);
+      roomInvited[uid] = code;
+      closeRoomInvite();
+      showToast('Invite sent to ' + escapeHtml((w.info && w.info.name) || 'your friend'));
+    } catch (e) {
+      showToast('They already have an invite waiting. Try again in a minute.');
+    }
+    renderRoomInvite();
+  }
+
   function watchRoomForJoin(code, targetUid) {
     const db = window.db;
     if (!db) return;
@@ -1500,7 +1630,10 @@
     add: addFriend,
     isFriend,
     viewProfile,
-    invite(uid) { openSendModal(encodeURIComponent(uid)); }
+    invite(uid) { openSendModal(encodeURIComponent(uid)); },
+    openRoomInvite,
+    closeRoomInvite,
+    inviteToRoom
   };
 
   // Deep link: opening the app with ?friend=CODE prefills the Add-a-Friend

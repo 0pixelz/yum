@@ -85,7 +85,8 @@
   font-size: 0.5rem; font-weight: 900; letter-spacing: 1px; color: #2a1c00; background: #ffd470;
   border-radius: 99px; padding: 1px 7px;
 }
-.gl-seat.gl-empty { border-style: dashed; background: none; }
+.gl-seat.gl-empty { border-style: dashed; background: none; cursor: pointer; }
+.gl-seat.gl-empty:active { background: rgba(255,255,255,0.05); }
 .gl-seat.gl-empty .gl-av { border-style: dashed; background: none; color: #6f7aa6; }
 .gl-seat.gl-empty .gl-name { color: #6f7aa6; }
 
