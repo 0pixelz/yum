@@ -58,7 +58,7 @@
   // Nobody answered in time (or the other player's request expired): withdraw
   // my vote and go back to the game-over screen, where Rematch and Quit are
   // still available. Only an explicit NO sends players to the lobby.
-  function expireVote() {
+  function expireVote(msg) {
     clearVoteTimer();
     localVote = null;
     pendingResetSince = 0;
@@ -66,7 +66,15 @@
     hideBar();
     const overlay = document.getElementById('gameOverlay');
     if (overlay) { overlay.style.display = ''; overlay.classList.add('open'); }
-    if (typeof showToast === 'function') showToast('No answer. Rematch request expired');
+    if (msg !== '' && typeof showToast === 'function') showToast(msg || 'No answer. Rematch request expired');
+  }
+
+  function paintCountdown() {
+    const t = document.getElementById('rmTime'), b = document.getElementById('rmBar');
+    if (t) t.textContent = Math.max(0, voteCountdown) + 's';
+    if (b) b.style.width = Math.max(0, Math.min(100, voteCountdown / VOTE_SECONDS * 100)) + '%';
+    const bar = document.getElementById('rematchVoteBar');
+    if (bar) bar.classList.toggle('rm-low', voteCountdown <= 10);
   }
 
   // Starts the acceptance window. When it expires the request is withdrawn and
@@ -76,9 +84,9 @@
     voteCountdown = VOTE_SECONDS;
     countdownInterval = setInterval(() => {
       voteCountdown--;
-      const cdEl = document.querySelector('.rvb-countdown');
-      if (cdEl) cdEl.textContent = '⏱ ' + voteCountdown + 's remaining';
+      paintCountdown();
     }, 1000);
+    paintCountdown();
     voteTimer = setTimeout(() => {
       if (!cancelling) expireVote();
       else clearVoteTimer();
@@ -90,39 +98,74 @@
     if (overlay) overlay.classList.remove('open');
 
     const bar = document.getElementById('rematchVoteBar');
-    if (bar) bar.style.display = 'block';
+    if (bar) {
+      bar.style.display = 'flex';
+      // Once I have answered YES the two answer buttons give way to Cancel.
+      bar.classList.toggle('rm-voted', localVote === true);
+      bar.classList.remove('rm-done');
+    }
 
     document.querySelectorAll('.rvb-btn').forEach(btn => {
       btn.disabled = localVote !== null;
-      btn.style.opacity = localVote !== null ? '0.55' : '1';
+      btn.style.opacity = '';
       btn.style.display = '';
     });
   }
 
   function hideBar() {
     const bar = document.getElementById('rematchVoteBar');
-    if (bar) bar.style.display = 'none';
+    if (bar) { bar.style.display = 'none'; bar.classList.remove('rm-voted', 'rm-done', 'rm-low'); }
     document.querySelectorAll('.rvb-btn').forEach(btn => {
       btn.disabled = false;
-      btn.style.opacity = '1';
+      btn.style.opacity = '';
       btn.style.display = '';
     });
   }
 
+  function avatarOf(id) {
+    try {
+      if (window.YumAvatars) {
+        if (id === playerId) return window.YumAvatars.markupForProfile();
+        const p = playersObj()[id] || {};
+        return window.YumAvatars.markup(p.avatar || null, p.name || 'Player');
+      }
+    } catch (e) {}
+    return '<span class="ya-initials">' + String(playerName(id) || 'P').charAt(0).toUpperCase() + '</span>';
+  }
+
+  // One seat per player with their answer, and a line saying what is awaited.
   function renderVotes(votes, message) {
     const box = document.getElementById('rvbPlayers');
     if (!box) return;
     const esc = (window.escapeHtml || function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); });
     const list = ids();
-    const rows = list.map(id => {
-      const vote = votes ? votes[id] : undefined;
-      const label = vote === true ? '<i class="icn icn-check"></i> YES' : vote === false ? '<i class="icn icn-close"></i> NO' : '… waiting';
-      return '<div class="rvb-player ' + (vote !== undefined ? 'voted' : '') + '">' + esc(playerName(id)) + ' ' + label + '</div>';
-    }).join('');
-    const countdownHtml = voteTimer
-      ? '<div class="rvb-player rvb-countdown" style="width:100%;margin-top:4px;color:var(--muted)">' + voteCountdown + 's remaining</div>'
-      : '';
-    box.innerHTML = rows + countdownHtml + (message ? '<div class="rvb-player voted" style="width:100%;margin-top:8px">' + message + '</div>' : '');
+    votes = votes || {};
+    const seats = list.map(id => {
+      const vote = votes[id];
+      const cls = vote === true ? 'rm-yes' : vote === false ? 'rm-no' : 'rm-wait';
+      const label = vote === true ? '<i class="icn icn-check"></i> Ready'
+                  : vote === false ? '<i class="icn icn-close"></i> Declined'
+                  : '<span class="rm-dots"><i></i><i></i><i></i></span> Deciding';
+      return '<div class="rm-seat ' + cls + '">' +
+        '<div class="rm-av">' + avatarOf(id) + '</div>' +
+        '<div class="rm-name">' + esc(playerName(id)) + (id === playerId ? ' <small>you</small>' : '') + '</div>' +
+        '<div class="rm-state">' + label + '</div></div>';
+    });
+    box.className = 'rm-seats' + (list.length === 2 ? ' rm-duo' : '');
+    box.innerHTML = list.length === 2 ? seats[0] + '<div class="rm-vs">VS</div>' + seats[1] : seats.join('');
+
+    // Who is still to answer, in plain words.
+    const others = list.filter(id => id !== playerId);
+    const waitingOn = others.filter(id => votes[id] === undefined).map(playerName);
+    const asked = others.filter(id => votes[id] === true).map(playerName);
+    let sub = message;
+    if (!sub) {
+      if (localVote === true) sub = waitingOn.length ? 'Waiting for ' + esc(waitingOn.join(', ')) + ' to accept' : 'Starting…';
+      else sub = asked.length ? esc(asked.join(', ')) + (asked.length > 1 ? ' want' : ' wants') + ' to play again' : 'Play again?';
+    }
+    const subEl = document.getElementById('rmSub');
+    if (subEl) subEl.innerHTML = sub;
+    paintCountdown();
   }
 
   function resetLocalBoard() {
@@ -245,7 +288,7 @@
     }, 350);
   }
 
-  function cancelRematch(cancelledBy) {
+  function cancelRematch(cancelledBy, votes) {
     if (cancelling) return;
     cancelling = true;
     localVote = null;
@@ -256,17 +299,16 @@
     const name = cancelledBy ? playerName(cancelledBy) : 'A player';
     const votesMsg = '<i class="icn icn-close icn-red"></i> ' + esc(name) + ' declined. Returning to lobby…';
     showBar();
-    renderVotes({}, votesMsg);
+    renderVotes(Object.assign({}, votes || {}, cancelledBy ? { [cancelledBy]: false } : {}), votesMsg);
+    { const bar = document.getElementById('rematchVoteBar'); if (bar) bar.classList.add('rm-done'); }
     document.querySelectorAll('.rvb-btn').forEach(btn => {
       btn.disabled = true;
-      btn.style.opacity = '0.45';
     });
 
     try {
       if (isHost && roomRef) roomRef.child('rematch2').remove();
     } catch(e) {}
 
-    if (typeof showToast === 'function') showToast(votesMsg);
 
     setTimeout(() => {
       hideBar();
@@ -318,25 +360,27 @@
           sawVotes = true;
         } else if (sawVotes && voteTimer) {
           // The votes were there and are gone before anyone resolved the
-          // request: the other player's window expired. Close mine too.
-          expireVote();
+          // request: the other player's window expired or they took the
+          // request back. Close mine too.
+          expireVote(localVote === null ? 'Rematch request cancelled' : undefined);
           return;
         }
-        renderVotes(votes, localVote !== null ? 'Waiting for other player…' : 'Choose YES or NO');
+        renderVotes(votes);
 
         const noId = list.find(id => votes[id] === false);
         if (noId) {
-          cancelRematch(noId);
+          cancelRematch(noId, votes);
           return;
         }
 
         const allYes = hasAnyVote && list.length >= 2 && list.every(id => votes[id] === true);
         if (allYes) {
           clearVoteTimer();
-          renderVotes(votes, '<i class="icn icn-check icn-green"></i> Both players accepted. Starting rematch…');
+          renderVotes(votes, '<i class="icn icn-check icn-green"></i> Everyone is in. Starting rematch…');
+          { const bar = document.getElementById('rematchVoteBar'); if (bar) bar.classList.add('rm-done'); }
           document.querySelectorAll('.rvb-btn').forEach(btn => {
             btn.disabled = true;
-            btn.style.opacity = '0.55';
+            
           });
           setTimeout(() => hideBar(), 600);
           pendingResetSince = Date.now();
@@ -376,13 +420,16 @@
     localVote = true;
     showBar();
     startVoteTimer();
-    renderVotes({ [playerId]: true }, 'Waiting for other player…');
-    document.querySelectorAll('.rvb-btn').forEach(btn => {
-      btn.disabled = true;
-      btn.style.opacity = '0.55';
-    });
+    renderVotes({ [playerId]: true });
+    document.querySelectorAll('.rvb-btn').forEach(btn => { btn.disabled = true; });
     roomRef.child('rematch2/votes/' + playerId).set(true);
   }
+
+  // Take my own request (or my YES) back and return to the game-over screen.
+  window.cancelRematchRequest = function cancelRematchRequest() {
+    if (!hasRoom() || cancelling || pendingResetSince) return;
+    expireVote('');
+  };
 
   window.startRematchVote = function startRematchVoteFinal() {
     if (hasRoom()) return startVote();
@@ -395,7 +442,6 @@
     showBar();
     document.querySelectorAll('.rvb-btn').forEach(btn => {
       btn.disabled = true;
-      btn.style.opacity = '0.55';
     });
     roomRef.child('rematch2/votes/' + playerId).set(!!yes);
   };
