@@ -75,7 +75,8 @@
     var vv = window.visualViewport;
     var seen = Math.min(window.innerHeight, vv && vv.height ? vv.height : window.innerHeight,
       document.documentElement.clientHeight || window.innerHeight);
-    var trayTop = Math.min(tray.getBoundingClientRect().top, seen - tray.offsetHeight);
+    var tr = tray.getBoundingClientRect();
+    var trayTop = Math.min(tr.top, seen - tr.height);
     return el.getBoundingClientRect().bottom + (window.scrollY || 0) <= trayTop - 2;
   }
 
