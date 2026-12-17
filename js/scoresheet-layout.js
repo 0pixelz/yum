@@ -127,7 +127,7 @@
     order.sort(function (x, y) { return stats[y].wins - stats[x].wins || stats[y].total - stats[x].total; });
 
     var n = sessionGames.length;
-    var h = '<div class="sl"><div class="sl-h">SESSION · ' + n + ' GAME' + (n === 1 ? '' : 'S') + '</div><div class="sl-stand">';
+    var h = '<div class="sl"><div class="sl-h">TODAY · ' + n + ' GAME' + (n === 1 ? '' : 'S') + '</div><div class="sl-stand">';
     order.forEach(function (name, i) {
       var s = stats[name];
       h += '<div class="sl-st' + (i === 0 ? ' sl-first' : '') + (s.p.isMe ? ' sl-mine' : '') + '">' + avatar(s.p) +
