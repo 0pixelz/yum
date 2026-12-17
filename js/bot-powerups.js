@@ -237,6 +237,7 @@ function _botCommitCopycat(catId, value, strikeId) {
   );
   renderBotLeaderboard();
   showBotActionPopup(botName, [], 'Copycat · ' + cat.name, scored, false, scored === 0, false);
+  if (typeof botScoreSfx === 'function') botScoreSfx(catId, scored);
 
   if (Object.keys(botScores).length === categories.length) {
     clearDice();
@@ -464,6 +465,7 @@ function _botFinishWithPowerups(move) {
   const isPerfect = scored === move.cat.max && move.cat.max > 0;
   const isZero    = scored === 0;
   showBotActionPopup(botName, botDice, move.cat.name, scored, isPerfect, isZero, false);
+  if (typeof botScoreSfx === 'function') botScoreSfx(move.cat.id, scored);
 
   showBotDiceOverlay(false);
   document.getElementById('botThinkBar').style.display = 'none';
