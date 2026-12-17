@@ -60,6 +60,9 @@
         return out;
       };
       renderBotLeaderboard.__qmSocial = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(render).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in renderBotLeaderboard)) renderBotLeaderboard[k] = render[k]; });
     }
 
     // Sending a reaction in a quick match shows it locally; sometimes it is answered.
@@ -98,6 +101,9 @@
         return out;
       };
       confirmScore.__qmSocial = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(confirm).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in confirmScore)) confirmScore[k] = confirm[k]; });
     }
 
     // A new quick match: reset the counters and maybe wish good luck.
@@ -111,6 +117,9 @@
         return out;
       };
       window.startQuickMatchGame.__qmSocial = true;
+      // Keep the markers of the wrappers underneath, so the scripts that
+      // re-check on a timer see their own and do not wrap again.
+      Object.keys(start).forEach(function (k) { if (k.indexOf('__') === 0 && !(k in window.startQuickMatchGame)) window.startQuickMatchGame[k] = start[k]; });
     }
   }
 

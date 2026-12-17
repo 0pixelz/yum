@@ -56,7 +56,8 @@ const SCORE_CALC = {
   fourKind:   (d) => (Object.values(counts(d)).some((v) => v >= 4) ? d.reduce((a, b) => a + b, 0) : 0),
   fullHouse:  (d) => {
     const v = Object.values(counts(d)).sort();
-    return ((v[0] === 2 && v[1] === 3) || v[0] === 5) ? FULL_HOUSE : 0;
+    // Five of a kind is not a full house: it needs a real three and a pair.
+    return (v[0] === 2 && v[1] === 3) ? FULL_HOUSE : 0;
   },
   smStraight: (d) => {
     const u = [...new Set(d)].sort((a, b) => a - b).join('');
