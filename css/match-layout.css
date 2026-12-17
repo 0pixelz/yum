@@ -813,3 +813,15 @@ body.ml-on #sessionBtn.ml-hist .session-badge { min-width: 18px; height: 18px; l
 .lb-level { display: inline-block; vertical-align: middle; padding: 1px 5px; border-radius: 5px; font: 400 0.6rem/1.3 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #1a1205; background: #f5a623; }
 .lb-level-easy { background: #4ecdc4; }
 .lb-level-hard { background: #e94560; color: #fff; }
+
+/* Who goes first: a name over each half of the shared tray. */
+#dice3dOverlay .d3d-canvas-wrap { position: relative; }
+#dice3dOverlay .d3d-duel-tag {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+  max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 3px 10px; border-radius: 999px;
+  font-family: 'Bebas Neue', cursive; font-size: .82rem; letter-spacing: 1.2px;
+  background: rgba(10, 14, 34, .78); border: 1.5px solid; z-index: 2;
+}
+#dice3dOverlay .d3d-duel-me { color: #4ecdc4; border-color: rgba(78, 205, 196, .7); }
+#dice3dOverlay .d3d-duel-opp { color: #c084fc; border-color: rgba(192, 132, 252, .7); }

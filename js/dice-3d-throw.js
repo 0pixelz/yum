@@ -834,8 +834,34 @@
     if (world.bodies.indexOf(duelDivider) === -1) world.addBody(duelDivider);
     syncDuelValues();
     _renderOppRolls();
+    // Name each half so it is clear which die is yours.
+    const wrap = canvasEl && canvasEl.parentNode;
+    if (wrap) {
+      const tag = (cls, text, x) => {
+        const el = document.createElement('div');
+        el.className = 'd3d-duel-tag ' + cls;
+        el.textContent = text;
+        wrap.appendChild(el);
+        return { el, x };
+      };
+      duel.tags = [tag('d3d-duel-me', 'YOUR DIE', -WALL_SIDE / 2)];
+      opps.forEach((o, i) => { if (i === 0) duel.tags.push(tag('d3d-duel-opp', o.name, WALL_SIDE / 2)); });
+      placeDuelTags();
+    }
+  }
+  // Pin each name over the far end of its half of the tray.
+  function placeDuelTags() {
+    if (!duel || !duel.tags || !camera || !canvasEl) return;
+    const w = canvasEl.clientWidth, h = canvasEl.clientHeight;
+    if (!w || !h) return;
+    duel.tags.forEach(t => {
+      const v = new THREE.Vector3(t.x, 0.02, WALL_BACK + 0.75).project(camera);
+      t.el.style.left = ((v.x + 1) / 2 * w + canvasEl.offsetLeft) + 'px';
+      t.el.style.top = ((1 - v.y) / 2 * h + canvasEl.offsetTop) + 'px';
+    });
   }
   function teardownDuel() {
+    if (duel && duel.tags) duel.tags.forEach(t => { try { t.el.remove(); } catch (_) {} });
     if (duel) {
       duel.dice.forEach(d => { if (d.mesh) scene.remove(d.mesh); });
       duel.extras.forEach(m => { scene.remove(m); try { m.geometry.dispose(); m.material.dispose(); } catch (_) {} });
@@ -943,6 +969,7 @@
   }
   function advanceDuel(dt, now) {
     if (!duel) return;
+    placeDuelTags();
     duel.dice.forEach(d => {
       if (d.playing) {
         d.f += dt * 60;
@@ -1513,6 +1540,16 @@
     const hitsDie = hitTestDie(ev);
     if (!hitsDie) {
       // Permissive: still let user flick from anywhere — pickup snaps die under finger.
+      // Not in the who-goes-first duel though: the right half and the die on
+      // it belong to the opponent, so a touch there does nothing.
+      if (duelActive()) {
+        const dp = pointerOnDragPlane(ev);
+        if (dp && dp.x > 0) {
+          const other = duel.dice[0] ? duel.dice[0].name : 'your opponent';
+          statusEl.textContent = 'That side is ' + other + "'s. Your die is on the left";
+          return;
+        }
+      }
     }
     ev.preventDefault();
     dragging = true;
@@ -3826,7 +3863,7 @@
       applyDiceTheme();
       try { setupDuel(); } catch (e) { console.warn('3D duel setup skipped', e); teardownDuel(); }
       resetDie();
-      statusEl.textContent = 'Drag the dice and flick to throw';
+      statusEl.textContent = duelActive() ? 'Your die is on the left. Drag it and flick to throw' : 'Drag the dice and flick to throw';
       cancelBtn.textContent = 'Skip throw';
       overlay.style.display = 'flex';
       requestAnimationFrame(() => {
