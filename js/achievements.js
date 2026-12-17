@@ -138,9 +138,12 @@ if (typeof window !== 'undefined') {
 
 function achOnScore(catId, scored) {
   const stats = loadAchStats();
-  if (catId === 'yum' && scored === 50)          stats.yumCount        = (stats.yumCount        || 0) + 1;
-  if (catId === 'fullHouse' && scored === 25)    stats.fullHouseCount  = (stats.fullHouseCount  || 0) + 1;
-  if (catId === 'lgStraight' && scored === 40)   stats.lgStraightCount = (stats.lgStraightCount || 0) + 1;
+  // Any real score in the box counts. The values differ by mode (a YAM is 30
+  // in Classic and 50 in Mega Yam, a Large Straight 20 or 40, and Double Points
+  // doubles them), so checking for one exact number missed most of them.
+  if (catId === 'yum' && scored > 0)          stats.yumCount        = (stats.yumCount        || 0) + 1;
+  if (catId === 'fullHouse' && scored > 0)    stats.fullHouseCount  = (stats.fullHouseCount  || 0) + 1;
+  if (catId === 'lgStraight' && scored > 0)   stats.lgStraightCount = (stats.lgStraightCount || 0) + 1;
   saveAchStats(stats);
   checkAchievements();
 }
@@ -223,9 +226,14 @@ function renderAchievements() {
     const catId    = activeModal;
     const hadScore = catId ? scores.hasOwnProperty(catId) : true;
     _orig.apply(this, arguments);
-    if (catId && !hadScore && scores.hasOwnProperty(catId)) {
-      achOnScore(catId, scores[catId]);
-    }
+    if (!catId || hadScore) return;
+    // Against the bot the score is saved at once. Online it is saved when the
+    // server answers, a moment later, so wait for it instead of missing it.
+    let tries = 0;
+    (function look() {
+      if (scores.hasOwnProperty(catId)) { achOnScore(catId, scores[catId]); return; }
+      if (++tries <= 40) setTimeout(look, 250);
+    })();
   };
 })();
 
