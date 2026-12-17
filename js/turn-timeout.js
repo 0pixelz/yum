@@ -50,14 +50,9 @@
            (typeof mpMode !== 'undefined' && mpMode);
   }
 
-  // Multiplayer rooms can opt out of the timer via the lobby toggle
-  // (window.__yumTurnTimerEnabled is mirrored from the room's turnTimer field).
-  // Bot games never use the timer — solo play against the bot is untimed.
+  // Turns are untimed everywhere: solo play against the bot and online games
+  // alike. The countdown code stays in place but never starts.
   function timerEnabled() {
-    if (typeof botMode !== 'undefined' && botMode) return false;
-    if (typeof mpMode !== 'undefined' && mpMode) {
-      return window.__yumTurnTimerEnabled !== false;
-    }
     return false;
   }
 

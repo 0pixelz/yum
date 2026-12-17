@@ -1301,7 +1301,7 @@ async function createGame() {
         started: false,
         currentTurn: playerId,
         gameMode: 'normal',
-        turnTimer: true,
+        turnTimer: false,
         players: {
           [playerId]: { name: playerName, uid: _authUser.uid, scores: {}, joined: window.yumServerTs(), skin: _joinSkin, perDieColors: _joinPdc, avatar: _joinAvatar }
         }
@@ -1577,9 +1577,8 @@ function listenRoom() {
         : 'Standard rules, no power-ups';
     }
 
-    // Update turn-timer selector and expose the flag to turn-timeout.js.
-    // Default to on for older rooms that pre-date the setting.
-    const timerOn = (data.turnTimer !== false);
+    // Online games are untimed: no turn countdown and no auto-skip.
+    const timerOn = false;
     window.__yumTurnTimerEnabled = timerOn;
     const timerOnBtn  = document.getElementById('mpTimerOnBtn');
     const timerOffBtn = document.getElementById('mpTimerOffBtn');
@@ -1955,7 +1954,7 @@ function leaveGame() {
     roomRef = null;
   }
   window.__yumReactionsAttachedFor = null;
-  window.__yumTurnTimerEnabled = true;
+  window.__yumTurnTimerEnabled = false;
   _mpBoardLoadedRoom = null; // next match reloads its board from scratch
   mpMode = false; roomCode = null;
   document.getElementById('waitingOverlay').style.display = 'none';
