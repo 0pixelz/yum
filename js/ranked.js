@@ -135,16 +135,7 @@
       name.insertAdjacentHTML('afterbegin', badge(r));
       name.querySelector('.rk-badge').setAttribute('data-t', want);
     });
-    placeReact();
     fitNames();
-  }
-
-  // The reaction button sits on the chip's top corner, out of the text flow,
-  // so every chip lines its name up the same way.
-  function placeReact() {
-    if (!document.body.classList.contains('ml-on')) return;
-    var btns = document.querySelectorAll('#lbRows .lb-row > .lb-react-btn:not(.rk-corner)');
-    Array.prototype.forEach.call(btns, function (btn) { btn.classList.add('rk-corner'); });
   }
 
   // A chip shows the whole name: the text shrinks until it fits on one line,

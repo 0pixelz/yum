@@ -174,11 +174,6 @@ body.ml-on #lbRows .lb-name {
   line-height: 1.15; max-height: 2.3em;
 }
 body.ml-on #lbRows .lb-name > span[style*="0.65rem"] { display: none; }
-body.ml-on #lbRows .lb-row { position: relative; }
-body.ml-on #lbRows .lb-row:has(.lb-react-btn.rk-corner) { overflow: visible; }
-body.ml-on #lbRows .lb-react-btn.rk-corner {
-  position: absolute; top: -8px; left: -6px; width: 24px; height: 24px; margin: 0; z-index: 2;
-  box-shadow: 0 0 0 2px #141a33, 0 2px 6px rgba(0,0,0,0.45);
-}
-body.ml-on #lbRows .lb-react-btn.rk-corner::after { content: ''; position: absolute; inset: -8px; }
-body.ml-on #lbRows .lb-react-btn.rk-corner .icn { width: 14px; height: 14px; font-size: 14px; }
+/* No reaction button on the chips: reactions are sent from the REACT button
+   on the player's scorecard, opened by tapping the chip. */
+#lbRows .lb-react-btn { display: none !important; }
