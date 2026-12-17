@@ -1259,7 +1259,9 @@
     fitCamera(true);
 
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // window.__yamioZoom: page zoom on big computer screens (desktop-fit.js),
+    // so the canvas keeps one pixel per screen pixel when it is drawn larger.
+    renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * (window.__yamioZoom || 1), 2.5));
     renderer.setSize(w, h, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
