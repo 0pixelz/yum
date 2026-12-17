@@ -794,7 +794,75 @@
   let duel = null;                 // { dice:[...], divider, tintL, tintR, line }
   let duelDivider = null;
   function duelActive() { return mode === 'single' && !!duel && duel.dice.length > 0; }
-  function duelAnimating() { return !!duel && duel.dice.some(d => d.playing); }
+  function duelAnimating() { return !!duel && duel.dice.some(d => d.playing || (d.live && !d.done)); }
+
+  // ── Live who-goes-first throws (online) ─────────────────────────────
+  // Each player streams their own die (about 15 frames a second) to
+  // rooms/<code>/players/<id>/frLive while they drag and throw it. The other
+  // screens play that stream on the opponent's half, mirrored left to right:
+  // everyone throws from the left, so their die comes in on the right.
+  // A mirror image of a die is drawn with faces 1 and 6 swapped (the two on
+  // the X axis), so the number on top is still the real one.
+  // An opponent on an older version sends no stream: their die then gets the
+  // simulated throw to their result, as before.
+  let _frLastSend = 0;
+  function _frRoom() {
+    try {
+      if (typeof mpMode !== 'undefined' && mpMode && typeof roomRef !== 'undefined' && roomRef &&
+          typeof playerId !== 'undefined' && playerId) return roomRef;
+    } catch (_) {}
+    return null;
+  }
+  function duelLiveStart() {
+    const room = _frRoom();
+    if (!room || !duel) return;
+    // A stale stream from a previous attempt (a tie) must not replay.
+    try { room.child('players/' + playerId + '/frLive').remove(); } catch (_) {}
+    duel.liveRefs = [];
+    duel.dice.forEach(d => {
+      if (!d.id) return;
+      const ref = room.child('players/' + d.id + '/frLive');
+      const fn = snap => { try { duelLiveFrame(d, snap.val()); } catch (_) {} };
+      ref.on('value', fn);
+      duel.liveRefs.push({ ref, fn });
+    });
+  }
+  function duelLiveStop() {
+    if (!duel || !duel.liveRefs) return;
+    duel.liveRefs.forEach(x => { try { x.ref.off('value', x.fn); } catch (_) {} });
+    duel.liveRefs = null;
+  }
+  function duelLiveFrame(d, data) {
+    if (!duel || d.done || !data || !Array.isArray(data.f) || data.f.length < 7) return;
+    // 'done' only counts after this attempt's live frames (else it is old).
+    if (data.ph === 'done' && !d.live) return;
+    if (d.frames) return;   // the simulated throw already started
+    const f = data.f;
+    if (!d.live) {
+      d.live = true;
+      if (dieMats) d.mesh.material = [dieMats[1], dieMats[0], dieMats[2], dieMats[3], dieMats[4], dieMats[5]];
+      d.mesh.position.set(-f[0], f[1], f[2]);
+      d.mesh.quaternion.set(f[3], -f[4], -f[5], f[6]);
+    }
+    d.tp = new THREE.Vector3(-f[0], f[1], f[2]);
+    d.tq = new THREE.Quaternion(f[3], -f[4], -f[5], f[6]).normalize();
+    d.lastLive = performance.now();
+    if (data.ph === 'throw' && !d.liveThrown) { d.liveThrown = true; playThrowClatter(); }
+    if (data.ph === 'done') d.liveDone = true;
+    _wakeRender(2500);
+  }
+  function duelSend(ph) {
+    const room = _frRoom();
+    if (!room || !dieBody) return;
+    const now = performance.now();
+    if (ph !== 'done' && now - _frLastSend < 66) return;
+    _frLastSend = now;
+    const r = v => Math.round(v * 1000) / 1000;
+    const p = dieBody.position, q = dieBody.quaternion;
+    try {
+      room.child('players/' + playerId + '/frLive').set({ f: [r(p.x), r(p.y), r(p.z), r(q.x), r(q.y), r(q.z), r(q.w)], ph: ph, ts: Date.now() });
+    } catch (_) {}
+  }
   function setupDuel() {
     teardownDuel();
     const opps = _duelOpps.slice(0, 3);
@@ -822,9 +890,10 @@
       const home = { x: WALL_SIDE / 2, y: DRAG_Y, z: DRAG_Z_MAX - 0.4 - i * 1.35 };
       mesh.position.set(home.x, home.y, home.z);
       scene.add(mesh);
-      duel.dice.push({ name: o.name, val: null, mesh, home, lane: i, frames: null, f: 0, playing: false, done: false,
+      duel.dice.push({ name: o.name, id: o.id || null, val: null, mesh, home, lane: i, frames: null, f: 0, playing: false, done: false,
                        spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() });
     });
+    duelLiveStart();
     // Keep your own die on your half.
     if (!duelDivider) {
       duelDivider = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: floorPMat });
@@ -858,9 +927,16 @@
       const v = new THREE.Vector3(t.x, 0.02, WALL_BACK + 0.75).project(camera);
       t.el.style.left = ((v.x + 1) / 2 * w + canvasEl.offsetLeft) + 'px';
       t.el.style.top = ((1 - v.y) / 2 * h + canvasEl.offsetTop) + 'px';
+      // Once that side's die is thrown its name has done its job: fade it so
+      // it does not cover a die that lands under it.
+      const d0 = duel.dice[0];
+      const thrown = t.el.classList.contains('d3d-duel-me') ? duel.myThrown : !!(d0 && (d0.frames || d0.liveThrown));
+      const op = thrown ? '0.3' : '';
+      if (t.el.style.opacity !== op) t.el.style.opacity = op;
     });
   }
   function teardownDuel() {
+    duelLiveStop();
     if (duel && duel.tags) duel.tags.forEach(t => { try { t.el.remove(); } catch (_) {} });
     if (duel) {
       duel.dice.forEach(d => { if (d.mesh) scene.remove(d.mesh); });
@@ -971,6 +1047,21 @@
     if (!duel) return;
     placeDuelTags();
     duel.dice.forEach(d => {
+      if (d.live && !d.done) {
+        // Ease toward the newest streamed pose (frames come ~15 a second).
+        const k = 1 - Math.exp(-dt * 18);
+        if (d.tp) d.mesh.position.lerp(d.tp, d.liveDone ? Math.max(k, 0.35) : k);
+        if (d.tq) d.mesh.quaternion.slerp(d.tq, d.liveDone ? Math.max(k, 0.35) : k);
+        const quiet = performance.now() - (d.lastLive || 0);
+        if (d.val !== null && d.liveDone && quiet > 250) {
+          d.mesh.position.copy(d.tp); d.mesh.quaternion.copy(d.tq);
+          d.done = true; _renderOppRolls(); duelResult();
+        } else if (d.val !== null && !d.liveDone && quiet > 2500) {
+          // Their stream stopped before the end: finish with the simulated throw.
+          d.live = false; d.mesh.material = dieMats; startDuelThrow(d);
+        }
+        return;
+      }
       if (d.playing) {
         d.f += dt * 60;
         const i = Math.min(d.frames.length - 1, Math.floor(d.f));
@@ -1779,6 +1870,8 @@
     // Advance "fly to shelf / back to floor" tweens (kept-dice animations).
     if (flyTweens.length) advanceFlyTweens(dt);
     if (duel) advanceDuel(dt, now);
+    // Online who-goes-first: stream my die while I drag and throw it.
+    if (duelActive() && (dragging || throwing)) duelSend(dragging ? 'drag' : 'throw');
     if (dieMesh) {
       dieMesh.position.copy(dieBody.position);
       dieMesh.quaternion.copy(dieBody.quaternion);
@@ -1841,6 +1934,7 @@
           // Let any opponent die that is already in the air land first, then
           // hold a beat on the result so both dice can be read together.
           duel.myVal = val;
+          duelSend('done');   // final resting pose for the other screens
           duelResult();
           const t0 = performance.now();
           const wait = () => {
@@ -4483,7 +4577,7 @@
     // Who-goes-first: every opponent, rolled or not ({name, val|null}), so
     // their dice can share the tray and be thrown alongside the player's.
     setFirstRollOpponents(arr) {
-      _duelOpps = Array.isArray(arr) ? arr.map(o => ({ name: String(o.name), val: o.val == null ? null : (o.val | 0), auto: !!o.auto })) : [];
+      _duelOpps = Array.isArray(arr) ? arr.map(o => ({ name: String(o.name), val: o.val == null ? null : (o.val | 0), auto: !!o.auto, id: o.id || null })) : [];
       try { syncDuelValues(); } catch (_) {}
     }
   };
