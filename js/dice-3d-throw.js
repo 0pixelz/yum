@@ -840,7 +840,8 @@
     const f = data.f;
     if (!d.live) {
       d.live = true;
-      if (dieMats) d.mesh.material = [dieMats[1], dieMats[0], dieMats[2], dieMats[3], dieMats[4], dieMats[5]];
+      const dm = d.mats || dieMats;
+      if (dm) d.mesh.material = [dm[1], dm[0], dm[2], dm[3], dm[4], dm[5]];
       d.mesh.position.set(-f[0], f[1], f[2]);
       d.mesh.quaternion.set(f[3], -f[4], -f[5], f[6]);
     }
@@ -862,6 +863,22 @@
     try {
       room.child('players/' + playerId + '/frLive').set({ f: [r(p.x), r(p.y), r(p.z), r(q.x), r(q.y), r(q.z), r(q.w)], ph: ph, ts: Date.now() });
     } catch (_) {}
+  }
+  function duelSkinMats(oppId) {
+    try {
+      let skin = 'classic';
+      if (oppId && typeof allPlayers !== 'undefined' && allPlayers && allPlayers[oppId]) {
+        const p = allPlayers[oppId];
+        skin = p.skin || (p.liveDice && p.liveDice.skin) || 'classic';
+      }
+      const theme = themeForSkin(skin);
+      return FACE_NUMBERS.map(n => {
+        const m = new THREE.MeshStandardMaterial({ map: makeFaceTexture(n, theme), roughness: 0.32,
+          metalness: 0.15, envMapIntensity: 0.45, color: 0xffffff });
+        tuneDieMaterial(m, theme);
+        return m;
+      });
+    } catch (_) { return null; }
   }
   function setupDuel() {
     teardownDuel();
@@ -885,15 +902,20 @@
     scene.add(line); duel.extras.push(line);
 
     opps.forEach((o, i) => {
-      const mesh = new THREE.Mesh(dieMesh.geometry, dieMats);
+      // Each opponent's die wears their own skin (a bot's is the classic
+      // white die), not the local player's.
+      const mats = duelSkinMats(o.id);
+      const mesh = new THREE.Mesh(dieMesh.geometry, mats || dieMats);
       mesh.castShadow = true;
       const home = { x: WALL_SIDE / 2, y: DRAG_Y, z: DRAG_Z_MAX - 0.4 - i * 1.35 };
       mesh.position.set(home.x, home.y, home.z);
       scene.add(mesh);
-      duel.dice.push({ name: o.name, id: o.id || null, val: null, mesh, home, lane: i, frames: null, f: 0, playing: false, done: false,
+      duel.dice.push({ name: o.name, id: o.id || null, mats: mats, val: null, mesh, home, lane: i, frames: null, f: 0, playing: false, done: false,
                        spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() });
     });
     duelLiveStart();
+    // The table already shows the YAMIO logo, so the header says what this is.
+    try { const t = overlay && overlay.querySelector('.d3d-title'); if (t) { t.textContent = 'WHO GOES FIRST?'; t.style.letterSpacing = '3px'; } } catch (_) {}
     // Keep your own die on your half.
     if (!duelDivider) {
       duelDivider = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: floorPMat });
@@ -937,9 +959,13 @@
   }
   function teardownDuel() {
     duelLiveStop();
+    if (duel) { try { const t = overlay && overlay.querySelector('.d3d-title'); if (t && t.textContent === 'WHO GOES FIRST?') t.textContent = 'YAMIO'; if (t) t.style.letterSpacing = ''; } catch (_) {} }
     if (duel && duel.tags) duel.tags.forEach(t => { try { t.el.remove(); } catch (_) {} });
     if (duel) {
-      duel.dice.forEach(d => { if (d.mesh) scene.remove(d.mesh); });
+      duel.dice.forEach(d => {
+        if (d.mesh) scene.remove(d.mesh);
+        if (d.mats) d.mats.forEach(m => { try { if (m.map) m.map.dispose(); m.dispose(); } catch (_) {} });
+      });
       duel.extras.forEach(m => { scene.remove(m); try { m.geometry.dispose(); m.material.dispose(); } catch (_) {} });
     }
     duel = null;
@@ -1035,7 +1061,7 @@
           const a = NUM_TO_NORMAL[k];
           if (a[0] === rx && a[1] === ry && a[2] === rz) { num = +k; break; }
         }
-        mats[s] = dieMats[FACE_NUMBERS.indexOf(num)];
+        mats[s] = (d.mats || dieMats)[FACE_NUMBERS.indexOf(num)];
       }
       d.mesh.material = mats;
     }
@@ -1058,7 +1084,7 @@
           d.done = true; _renderOppRolls(); duelResult();
         } else if (d.val !== null && !d.liveDone && quiet > 2500) {
           // Their stream stopped before the end: finish with the simulated throw.
-          d.live = false; d.mesh.material = dieMats; startDuelThrow(d);
+          d.live = false; d.mesh.material = d.mats || dieMats; startDuelThrow(d);
         }
         return;
       }
