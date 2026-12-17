@@ -205,7 +205,7 @@ function frSyncOppRollsToOverlay() {
   // 3D tray and are thrown alongside ours.
   if(typeof window.dice3DBridge.setFirstRollOpponents === 'function') {
     window.dice3DBridge.setFirstRollOpponents(
-      firstRollPlayers.map((p, i) => ({ name: p.name, val: frResults[i] !== null ? frResults[i] : (frBotPending[i] || null), isMe: p.isMe }))
+      firstRollPlayers.map((p, i) => ({ name: p.name, val: frResults[i] !== null ? frResults[i] : (frBotPending[i] || null), isMe: p.isMe, auto: !mpMode }))
         .filter(o => !o.isMe)
     );
   }
