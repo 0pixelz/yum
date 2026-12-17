@@ -4343,6 +4343,37 @@
         _wakeRender(2500);
       }
 
+      // Opponent throw sounds. The stream carries no physics, so bounces are
+      // read from the motion between streamed frames: a die that was falling
+      // and stops or turns back up hit the felt, a die whose sideways motion
+      // reverses hit a wall. Measured per frame (the roller streams about 15
+      // a second), not per second, so a slow phone on the roller's side, whose
+      // throw plays slower, still gives its bounces.
+      let specPrev = [];
+      function specImpacts(transforms) {
+        let best = 0;
+        for (let i = 0; i < transforms.length; i++) {
+          const t = transforms[i];
+          if (!t || !t.p) { specPrev[i] = null; continue; }
+          const prev = specPrev[i];
+          let d = null;
+          if (prev) {
+            d = [t.p[0] - prev.p[0], t.p[1] - prev.p[1], t.p[2] - prev.p[2]];
+            if (Math.hypot(d[0], d[1], d[2]) > 2.5) d = null;  // dice jumped (lined up for a new throw)
+            else if (prev.d) {
+              const pd = prev.d;
+              // 0.066s between frames turns a per-frame move into a speed.
+              if (pd[1] < -0.06 && d[1] > pd[1] * 0.35) best = Math.max(best, -pd[1] / 0.066);
+              for (const k of [0, 2]) {
+                if (Math.abs(pd[k]) > 0.12 && pd[k] * d[k] < 0) best = Math.max(best, Math.abs(pd[k]) / 0.066 * 0.8);
+              }
+            }
+          }
+          specPrev[i] = { p: t.p.slice(), d: d };
+        }
+        if (best > 0) playImpactTap(Math.max(2, Math.min(best, 12)));
+      }
+
       return {
         setFrame(transforms) {
           if (mode !== 'spectator' || !transforms) return;
@@ -4353,6 +4384,12 @@
             multiDiceBodies[i].position.set(t.p[0], t.p[1], t.p[2]);
             multiDiceBodies[i].quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]);
           }
+          try { specImpacts(transforms); } catch (_) {}
+        },
+        playThrow() {
+          if (mode !== 'spectator') return;
+          specPrev = [];
+          playThrowClatter();
         },
         setStatus(text) {
           if (statusEl) statusEl.textContent = text || '';

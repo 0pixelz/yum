@@ -130,6 +130,7 @@
   let hideUntilNextActive = false;
   let lastActiveTs = 0;
   let closeTimer = null;
+  let prevPhase = null;        // last stream phase seen, to catch the throw
 
   function detachLiveListener() {
     if (liveRef && liveHandler) {
@@ -160,10 +161,13 @@
       return;
     }
     const isActive = !!data.active;
+    const lastPhase = prevPhase;
+    prevPhase = isActive ? (data.ph || null) : null;
     if (data.ts && data.ts < lastActiveTs - 1500) return; // stale snapshot
     if (isActive) {
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
       lastActiveTs = data.ts || Date.now();
+      window.__yumOpp3dAt = Date.now();  // app.js skips its own roll sound
       if (hideUntilNextActive) return;
       if (!spectator && !spectatorOpening) {
         spectatorOpening = true;
@@ -188,6 +192,8 @@
           })
           .catch(() => { spectatorOpening = false; });
       } else if (spectator) {
+        // The opponent let go of the dice: play the throw sound on my side.
+        if (data.ph === 'throw' && lastPhase !== 'throw' && spectator.playThrow) spectator.playThrow();
         if (data.f) spectator.setFrame(unflatten(data.f));
         if (data.ph) spectator.setStatus(statusText(data.ph));
         if (spectator.setKept) spectator.setKept(data.k || null);
