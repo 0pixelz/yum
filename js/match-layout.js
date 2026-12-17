@@ -244,6 +244,13 @@
       new MutationObserver(markRows).observe(sec, { childList: true });
     }
     markRows();
+    // The player chips are rebuilt on every roll and hold, which reset the
+    // progress bar under each name to 0% until the next timer tick: a flicker.
+    // Fill it in as soon as they are rebuilt, before the screen is drawn.
+    var lb = byId('lbRows');
+    if (lb && window.MutationObserver) {
+      new MutationObserver(function () { try { chipProgress(); } catch (e) {} }).observe(lb, { childList: true });
+    }
     sync();
     setInterval(function () { sync(); try { fitBar(); } catch (e) {} }, 300);
   }
