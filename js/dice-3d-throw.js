@@ -849,14 +849,18 @@
     duel.dice.forEach(d => {
       const o = _duelOpps.find(x => x.name === d.name);
       if (o && o.val >= 1 && o.val <= 6 && d.val === null) d.val = o.val | 0;
-      if (o && o.auto && !d.autoAt) d.autoAt = performance.now() + 900 + Math.random() * 3300;
-      // A stand-in throws on its own clock (see advanceDuel); once the player
-      // has thrown it follows soon after instead of making them wait.
-      if (d.autoAt) {
-        if (duel.myThrown && !d.frames) d.autoAt = Math.min(d.autoAt, performance.now() + 350 + Math.random() * 1250);
-        return;
+      // Each die belongs to one player and is thrown by them alone. A
+      // stand-in throws on its own clock; a real opponent's die is thrown
+      // as soon as their roll arrives, whether or not you have thrown yours.
+      if (o && !d.autoAt) {
+        if (o.auto) d.autoAt = performance.now() + 900 + Math.random() * 3300;
+        else if (d.val !== null) d.autoAt = performance.now() + 450 + Math.random() * 600;
       }
-      if (d.val !== null && !d.frames && duel.myThrown) startDuelThrow(d);
+      // Once the player has thrown, a stand-in follows soon after instead
+      // of making them wait.
+      if (o && o.auto && d.autoAt && duel.myThrown && !d.frames) {
+        d.autoAt = Math.min(d.autoAt, performance.now() + 350 + Math.random() * 1250);
+      }
     });
     _wakeRender(1500);
   }
