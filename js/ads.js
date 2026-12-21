@@ -185,7 +185,7 @@
         beforeAd: function () { showing = true; pauseGameAudio(true); },
         afterAd: function () { showing = false; pauseGameAudio(false); },
         beforeReward: function (showAdFn) { webShowFn = showAdFn; refreshButtons(); },
-        adDismissed: function () { toast('Watch the whole ad to get credits'); },
+        adDismissed: function () { toast('Ad not finished. Watch the whole ad to get credits'); },
         adViewed: function () { grant(); },
         adBreakDone: function () {
           webShowFn = null; webAsking = false; showing = false;
@@ -314,14 +314,14 @@
   async function watchForCredits() {
     if (!enabled || showing) return;
     if (!signedIn()) { toast('Sign in to earn credits'); return; }
-    if (adsLeft() <= 0) { toast('No more ads today. Come back tomorrow'); return; }
+    if (adsLeft() <= 0) { toast('No ads left today. Come back tomorrow'); return; }
     if (isWeb) {
-      if (!webShowFn) { toast('No ad available right now. Try again in a minute'); askWebReward(); return; }
+      if (!webShowFn) { toast('Ad not ready yet. Try again in a minute'); askWebReward(); return; }
       const fn = webShowFn; webShowFn = null;
       try { fn(); } catch (e) {}
       return;
     }
-    if (!rewardedLoaded) { toast('Ad is loading. Try again in a moment'); loadRewarded(); return; }
+    if (!rewardedLoaded) { toast('Ad not ready yet. Try again in a moment'); loadRewarded(); return; }
     showing = true;
     earned = false;
     try {
@@ -346,7 +346,7 @@
       }
     } catch (e) {
       const msg = String((e && e.message) || '');
-      if (/daily limit/i.test(msg)) { setAdsLeft(0); toast('No more ads today. Come back tomorrow'); }
+      if (/daily limit/i.test(msg)) { setAdsLeft(0); toast('No ads left today. Come back tomorrow'); }
       else if (/too soon/i.test(msg)) toast('Wait a few seconds before the next ad');
       else toast('Could not add credits. Check your connection');
     }
