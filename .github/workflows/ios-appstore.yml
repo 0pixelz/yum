@@ -114,5 +114,5 @@ jobs:
         run: |
           echo "### iOS build uploaded 🎉" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Version 2.0.7 (build ${{ github.run_number }}) is processing in App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+          echo "Version 2.0.8 (build ${{ github.run_number }}) is processing in App Store Connect." >> "$GITHUB_STEP_SUMMARY"
           echo "It appears under TestFlight in ~15–30 minutes, then you can attach it to the version and submit for review." >> "$GITHUB_STEP_SUMMARY"
