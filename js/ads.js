@@ -156,7 +156,16 @@
   // ── Web (AdSense Ad Placement API) ───────────────────────────────────────
   function adBreak(o) { (window.adsbygoogle = window.adsbygoogle || []).push(o); }
   function initWeb() {
+    // index.html already has the AdSense tag on the website (Google's crawler
+    // needs it in the page source); only add one if it is missing.
+    if (document.getElementById('adsbygoogle-js')) {
+      window.adsbygoogle = window.adsbygoogle || [];
+      try { adBreak({ preloadAdBreaks: 'on', sound: 'on' }); } catch (e) {}
+      ready = true;
+      return;
+    }
     const sc = document.createElement('script');
+    sc.id = 'adsbygoogle-js';
     sc.async = true;
     sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CONFIG.webClient;
     sc.setAttribute('data-ad-client', CONFIG.webClient);

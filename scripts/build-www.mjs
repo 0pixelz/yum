@@ -36,6 +36,17 @@ for (const entry of COPY) {
   cpSync(src, join(out, entry), { recursive: true });
 }
 
+// The AdSense tag is for the website only. AdSense is not allowed inside
+// apps (the app uses AdMob), so drop that block from the native copy.
+{
+  const idx = join(out, 'index.html');
+  const html = readFileSync(idx, 'utf8');
+  const stripped = html.replace(/<!-- adsense:start[\s\S]*?<!-- adsense:end -->\n?/, '');
+  if (stripped === html) throw new Error('build-www: AdSense block markers not found in index.html');
+  writeFileSync(idx, stripped);
+  console.log('build-www: removed AdSense tag from the app copy');
+}
+
 // Stamp the real app version into the native bundle. On web the deploy
 // workflow replaces __BUILD_VERSION__; the native build never runs that, so
 // without this the footer falls back to "dev". Take the version straight from
