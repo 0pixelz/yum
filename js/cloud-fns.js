@@ -53,6 +53,8 @@
     forfeitRanked: ({ roomId }) => call('forfeitRanked', { roomId }),
     // The extra fields only label the match in the player's history.
     settleRankedStandin: (d) => call('settleRankedStandin', d || {}),
-    claimSeasonReward: () => call('claimSeasonReward', {})
+    claimSeasonReward: () => call('claimSeasonReward', {}),
+    claimAdReward: () => call('claimAdReward', {}),
+    claimNoAds: ({ jws }) => call('claimNoAds', { jws })
   };
 })();

@@ -498,6 +498,130 @@ exports.claimDailyBonus = onCall(async (req) => {
   };
 });
 
+// ─── claimAdReward ───────────────────────────────────────────────────
+// Credits for watching a rewarded ad in the iOS app. The ad itself plays on
+// the device, so the limits live here: a daily cap and a short gap between
+// claims keep a modified client from farming credits.
+const AD_REWARD = 50;
+const AD_DAILY_CAP = 10;
+const AD_MIN_GAP_MS = 20000;
+
+exports.claimAdReward = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const userRef = db().ref('users/' + uid);
+  const now = Date.now();
+  const today = todayKey();
+  let reason = '';
+
+  const result = await userRef.transaction((curr) => {
+    const u = curr || {};
+    const ads = u.adRewards || {};
+    const count = ads.date === today ? (Number(ads.count) || 0) : 0;
+    if (count >= AD_DAILY_CAP) { reason = 'daily limit'; return; }
+    if (now - (Number(ads.lastAt) || 0) < AD_MIN_GAP_MS) { reason = 'too soon'; return; }
+    reason = '';
+    const wallet = u.creditWallet || { credits: 0, earned: 0, spent: 0 };
+    const earned = Math.min(MAX_CREDITS, (Number(wallet.earned) || 0) + AD_REWARD);
+    const spent = Math.min(MAX_CREDITS, Number(wallet.spent) || 0);
+    const credits = Math.max(0, Math.min(MAX_CREDITS, earned - spent));
+    u.adRewards = { date: today, count: count + 1, lastAt: now };
+    u.creditWallet = {
+      credits, earned, spent,
+      lastReason: 'ad-reward',
+      updatedAt: SERVER_TIMESTAMP
+    };
+    return u;
+  });
+
+  if (!result.committed) {
+    throw new HttpsError('resource-exhausted', reason || 'not available');
+  }
+  const after = result.snapshot.val();
+  return {
+    reward: AD_REWARD,
+    left: Math.max(0, AD_DAILY_CAP - after.adRewards.count),
+    credits: after.creditWallet.credits,
+    earned: after.creditWallet.earned,
+    spent: after.creditWallet.spent
+  };
+});
+
+// ─── claimNoAds ───────────────────────────────────────────────────────
+// "Remove ads" in-app purchase (non-consumable, iOS). The app sends the
+// StoreKit 2 signed transaction (a JWS). We check that its certificate chain
+// ends at Apple Root CA - G3, that the signature is valid, and that it is
+// this app's Remove ads product, then set users/$uid/noAds. One purchase may
+// be linked to a few accounts (same Apple ID, new Yamio account).
+const NO_ADS_PRODUCT = 'io.yamio.app.removeads';
+const APP_BUNDLE_ID = 'io.yamio.app';
+const NO_ADS_MAX_ACCOUNTS = 3;
+const APPLE_ROOT_URL = 'https://www.apple.com/certificateauthority/AppleRootCA-G3.cer';
+let appleRootDer = null;
+
+async function getAppleRoot() {
+  if (appleRootDer) return appleRootDer;
+  const res = await fetch(APPLE_ROOT_URL);
+  if (!res.ok) throw new Error('apple root fetch ' + res.status);
+  appleRootDer = Buffer.from(await res.arrayBuffer());
+  return appleRootDer;
+}
+
+function b64urlJson(part) {
+  return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+}
+
+// Returns the decoded payload, or throws. rootDer: Apple's root certificate.
+function verifyAppleJws(jws, rootDer) {
+  const parts = String(jws || '').split('.');
+  if (parts.length !== 3) throw new Error('bad jws');
+  const header = b64urlJson(parts[0]);
+  if (header.alg !== 'ES256' || !Array.isArray(header.x5c) || header.x5c.length < 3) throw new Error('bad header');
+  const certs = header.x5c.map(c => new crypto.X509Certificate(Buffer.from(c, 'base64')));
+  const root = new crypto.X509Certificate(rootDer);
+  const [leaf, inter, top] = certs;
+  if (!top.raw.equals(root.raw)) throw new Error('not apple root');
+  if (!inter.checkIssued(top) || !inter.verify(top.publicKey)) throw new Error('bad intermediate');
+  if (!leaf.checkIssued(inter) || !leaf.verify(inter.publicKey)) throw new Error('bad leaf');
+  const now = Date.now();
+  for (const c of [leaf, inter]) {
+    if (now < Date.parse(c.validFrom) || now > Date.parse(c.validTo)) throw new Error('cert expired');
+  }
+  const ok = crypto.verify('sha256', Buffer.from(parts[0] + '.' + parts[1]),
+    { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(parts[2], 'base64url'));
+  if (!ok) throw new Error('bad signature');
+  return b64urlJson(parts[1]);
+}
+
+exports.claimNoAds = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const jws = req.data && req.data.jws;
+  if (typeof jws !== 'string' || jws.length > 20000) throw new HttpsError('invalid-argument', 'jws required');
+  let tx;
+  try {
+    tx = verifyAppleJws(jws, req.data.__testRoot && process.env.FUNCTIONS_EMULATOR === 'true'
+      ? Buffer.from(req.data.__testRoot, 'base64') : await getAppleRoot());
+  } catch (e) {
+    throw new HttpsError('permission-denied', 'purchase not verified');
+  }
+  if (tx.bundleId !== APP_BUNDLE_ID || tx.productId !== NO_ADS_PRODUCT || tx.revocationDate) {
+    throw new HttpsError('permission-denied', 'not the remove ads purchase');
+  }
+  const orig = String(tx.originalTransactionId || tx.transactionId || '').replace(/[^0-9A-Za-z_-]/g, '');
+  if (!orig) throw new HttpsError('invalid-argument', 'no transaction id');
+
+  const link = await db().ref('purchases/noAds/' + orig).transaction((curr) => {
+    const c = curr || { accounts: {} };
+    c.accounts = c.accounts || {};
+    if (!c.accounts[uid] && Object.keys(c.accounts).length >= NO_ADS_MAX_ACCOUNTS) return;
+    c.accounts[uid] = true;
+    c.env = tx.environment || '';
+    return c;
+  });
+  if (!link.committed) throw new HttpsError('resource-exhausted', 'purchase used on too many accounts');
+  await db().ref('users/' + uid + '/noAds').set({ since: SERVER_TIMESTAMP, tx: orig });
+  return { noAds: true };
+});
+
 // ─── purchaseSkin ────────────────────────────────────────────────────
 // Merged catalog: store.js SKINS for the basic colour skins (cost 1) and
 // login-feature-finalizer.js SKINS for the premium tier. Where IDs overlap,
