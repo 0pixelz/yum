@@ -8,8 +8,7 @@
 //     bot, shown when the player leaves the game-over screen. Never online,
 //     never in Quick Match (ranked stand-in), never during a match.
 //
-// Replace the TEST ids below with the real AdMob ids (and the
-// GADApplicationIdentifier in ios/App/App/Info.plist) before release.
+// The AdMob app id is GADApplicationIdentifier in ios/App/App/Info.plist.
 // On the web, Google shows test ads while localStorage yamio_ad_test is '1'
 // (or the page has ?adtest=1), and real ads only once AdSense approves the site.
 (function () {
@@ -18,7 +17,7 @@
   const CONFIG = {
     testing: false,
     rewardedId: 'ca-app-pub-9919945102760064/9103391328',     // Rewarded credits
-    interstitialId: 'ca-app-pub-3940256099942544/4411468910', // Google test id
+    interstitialId: 'ca-app-pub-9919945102760064/7790309658', // Between games
     webClient: 'ca-pub-9919945102760064',
     noAdsProduct: 'io.yamio.app.removeads', // App Store non-consumable, $2.99
     reward: 50,
