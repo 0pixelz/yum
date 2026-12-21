@@ -1,5 +1,6 @@
-// ─── ADS (AdMob, iOS app only) ──────────────────────────────────────────────
-// Two kinds of ads, both only inside the native iOS app (no-op on the web):
+// ─── ADS (AdMob in the iOS app, AdSense H5 Games Ads on yamio.io) ───────────
+// Two kinds of ads, in the iOS app (AdMob) and on the yamio.io website
+// (AdSense Ad Placement API, adBreak). Off in the Android app and elsewhere:
 //   • Rewarded: the player taps "Watch an ad +50 credits" in the Skin Store or
 //     on the game-over screen. The credits come from the claimAdReward Cloud
 //     Function, which caps how many a player can claim per day.
@@ -9,6 +10,8 @@
 //
 // Replace the TEST ids below with the real AdMob ids (and the
 // GADApplicationIdentifier in ios/App/App/Info.plist) before release.
+// On the web, Google shows test ads while localStorage yamio_ad_test is '1'
+// (or the page has ?adtest=1), and real ads only once AdSense approves the site.
 (function () {
   'use strict';
 
@@ -16,6 +19,7 @@
     testing: true,
     rewardedId: 'ca-app-pub-3940256099942544/1712485313',     // Google test id
     interstitialId: 'ca-app-pub-3940256099942544/4411468910', // Google test id
+    webClient: 'ca-pub-9919945102760064',
     reward: 50,
     interstitialEvery: 3
   };
@@ -24,7 +28,14 @@
   const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
   const platform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'web';
   const AdMob = isNative && cap.Plugins ? cap.Plugins.AdMob : null;
-  const enabled = !!(AdMob && platform === 'ios');
+  const host = location.hostname;
+  let webTest = false;
+  try {
+    if (/[?&]adtest=1\b/.test(location.search)) localStorage.setItem('yamio_ad_test', '1');
+    webTest = localStorage.getItem('yamio_ad_test') === '1';
+  } catch (e) {}
+  const isWeb = !isNative && (/(^|\.)yamio\.io$/.test(host) || webTest);
+  const enabled = !!(AdMob && platform === 'ios') || isWeb;
 
   const LEFT_KEY = 'yamio_ad_left';     // {day, left} last known from server
   const GAMES_KEY = 'yamio_ad_botgames'; // finished bot games since last interstitial
@@ -37,6 +48,8 @@
   let showing = false;
   let earned = false;
   let interDue = false;
+  let webShowFn = null;      // web: Google says a rewarded ad is ready
+  let webAsking = false;     // web: a reward adBreak is pending
 
   function toast(msg) { try { if (typeof showToast === 'function') showToast(msg); } catch (e) {} }
   function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -131,11 +144,59 @@
     }
   }
 
+  // ── Web (AdSense Ad Placement API) ───────────────────────────────────────
+  function adBreak(o) { (window.adsbygoogle = window.adsbygoogle || []).push(o); }
+  function initWeb() {
+    const sc = document.createElement('script');
+    sc.async = true;
+    sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CONFIG.webClient;
+    sc.setAttribute('data-ad-client', CONFIG.webClient);
+    sc.setAttribute('data-ad-frequency-hint', '120s');
+    if (webTest) sc.setAttribute('data-adbreak-test', 'on');
+    sc.crossOrigin = 'anonymous';
+    document.head.appendChild(sc);
+    window.adsbygoogle = window.adsbygoogle || [];
+    try { adBreak({ preloadAdBreaks: 'on', sound: 'on' }); } catch (e) {}
+    ready = true;
+  }
+  function pauseGameAudio(on) {
+    window.__yumAdPlaying = on;
+    try { document.querySelectorAll('audio').forEach(a => { if (on) { a.__adWasPlaying = !a.paused; a.pause(); } else if (a.__adWasPlaying) a.play().catch(() => {}); }); } catch (e) {}
+  }
+  // Ask Google for a rewarded ad. The button only appears once Google calls
+  // beforeReward, which means an ad is ready to play.
+  function askWebReward() {
+    if (!isWeb || !ready || webShowFn || webAsking || showing) return;
+    if (!signedIn() || adsLeft() <= 0) return;
+    webAsking = true;
+    try {
+      adBreak({
+        type: 'reward',
+        name: 'credits',
+        beforeAd: function () { showing = true; pauseGameAudio(true); },
+        afterAd: function () { showing = false; pauseGameAudio(false); },
+        beforeReward: function (showAdFn) { webShowFn = showAdFn; refreshButtons(); },
+        adDismissed: function () { toast('Watch the whole ad to get credits'); },
+        adViewed: function () { grant(); },
+        adBreakDone: function () {
+          webShowFn = null; webAsking = false; showing = false;
+          refreshButtons();
+        }
+      });
+    } catch (e) { webAsking = false; }
+  }
+
   // ── Rewarded ─────────────────────────────────────────────────────────────
   async function watchForCredits() {
     if (!enabled || showing) return;
     if (!signedIn()) { toast('Sign in to earn credits'); return; }
     if (adsLeft() <= 0) { toast('No more ads today. Come back tomorrow'); return; }
+    if (isWeb) {
+      if (!webShowFn) { toast('No ad available right now'); return; }
+      const fn = webShowFn; webShowFn = null;
+      try { fn(); } catch (e) {}
+      return;
+    }
     if (!rewardedLoaded) { toast('Ad is loading. Try again in a moment'); loadRewarded(); return; }
     showing = true;
     earned = false;
@@ -208,6 +269,11 @@
     const wallet = ov.querySelector('.ssu-credit');
     if (!wallet || !signedIn()) return;
     let slot = ov.querySelector('.yad-store');
+    if (isWeb && !webShowFn && adsLeft() > 0) {
+      if (slot) slot.remove();
+      if (ov.classList.contains('open')) askWebReward();
+      return;
+    }
     if (!slot) {
       slot = document.createElement('div');
       slot.className = 'yad-store';
@@ -223,6 +289,11 @@
     if (!btns) return;
     let slot = box.querySelector('.yad-strip');
     if (!signedIn()) { if (slot) slot.remove(); return; }
+    if (isWeb && !webShowFn && adsLeft() > 0) {
+      if (slot) slot.remove();
+      askWebReward();
+      return;
+    }
     if (!slot) {
       slot = document.createElement('div');
       slot.className = 'yad-strip';
@@ -252,6 +323,18 @@
   async function maybeInterstitial() {
     if (!interDue) return;
     interDue = false;
+    if (isWeb) {
+      if (!ready || showing) return;
+      try {
+        adBreak({
+          type: 'next',
+          name: 'between-games',
+          beforeAd: function () { showing = true; pauseGameAudio(true); },
+          afterAd: function () { showing = false; pauseGameAudio(false); }
+        });
+      } catch (e) {}
+      return;
+    }
     if (!ready || !interLoaded || showing) { loadInterstitial(); return; }
     showing = true;
     try { await AdMob.showInterstitial(); }
@@ -288,7 +371,7 @@
   window.YumAds = {
     enabled: enabled,
     watchForCredits: watchForCredits,
-    _state: function () { return { ready, rewardedLoaded, interLoaded, interDue, left: adsLeft() }; }
+    _state: function () { return { web: isWeb, ready, rewardedLoaded, interLoaded, interDue, webReady: !!webShowFn, left: adsLeft() }; }
   };
 
   if (!enabled) return;
@@ -296,6 +379,7 @@
     injectStyles();
     watchGameOver();
     watchStore();
+    if (isWeb) { setTimeout(initWeb, 1500); return; }
     // Let the splash and login settle before the consent / tracking prompts.
     setTimeout(init, 4000);
   }
