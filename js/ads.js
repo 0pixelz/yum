@@ -20,6 +20,9 @@
     interstitialId: 'ca-app-pub-9919945102760064/7790309658', // Between games
     webClient: 'ca-pub-9919945102760064',
     noAdsProduct: 'io.yamio.app.removeads', // App Store non-consumable, $2.99
+    // Stripe Payment Link for Remove ads on the website ($2.99 CAD). The
+    // stripeWebhook Cloud Function sets users/$uid/noAds when it is paid.
+    webPayLink: 'https://buy.stripe.com/8x2eVfdwdgPJaFJaoxg7e00',
     reward: 50,
     interstitialEvery: 3
   };
@@ -211,7 +214,14 @@
     const uid = currentUid();
     if (!uid || uid === watchedUid || !window.db) return;
     watchedUid = uid;
-    try { window.db.ref('users/' + uid + '/noAds').on('value', snap => { if (snap.val()) setNoAds(); }, () => {}); } catch (e) {}
+    try {
+      window.db.ref('users/' + uid + '/noAds').on('value', snap => {
+        if (snap.val()) { setNoAds(); return; }
+        // Refunded on the web: the account flag is gone, so ads come back.
+        // (On iPhone the App Store purchase itself keeps them off.)
+        if (isWeb && noAds()) { try { localStorage.removeItem(NOADS_KEY); } catch (e) {} refreshButtons(); }
+      }, () => {});
+    } catch (e) {}
   }
   async function linkPurchase(tx) {
     if (!tx || !tx.jwsRepresentation || !currentUid()) return;
@@ -262,8 +272,21 @@
     buying = false; refreshButtons();
   }
 
+  function buyOnWeb() {
+    const uid = currentUid();
+    if (!CONFIG.webPayLink) return;
+    if (!uid || !signedIn()) { toast('Sign in first, so Remove ads is saved on your account'); return; }
+    const sep = CONFIG.webPayLink.indexOf('?') < 0 ? '?' : '&';
+    location.href = CONFIG.webPayLink + sep + 'client_reference_id=' + encodeURIComponent(uid);
+  }
+
   function noAdsHtml() {
     if (noAds()) return '<div class="yad-noads-done"><i class="icn icn-check"></i> Ads removed. Thanks for supporting Yamio!</div>';
+    if (isWeb) {
+      if (!CONFIG.webPayLink || !signedIn()) return '';
+      return '<button class="yad-noads" type="button" onclick="YumAds.buyOnWeb()">' +
+        '<span><b>Remove ads</b><small>No more ads between games, on every device</small></span><span class="yad-price">$2.99</span></button>';
+    }
     if (!IAP) return '';
     const price = noAdsPrice || '$2.99';
     return '<button class="yad-noads" type="button"' + (buying ? ' disabled' : '') + ' onclick="YumAds.buyNoAds()">' +
@@ -488,6 +511,7 @@
     enabled: enabled,
     watchForCredits: watchForCredits,
     buyNoAds: buyNoAds,
+    buyOnWeb: buyOnWeb,
     restoreNoAds: restoreNoAds,
     noAds: noAds,
     _state: function () { return { web: isWeb, ready, rewardedLoaded, interLoaded, interDue, webReady: !!webShowFn, left: adsLeft() }; }
@@ -499,6 +523,10 @@
     watchGameOver();
     watchStore();
     setInterval(watchAccountFlag, 3000);
+    if (/[?&]noads=1\b/.test(location.search)) {
+      setTimeout(function () { toast(noAds() ? 'Ads removed. Thanks for supporting Yamio!' : 'Thanks! Ads will turn off in a few seconds'); }, 2500);
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
     if (isWeb) { setTimeout(initWeb, 1500); return; }
     initIap();
     // Let the splash and login settle before the consent / tracking prompts.

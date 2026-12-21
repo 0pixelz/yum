@@ -2,7 +2,8 @@
 // All gameplay state that affects fairness or monetization is mutated only
 // here — the RTDB rules block clients from writing the corresponding paths.
 
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
@@ -620,6 +621,79 @@ exports.claimNoAds = onCall(async (req) => {
   if (!link.committed) throw new HttpsError('resource-exhausted', 'purchase used on too many accounts');
   await db().ref('users/' + uid + '/noAds').set({ since: SERVER_TIMESTAMP, tx: orig });
   return { noAds: true };
+});
+
+// ─── stripeWebhook ────────────────────────────────────────────────────
+// "Remove ads" bought on yamio.io through a Stripe Payment Link. The game
+// opens the link with ?client_reference_id=<uid>. Stripe calls this endpoint
+// when the checkout completes (also for $0 with a 100% promotion code) and
+// when a charge is refunded. The Stripe-Signature header is checked with the
+// endpoint's signing secret (Secret Manager: STRIPE_WEBHOOK_SECRET).
+const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
+const STRIPE_TOLERANCE_S = 300;
+
+function verifyStripeSignature(rawBody, header, secret, nowS) {
+  if (!rawBody || !header || !secret) return false;
+  const parts = String(header).split(',').map(x => x.trim().split('='));
+  const t = (parts.find(p => p[0] === 't') || [])[1];
+  const sigs = parts.filter(p => p[0] === 'v1').map(p => p[1]);
+  if (!t || !sigs.length) return false;
+  if (Math.abs((nowS || Math.floor(Date.now() / 1000)) - Number(t)) > STRIPE_TOLERANCE_S) return false;
+  const expected = crypto.createHmac('sha256', secret).update(t + '.' + rawBody.toString('utf8')).digest('hex');
+  const exp = Buffer.from(expected, 'utf8');
+  return sigs.some(sig => {
+    const got = Buffer.from(String(sig), 'utf8');
+    return got.length === exp.length && crypto.timingSafeEqual(got, exp);
+  });
+}
+
+function cleanUid(v) {
+  const s = String(v || '');
+  return /^[A-Za-z0-9_-]{10,128}$/.test(s) ? s : '';
+}
+function cleanKey(v) {
+  return String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 120);
+}
+
+exports.stripeWebhook = onRequest({ secrets: [STRIPE_WEBHOOK_SECRET], cors: false }, async (req, res) => {
+  if (req.method !== 'POST') { res.status(405).send('POST only'); return; }
+  const ok = verifyStripeSignature(req.rawBody, req.get('stripe-signature'), STRIPE_WEBHOOK_SECRET.value());
+  if (!ok) { res.status(400).send('bad signature'); return; }
+  let event;
+  try { event = JSON.parse(req.rawBody.toString('utf8')); } catch (e) { res.status(400).send('bad json'); return; }
+  const obj = (event && event.data && event.data.object) || {};
+  try {
+    if (event.type === 'checkout.session.completed') {
+      const uid = cleanUid(obj.client_reference_id);
+      const paid = obj.payment_status === 'paid' || obj.payment_status === 'no_payment_required';
+      if (!uid || !paid || obj.mode !== 'payment') { res.json({ ignored: true }); return; }
+      const pi = cleanKey(obj.payment_intent);
+      const session = cleanKey(obj.id);
+      await db().ref('users/' + uid + '/noAds').set({
+        since: SERVER_TIMESTAMP, src: 'stripe', session, pi, live: !!event.livemode
+      });
+      if (pi) await db().ref('purchases/stripe/' + pi).set({ uid, session, at: SERVER_TIMESTAMP });
+      res.json({ noAds: true });
+      return;
+    }
+    if (event.type === 'charge.refunded') {
+      const pi = cleanKey(obj.payment_intent);
+      if (!pi || !obj.refunded) { res.json({ ignored: true }); return; }
+      const link = (await db().ref('purchases/stripe/' + pi).once('value')).val();
+      const uid = link && cleanUid(link.uid);
+      if (uid) {
+        const cur = (await db().ref('users/' + uid + '/noAds').once('value')).val();
+        if (cur && cur.src === 'stripe' && cur.pi === pi) await db().ref('users/' + uid + '/noAds').remove();
+        await db().ref('purchases/stripe/' + pi + '/refunded').set(true);
+      }
+      res.json({ refunded: !!uid });
+      return;
+    }
+    res.json({ ignored: true });
+  } catch (e) {
+    console.error('stripeWebhook', e);
+    res.status(500).send('error');
+  }
 });
 
 // ─── purchaseSkin ────────────────────────────────────────────────────

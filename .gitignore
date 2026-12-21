@@ -13,3 +13,6 @@ android/capacitor-cordova-android-plugins/build/
 
 # Firebase emulator logs
 *-debug.log
+
+# Local emulator secrets (never commit)
+functions/.secret.local
