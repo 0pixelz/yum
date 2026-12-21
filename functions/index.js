@@ -546,6 +546,82 @@ exports.claimAdReward = onCall(async (req) => {
   };
 });
 
+// ─── claimNoAds ───────────────────────────────────────────────────────
+// "Remove ads" in-app purchase (non-consumable, iOS). The app sends the
+// StoreKit 2 signed transaction (a JWS). We check that its certificate chain
+// ends at Apple Root CA - G3, that the signature is valid, and that it is
+// this app's Remove ads product, then set users/$uid/noAds. One purchase may
+// be linked to a few accounts (same Apple ID, new Yamio account).
+const NO_ADS_PRODUCT = 'io.yamio.app.removeads';
+const APP_BUNDLE_ID = 'io.yamio.app';
+const NO_ADS_MAX_ACCOUNTS = 3;
+const APPLE_ROOT_URL = 'https://www.apple.com/certificateauthority/AppleRootCA-G3.cer';
+let appleRootDer = null;
+
+async function getAppleRoot() {
+  if (appleRootDer) return appleRootDer;
+  const res = await fetch(APPLE_ROOT_URL);
+  if (!res.ok) throw new Error('apple root fetch ' + res.status);
+  appleRootDer = Buffer.from(await res.arrayBuffer());
+  return appleRootDer;
+}
+
+function b64urlJson(part) {
+  return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+}
+
+// Returns the decoded payload, or throws. rootDer: Apple's root certificate.
+function verifyAppleJws(jws, rootDer) {
+  const parts = String(jws || '').split('.');
+  if (parts.length !== 3) throw new Error('bad jws');
+  const header = b64urlJson(parts[0]);
+  if (header.alg !== 'ES256' || !Array.isArray(header.x5c) || header.x5c.length < 3) throw new Error('bad header');
+  const certs = header.x5c.map(c => new crypto.X509Certificate(Buffer.from(c, 'base64')));
+  const root = new crypto.X509Certificate(rootDer);
+  const [leaf, inter, top] = certs;
+  if (!top.raw.equals(root.raw)) throw new Error('not apple root');
+  if (!inter.checkIssued(top) || !inter.verify(top.publicKey)) throw new Error('bad intermediate');
+  if (!leaf.checkIssued(inter) || !leaf.verify(inter.publicKey)) throw new Error('bad leaf');
+  const now = Date.now();
+  for (const c of [leaf, inter]) {
+    if (now < Date.parse(c.validFrom) || now > Date.parse(c.validTo)) throw new Error('cert expired');
+  }
+  const ok = crypto.verify('sha256', Buffer.from(parts[0] + '.' + parts[1]),
+    { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(parts[2], 'base64url'));
+  if (!ok) throw new Error('bad signature');
+  return b64urlJson(parts[1]);
+}
+
+exports.claimNoAds = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const jws = req.data && req.data.jws;
+  if (typeof jws !== 'string' || jws.length > 20000) throw new HttpsError('invalid-argument', 'jws required');
+  let tx;
+  try {
+    tx = verifyAppleJws(jws, req.data.__testRoot && process.env.FUNCTIONS_EMULATOR === 'true'
+      ? Buffer.from(req.data.__testRoot, 'base64') : await getAppleRoot());
+  } catch (e) {
+    throw new HttpsError('permission-denied', 'purchase not verified');
+  }
+  if (tx.bundleId !== APP_BUNDLE_ID || tx.productId !== NO_ADS_PRODUCT || tx.revocationDate) {
+    throw new HttpsError('permission-denied', 'not the remove ads purchase');
+  }
+  const orig = String(tx.originalTransactionId || tx.transactionId || '').replace(/[^0-9A-Za-z_-]/g, '');
+  if (!orig) throw new HttpsError('invalid-argument', 'no transaction id');
+
+  const link = await db().ref('purchases/noAds/' + orig).transaction((curr) => {
+    const c = curr || { accounts: {} };
+    c.accounts = c.accounts || {};
+    if (!c.accounts[uid] && Object.keys(c.accounts).length >= NO_ADS_MAX_ACCOUNTS) return;
+    c.accounts[uid] = true;
+    c.env = tx.environment || '';
+    return c;
+  });
+  if (!link.committed) throw new HttpsError('resource-exhausted', 'purchase used on too many accounts');
+  await db().ref('users/' + uid + '/noAds').set({ since: SERVER_TIMESTAMP, tx: orig });
+  return { noAds: true };
+});
+
 // ─── purchaseSkin ────────────────────────────────────────────────────
 // Merged catalog: store.js SKINS for the basic colour skins (cost 1) and
 // login-feature-finalizer.js SKINS for the premium tier. Where IDs overlap,

@@ -20,6 +20,7 @@
     rewardedId: 'ca-app-pub-3940256099942544/1712485313',     // Google test id
     interstitialId: 'ca-app-pub-3940256099942544/4411468910', // Google test id
     webClient: 'ca-pub-9919945102760064',
+    noAdsProduct: 'io.yamio.app.removeads', // App Store non-consumable, $2.99
     reward: 50,
     interstitialEvery: 3
   };
@@ -36,9 +37,11 @@
   } catch (e) {}
   const isWeb = !isNative && (/(^|\.)yamio\.io$/.test(host) || webTest);
   const enabled = !!(AdMob && platform === 'ios') || isWeb;
+  const IAP = isNative && platform === 'ios' && cap.Plugins ? cap.Plugins.NativePurchases : null;
 
   const LEFT_KEY = 'yamio_ad_left';     // {day, left} last known from server
   const GAMES_KEY = 'yamio_ad_botgames'; // finished bot games since last interstitial
+  const NOADS_KEY = 'yamio_no_ads';      // '1' once Remove ads is bought
 
   let ready = false;         // SDK initialized
   let rewardedLoaded = false;
@@ -50,6 +53,8 @@
   let interDue = false;
   let webShowFn = null;      // web: Google says a rewarded ad is ready
   let webAsking = false;     // web: a reward adBreak is pending
+  let noAdsPrice = '';       // localized App Store price, e.g. "$2.99"
+  let buying = false;
 
   function toast(msg) { try { if (typeof showToast === 'function') showToast(msg); } catch (e) {} }
   function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -186,6 +191,101 @@
     } catch (e) { webAsking = false; }
   }
 
+  // ── Remove ads (App Store purchase, saved on the account) ────────────────
+  // Turns off the between-games ads. The optional "watch for credits" ads stay,
+  // since the player chooses those.
+  function noAds() { try { return localStorage.getItem(NOADS_KEY) === '1'; } catch (e) { return false; } }
+  function setNoAds() {
+    try { localStorage.setItem(NOADS_KEY, '1'); } catch (e) {}
+    interDue = false;
+    refreshButtons();
+  }
+  function currentUid() {
+    try { const u = firebase.auth().currentUser; return u ? u.uid : ''; } catch (e) { return ''; }
+  }
+  // Follow the account's flag so a purchase on the iPhone also clears the
+  // ads on yamio.io (and on a new phone).
+  let watchedUid = '';
+  function watchAccountFlag() {
+    const uid = currentUid();
+    if (!uid || uid === watchedUid || !window.db) return;
+    watchedUid = uid;
+    try { window.db.ref('users/' + uid + '/noAds').on('value', snap => { if (snap.val()) setNoAds(); }, () => {}); } catch (e) {}
+  }
+  async function linkPurchase(tx) {
+    if (!tx || !tx.jwsRepresentation || !currentUid()) return;
+    if (!window.YumCloud || typeof YumCloud.claimNoAds !== 'function') return;
+    try { await YumCloud.claimNoAds({ jws: tx.jwsRepresentation }); } catch (e) {}
+  }
+  async function checkOwned(link) {
+    if (!IAP) return false;
+    try {
+      const r = await IAP.getPurchases({ productType: 'inapp' });
+      const tx = (r && r.purchases || []).find(t => t.productIdentifier === CONFIG.noAdsProduct);
+      if (tx) { setNoAds(); if (link) linkPurchase(tx); return true; }
+    } catch (e) {}
+    return false;
+  }
+  async function initIap() {
+    if (!IAP) return;
+    try {
+      const r = await IAP.getProducts({ productIdentifiers: [CONFIG.noAdsProduct], productType: 'inapp' });
+      const p = r && r.products && r.products[0];
+      if (p && p.priceString) noAdsPrice = p.priceString;
+    } catch (e) {}
+    await checkOwned(true);
+    refreshButtons();
+  }
+  async function buyNoAds() {
+    if (!IAP || buying || noAds()) return;
+    buying = true; refreshButtons();
+    try {
+      const tx = await IAP.purchaseProduct({ productIdentifier: CONFIG.noAdsProduct, productType: 'inapp', quantity: 1 });
+      if (tx && tx.productIdentifier === CONFIG.noAdsProduct) {
+        setNoAds();
+        toast('Ads removed. Thanks for supporting Yamio!');
+        linkPurchase(tx);
+      }
+    } catch (e) {
+      const msg = String((e && e.message) || '');
+      if (!/cancel/i.test(msg)) toast('Purchase did not go through');
+    }
+    buying = false; refreshButtons();
+  }
+  async function restoreNoAds() {
+    if (!IAP || buying) return;
+    buying = true; refreshButtons();
+    try { await IAP.restorePurchases(); } catch (e) {}
+    const ok = await checkOwned(true);
+    toast(ok ? 'Purchase restored. Ads are off' : 'No purchase found for this Apple ID');
+    buying = false; refreshButtons();
+  }
+
+  function noAdsHtml() {
+    if (noAds()) return '<div class="yad-noads-done"><i class="icn icn-check"></i> Ads removed. Thanks for supporting Yamio!</div>';
+    if (!IAP) return '';
+    const price = noAdsPrice || '$2.99';
+    return '<button class="yad-noads" type="button"' + (buying ? ' disabled' : '') + ' onclick="YumAds.buyNoAds()">' +
+      '<span><b>Remove ads</b><small>No more ads between games</small></span><span class="yad-price">' + price + '</span></button>' +
+      '<button class="yad-restore" type="button"' + (buying ? ' disabled' : '') + ' onclick="YumAds.restoreNoAds()">Restore purchase</button>';
+  }
+
+  function addNoAdsSection() {
+    const ov = document.getElementById('skinStoreUpgradeOverlay');
+    if (!ov) return;
+    const html = noAdsHtml();
+    let slot = ov.querySelector('.yad-noads-slot');
+    if (!html) { if (slot) slot.remove(); return; }
+    const after = ov.querySelector('.yad-store') || ov.querySelector('.ssu-credit') || ov.querySelector('.ssu-head');
+    if (!after) return;
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.className = 'yad-noads-slot';
+    }
+    if (slot.previousElementSibling !== after) after.parentNode.insertBefore(slot, after.nextSibling);
+    if (slot.innerHTML !== html) slot.innerHTML = html;
+  }
+
   // ── Rewarded ─────────────────────────────────────────────────────────────
   async function watchForCredits() {
     if (!enabled || showing) return;
@@ -259,6 +359,17 @@
       .yad-btn.off { opacity:.5; cursor:default; }
       .yad-strip { margin:10px 0; }
       .yad-store { margin:-4px 0 12px; }
+      .yad-noads-slot { margin:0 0 14px; }
+      .yad-noads { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+        border:1px solid rgba(245,166,35,.45); background:rgba(245,166,35,.12); color:#fff; border-radius:14px;
+        padding:11px 14px; font:inherit; text-align:left; cursor:pointer; }
+      .yad-noads b { display:block; font-size:.92rem; font-weight:800; }
+      .yad-noads small { display:block; font-size:.74rem; color:rgba(255,255,255,.65); margin-top:2px; }
+      .yad-price { background:#f5a623; color:#1a1a2e; font-weight:800; border-radius:10px; padding:7px 12px; font-size:.9rem; }
+      .yad-noads:disabled, .yad-restore:disabled { opacity:.6; }
+      .yad-restore { display:block; margin:6px auto 0; background:none; border:0; color:rgba(255,255,255,.6);
+        font:inherit; font-size:.76rem; text-decoration:underline; cursor:pointer; }
+      .yad-noads-done { text-align:center; color:#7cf0a8; font-size:.82rem; font-weight:700; padding:6px 0; }
     `;
     document.head.appendChild(st);
   }
@@ -306,6 +417,7 @@
   function refreshButtons() {
     if (!enabled) return;
     addStoreButton();
+    addNoAdsSection();
     const go = document.getElementById('gameOverlay');
     if (go && go.classList.contains('open')) addGameOverButton();
   }
@@ -314,7 +426,7 @@
   function countBotGame() {
     const bot = typeof botMode !== 'undefined' && botMode;
     const online = typeof mpMode !== 'undefined' && mpMode;
-    if (!bot || online || window.__yumQuickMatch) return;
+    if (!bot || online || window.__yumQuickMatch || noAds()) return;
     let n = (Number(localStorage.getItem(GAMES_KEY)) || 0) + 1;
     if (n >= CONFIG.interstitialEvery) { interDue = true; n = 0; }
     try { localStorage.setItem(GAMES_KEY, String(n)); } catch (e) {}
@@ -323,6 +435,7 @@
   async function maybeInterstitial() {
     if (!interDue) return;
     interDue = false;
+    if (noAds()) return;
     if (isWeb) {
       if (!ready || showing) return;
       try {
@@ -364,13 +477,18 @@
     document.body.__yadStoreWatch = true;
     new MutationObserver(function () {
       const ov = document.getElementById('skinStoreUpgradeOverlay');
-      if (ov && !ov.querySelector('.yad-store') && ov.querySelector('.ssu-credit')) addStoreButton();
+      if (!ov) return;
+      if (!ov.querySelector('.yad-store') && ov.querySelector('.ssu-credit')) addStoreButton();
+      if (!ov.querySelector('.yad-noads-slot')) addNoAdsSection();
     }).observe(document.body, { childList: true, subtree: true });
   }
 
   window.YumAds = {
     enabled: enabled,
     watchForCredits: watchForCredits,
+    buyNoAds: buyNoAds,
+    restoreNoAds: restoreNoAds,
+    noAds: noAds,
     _state: function () { return { web: isWeb, ready, rewardedLoaded, interLoaded, interDue, webReady: !!webShowFn, left: adsLeft() }; }
   };
 
@@ -379,7 +497,9 @@
     injectStyles();
     watchGameOver();
     watchStore();
+    setInterval(watchAccountFlag, 3000);
     if (isWeb) { setTimeout(initWeb, 1500); return; }
+    initIap();
     // Let the splash and login settle before the consent / tracking prompts.
     setTimeout(init, 4000);
   }

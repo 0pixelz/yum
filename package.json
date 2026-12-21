@@ -19,7 +19,8 @@
     "@capacitor/haptics": "^7.0.0",
     "@capacitor/ios": "^7.6.7",
     "@capacitor/splash-screen": "^7.0.0",
-    "@capacitor/status-bar": "^7.0.0"
+    "@capacitor/status-bar": "^7.0.0",
+    "@capgo/native-purchases": "^7.19.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
