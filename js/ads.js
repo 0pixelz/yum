@@ -16,8 +16,8 @@
   'use strict';
 
   const CONFIG = {
-    testing: true,
-    rewardedId: 'ca-app-pub-3940256099942544/1712485313',     // Google test id
+    testing: false,
+    rewardedId: 'ca-app-pub-9919945102760064/9103391328',     // Rewarded credits
     interstitialId: 'ca-app-pub-3940256099942544/4411468910', // Google test id
     webClient: 'ca-pub-9919945102760064',
     noAdsProduct: 'io.yamio.app.removeads', // App Store non-consumable, $2.99
@@ -138,6 +138,8 @@
 
   async function loadInterstitial() {
     if (!ready || interLoaded || interLoading) return;
+    // Never show Google's sample ads to real players.
+    if (!CONFIG.testing && /^ca-app-pub-3940256099942544\//.test(CONFIG.interstitialId)) return;
     interLoading = true;
     try {
       await AdMob.prepareInterstitial({ adId: CONFIG.interstitialId, isTesting: CONFIG.testing });
