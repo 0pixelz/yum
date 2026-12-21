@@ -498,6 +498,54 @@ exports.claimDailyBonus = onCall(async (req) => {
   };
 });
 
+// ─── claimAdReward ───────────────────────────────────────────────────
+// Credits for watching a rewarded ad in the iOS app. The ad itself plays on
+// the device, so the limits live here: a daily cap and a short gap between
+// claims keep a modified client from farming credits.
+const AD_REWARD = 50;
+const AD_DAILY_CAP = 10;
+const AD_MIN_GAP_MS = 20000;
+
+exports.claimAdReward = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const userRef = db().ref('users/' + uid);
+  const now = Date.now();
+  const today = todayKey();
+  let reason = '';
+
+  const result = await userRef.transaction((curr) => {
+    const u = curr || {};
+    const ads = u.adRewards || {};
+    const count = ads.date === today ? (Number(ads.count) || 0) : 0;
+    if (count >= AD_DAILY_CAP) { reason = 'daily limit'; return; }
+    if (now - (Number(ads.lastAt) || 0) < AD_MIN_GAP_MS) { reason = 'too soon'; return; }
+    reason = '';
+    const wallet = u.creditWallet || { credits: 0, earned: 0, spent: 0 };
+    const earned = Math.min(MAX_CREDITS, (Number(wallet.earned) || 0) + AD_REWARD);
+    const spent = Math.min(MAX_CREDITS, Number(wallet.spent) || 0);
+    const credits = Math.max(0, Math.min(MAX_CREDITS, earned - spent));
+    u.adRewards = { date: today, count: count + 1, lastAt: now };
+    u.creditWallet = {
+      credits, earned, spent,
+      lastReason: 'ad-reward',
+      updatedAt: SERVER_TIMESTAMP
+    };
+    return u;
+  });
+
+  if (!result.committed) {
+    throw new HttpsError('resource-exhausted', reason || 'not available');
+  }
+  const after = result.snapshot.val();
+  return {
+    reward: AD_REWARD,
+    left: Math.max(0, AD_DAILY_CAP - after.adRewards.count),
+    credits: after.creditWallet.credits,
+    earned: after.creditWallet.earned,
+    spent: after.creditWallet.spent
+  };
+});
+
 // ─── purchaseSkin ────────────────────────────────────────────────────
 // Merged catalog: store.js SKINS for the basic colour skins (cost 1) and
 // login-feature-finalizer.js SKINS for the premium tier. Where IDs overlap,
