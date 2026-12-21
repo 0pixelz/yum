@@ -316,7 +316,7 @@
     if (!signedIn()) { toast('Sign in to earn credits'); return; }
     if (adsLeft() <= 0) { toast('No more ads today. Come back tomorrow'); return; }
     if (isWeb) {
-      if (!webShowFn) { toast('No ad available right now'); return; }
+      if (!webShowFn) { toast('No ad available right now. Try again in a minute'); askWebReward(); return; }
       const fn = webShowFn; webShowFn = null;
       try { fn(); } catch (e) {}
       return;
@@ -382,8 +382,9 @@
       .yad-btn:active { transform:scale(.97); }
       .yad-btn.off { opacity:.5; cursor:default; }
       .yad-strip { margin:10px 0; }
-      .yad-store { margin:-4px 0 12px; }
-      .yad-noads-slot { margin:0 0 14px; }
+      .yad-store { margin:14px 0 10px; }
+      .yad-noads-slot { margin:14px 0 16px; }
+      .yad-store + .yad-noads-slot { margin-top:0; }
       .yad-noads { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
         border:1px solid rgba(245,166,35,.45); background:rgba(245,166,35,.12); color:#fff; border-radius:14px;
         padding:11px 14px; font:inherit; text-align:left; cursor:pointer; }
@@ -404,11 +405,9 @@
     const wallet = ov.querySelector('.ssu-credit');
     if (!wallet || !signedIn()) return;
     let slot = ov.querySelector('.yad-store');
-    if (isWeb && !webShowFn && adsLeft() > 0) {
-      if (slot) slot.remove();
-      if (ov.classList.contains('open')) askWebReward();
-      return;
-    }
+    // The store always shows the button; on the web we also ask Google for an
+    // ad in the background so it is ready when the player taps.
+    if (isWeb && !webShowFn && adsLeft() > 0 && ov.classList.contains('open')) askWebReward();
     if (!slot) {
       slot = document.createElement('div');
       slot.className = 'yad-store';
