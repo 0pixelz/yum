@@ -55,6 +55,7 @@
     settleRankedStandin: (d) => call('settleRankedStandin', d || {}),
     claimSeasonReward: () => call('claimSeasonReward', {}),
     claimAdReward: () => call('claimAdReward', {}),
-    claimNoAds: ({ jws }) => call('claimNoAds', { jws })
+    claimNoAds: ({ jws }) => call('claimNoAds', { jws }),
+    trackSource: ({ src, event }) => call('trackSource', { src, event })
   };
 })();
