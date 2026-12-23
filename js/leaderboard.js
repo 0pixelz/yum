@@ -594,6 +594,18 @@
     });
   }
 
+  // Ask the server (once per visit) to confirm account rows written before
+  // the board went accounts-only and to clear leftover guest rows; reload the
+  // list if that changed anything.
+  let tidied = false;
+  function tidyBoard() {
+    if (tidied || !window.YumCloud || typeof window.YumCloud.leaderboardSweep !== 'function') return;
+    tidied = true;
+    Promise.resolve().then(() => window.YumCloud.leaderboardSweep()).then(r => {
+      if (r && (r.kept || r.removed)) refreshWorld();
+    }).catch(() => { tidied = false; });
+  }
+
   function openLeaderboard() {
     injectStyles();
     buildOverlay();
@@ -602,6 +614,7 @@
     renderTabs();
     renderMyStats();
     refreshWorld();
+    tidyBoard();
     const ov = document.getElementById('leaderboardOverlay');
     if (ov) ov.classList.add('show');
   }
