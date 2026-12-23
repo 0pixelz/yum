@@ -14,13 +14,13 @@
     var myRank = '';
     rows.forEach(function (row, i) {
       if (row.classList.contains('me')) myRank = String(i + 1);
+      if (i < 3 && !row.classList.contains('lt-top')) { row.classList.add('lt-top'); row.setAttribute('data-lt-rank', String(i + 1)); }
       if (row.querySelector('.lt-l')) return;
       var sub = row.querySelector('.lb-sub');
       var m = sub ? /(\d+)\s*lost\D+(\d+)%/.exec(sub.textContent) : null;
       var lost = document.createElement('div'); lost.className = 'lt-l'; lost.textContent = m ? m[1] : '–';
       var rate = document.createElement('div'); rate.className = 'lt-p'; rate.textContent = m ? m[2] + '%' : '–';
       row.appendChild(lost); row.appendChild(rate);
-      if (i < 3) { row.classList.add('lt-top'); row.setAttribute('data-lt-rank', String(i + 1)); }
     });
     return myRank;
   }
@@ -38,6 +38,15 @@
       world.parentNode.insertBefore(head, world);
     }
     if (!ov.classList.contains('lt-on')) ov.classList.add('lt-on');
+    // The Yam World board counts stages, not wins and losses.
+    var wt = byId('lbTabWorld'), hd = byId('ltHead');
+    var want = (wt && wt.classList.contains('active')) ? 'world' : 'wins';
+    if (hd && hd.getAttribute('data-kind') !== want) {
+      hd.setAttribute('data-kind', want);
+      hd.innerHTML = want === 'world'
+        ? '<span></span><span>PLAYER</span><span>STAGES</span><span></span><span></span>'
+        : '<span></span><span>PLAYER</span><span>WON</span><span>LOST</span><span>RATE</span>';
+    }
 
     var myRank = decorateRows(world);
 

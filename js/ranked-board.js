@@ -230,6 +230,9 @@
     var hist = [];
     if (data && data.history) Object.keys(data.history).forEach(function (k) { hist.push(data.history[k]); });
     hist.sort(function (a, b) { return num(b.at) - num(a.at); });
+    // Casual games (private rooms, vs bot, Yam World) the player's own game logged.
+    var casual = [];
+    if (data && data.casual) Object.keys(data.casual).forEach(function (k) { var c = data.casual[k]; if (c && typeof c === 'object') casual.push(c); });
 
     // Favourite mode: the one they have won most in, else played most ranked.
     var fav = '';
@@ -246,19 +249,37 @@
       try { var st = JSON.parse(localStorage.getItem('yum_stats') || '{}') || {}; b = Object.assign({}, st, b); } catch (e) {}
     }
 
+    // One list, newest first: ranked matches show the points won or lost,
+    // casual ones say where they were played.
+    var KIND = { bot: 'vs Bot', online: 'Online', world: 'Yam World' };
+    var all = hist.map(function (h) { return { r: h, at: num(h.at) }; })
+      .concat(casual.map(function (c) { return { c: c, at: num(c.at) }; }))
+      .sort(function (x, y) { return y.at - x.at; }).slice(0, 20);
     var histHtml = '';
-    hist.forEach(function (h) {
-      var o = h.outcome === 'win' ? 'W' : (h.outcome === 'loss' ? 'L' : 'T');
-      var d = num(h.delta);
-      histHtml += '<div class="rb-h rb-h-' + o + '">' +
-        '<span class="rb-h-o">' + o + '</span>' +
-        '<span class="rb-h-who"><b>' + esc(h.oppName || 'Player') + '</b>' +
-          '<i><span class="icn ' + modeOf(h.mode).icon + '"></span> ' + modeOf(h.mode).name + ' · ' +
-          (h.forfeit ? 'Forfeit' : num(h.mine) + ' to ' + num(h.theirs)) + ' · ' + ago(h.at) + '</i></span>' +
-        '<span class="rb-h-d">' + (d > 0 ? '+' : '') + d + '</span>' +
-      '</div>';
+    all.forEach(function (it) {
+      if (it.r) {
+        var h = it.r;
+        var o = h.outcome === 'win' ? 'W' : (h.outcome === 'loss' ? 'L' : 'T');
+        var d = num(h.delta);
+        histHtml += '<div class="rb-h rb-h-' + o + '">' +
+          '<span class="rb-h-o">' + o + '</span>' +
+          '<span class="rb-h-who"><b>' + esc(h.oppName || 'Player') + '</b>' +
+            '<i>Ranked · <span class="icn ' + modeOf(h.mode).icon + '"></span> ' + modeOf(h.mode).name + ' · ' +
+            (h.forfeit ? 'Forfeit' : num(h.mine) + ' to ' + num(h.theirs)) + ' · ' + ago(h.at) + '</i></span>' +
+          '<span class="rb-h-d">' + (d > 0 ? '+' : '') + d + '</span>' +
+        '</div>';
+      } else {
+        var c = it.c, oc = c.won ? 'W' : 'L';
+        var m = modeOf(c.mode === 'classic' ? 'normal' : (c.mode === 'world' ? 'powerup' : c.mode));
+        histHtml += '<div class="rb-h rb-h-' + oc + '">' +
+          '<span class="rb-h-o">' + oc + '</span>' +
+          '<span class="rb-h-who"><b>' + esc(c.oppName || 'Player') + '</b>' +
+            '<i>' + (KIND[c.kind] || 'Match') + (c.kind === 'world' ? '' : ' · <span class="icn ' + m.icon + '"></span> ' + m.name) + ' · ' +
+            num(c.mine) + ' to ' + num(c.theirs) + ' · ' + ago(c.at) + '</i></span>' +
+        '</div>';
+      }
     });
-    if (!histHtml) histHtml = '<div class="rb-empty">' + (data ? 'No ranked matches yet.' : 'Loading…') + '</div>';
+    if (!histHtml) histHtml = '<div class="rb-empty">' + (data ? 'No matches yet.' : 'Loading…') + '</div>';
 
     var actions = '';
     if (!isMe && window.YumFriends && typeof window.YumFriends.isFriend === 'function') {
@@ -298,7 +319,7 @@
         '<div class="rb-wins"><span><i class="icn icn-players"></i> <b>' + num(b.onlineWins) + '</b> online wins</span>' +
           '<span><i class="icn icn-bot"></i> <b>' + num(b.botWins != null ? b.botWins : b.botGameWins) + '</b> vs bot wins</span></div>' +
         (actions ? '<div class="rb-actions">' + actions + '</div>' : '') +
-        '<div class="rb-label">RECENT RANKED MATCHES</div>' +
+        '<div class="rb-label">RECENT MATCHES</div>' +
         '<div class="rb-body rb-hist">' + histHtml + '</div>' +
       '</div>';
     ov.querySelector('.rb-close').addEventListener('click', function () { close('rbProfile'); });
@@ -321,8 +342,8 @@
     renderProfile(uid, hint, null);
     if (!window.db) { renderProfile(uid, hint, {}); return; }
     var get = function (path) { return window.db.ref(path).once('value').then(function (s) { return s.val(); }).catch(function () { return null; }); };
-    Promise.all([get('ranked/' + uid), get('rankedHistory/' + uid), get('leaderboard/' + uid)]).then(function (v) {
-      renderProfile(uid, hint, { ranked: v[0], history: v[1], board: v[2] });
+    Promise.all([get('ranked/' + uid), get('rankedHistory/' + uid), get('leaderboard/' + uid), get('matchHistory/' + uid)]).then(function (v) {
+      renderProfile(uid, hint, { ranked: v[0], history: v[1], board: v[2], casual: v[3] });
     });
   }
 

@@ -146,6 +146,7 @@
       // shouldn't block account deletion.
       try {
         await window.db.ref('leaderboard/' + uid).remove();
+        await window.db.ref('matchHistory/' + uid).remove();
       } catch(e) {
         console.warn('Failed to remove /leaderboard/' + uid, e);
       }

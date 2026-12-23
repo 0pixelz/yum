@@ -110,6 +110,11 @@
 .rb-wins .icn { width: 13px; height: 13px; color: #4ecdc4; flex-shrink: 0; }
 .rb-wins b { color: #fff; }
 .rb-psheet .rb-label { margin-top: 2px; }
+/* The whole profile scrolls, so the match list is never squeezed into a sliver. */
+.rb-psheet { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.rb-psheet > * { flex-shrink: 0; }
+.rb-psheet .rb-head { position: sticky; top: -14px; z-index: 2; margin: -14px -14px 0; padding: 14px 14px 8px; background: #1b2148; border-radius: 24px 24px 0 0; }
+.rb-psheet .rb-hist { flex: none; min-height: 0; overflow: visible; padding-bottom: 6px; }
 .rb-actions { display: flex; gap: 8px; margin-bottom: 12px; }
 .rb-btn {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 10px; border: 0; border-radius: 13px; cursor: pointer;
