@@ -390,8 +390,9 @@
       ".read": "auth != null",
       ".indexOn": ["totalWins", "onlineWins", "botWins"],
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || auth.token.firebase.sign_in_provider !== 'anonymous')",
         ".validate": "(!newData.exists()) || newData.hasChildren(['name'])",
+        "acct":         { ".validate": "newData.val() === true" },
         "name":         { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
         "avatar":       { ".validate": "(!newData.exists()) || newData.val() === null || (newData.isString() && newData.val().length <= 30)" },
         "onlineWins":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },

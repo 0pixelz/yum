@@ -136,12 +136,25 @@
     return null;
   }
 
+  // Only players with an account are ranked. Guests keep their stats on the
+  // device but get no public row.
+  function signedIn() {
+    try {
+      const u = window.firebase && firebase.auth && firebase.auth().currentUser;
+      return !!(u && !u.isAnonymous);
+    } catch(e) { return false; }
+  }
+
   function syncToFirebase(stats) {
     const ref = leaderboardRef();
     if (!ref) return Promise.resolve();
     const write = () => {
       const uid = currentUid();
       if (!uid) return Promise.resolve();
+      if (!signedIn()) {
+        // Clear any row this guest published before guests were left out.
+        return ref.child(uid).remove().catch(() => {});
+      }
       const onlineWins   = num(stats.onlineWins);
       const onlineLosses = num(stats.onlineLosses);
       const botWins      = num(stats.botGameWins);
@@ -149,6 +162,7 @@
       const payload = {
         name: String(myName()).slice(0, 20),
         avatar: String(myAvatarId()).slice(0, 30),
+        acct: true, // written only by signed-in players (the rules check it)
         onlineWins, onlineLosses, botWins, botLosses,
         totalWins: onlineWins + botWins,
         bestClassic: num(stats.bestClassic),
@@ -191,6 +205,7 @@
         const rows = [];
         snap.forEach(child => {
           const v = child.val() || {};
+          if (v.acct !== true) return; // guest or not yet confirmed as an account
           rows.push({
             uid: child.key,
             name: v.name || 'Player',
@@ -439,8 +454,9 @@
       .filter(r => r.w + r.l > 0)
       .sort((a, b) => b.w - a.w || winRate(b.w, b.l) - winRate(a.w, a.l));
 
+    const guestNote = signedIn() ? '' : `<div class="lb-empty" style="padding:12px 14px">Sign in to appear on the leaderboard.</div>`;
     if (!ranked.length) {
-      el.innerHTML = `<div class="lb-empty">No ${board === 'bot' ? 'vs-bot' : 'online'} games ranked yet. Play a match to claim a spot!</div>`;
+      el.innerHTML = guestNote || `<div class="lb-empty">No ${board === 'bot' ? 'vs-bot' : 'online'} games ranked yet. Play a match to claim a spot!</div>`;
       return;
     }
 
@@ -448,7 +464,7 @@
     const medal = ['#f5d76e', '#d3d3d3', '#cd7f32'];
 
     rowByUid = {};
-    el.innerHTML = ranked.slice(0, 100).map((r, i) => {
+    el.innerHTML = guestNote + ranked.slice(0, 100).map((r, i) => {
       rowByUid[r.uid] = r;
       const isMe = uid && r.uid === uid;
       const rankHtml = i < 3
