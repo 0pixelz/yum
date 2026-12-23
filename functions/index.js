@@ -537,6 +537,35 @@ const AD_REWARD = 50;
 const AD_DAILY_CAP = 10;
 const AD_MIN_GAP_MS = 20000;
 
+// The leaderboard lists account holders only. This tidies rows written before
+// that rule: rows owned by a real account get the `acct` flag the board looks
+// for, rows owned by a guest (or by a deleted user) are removed. Any player
+// may ask for it; it runs at most once every ten minutes.
+const SWEEP_EVERY_MS = 10 * 60 * 1000;
+exports.leaderboardSweep = onCall(async (req) => {
+  requireAuth(req);
+  const now = Date.now();
+  const lock = await db().ref('leaderboardMeta/sweepAt').transaction((cur) => (
+    (typeof cur === 'number' && now - cur < SWEEP_EVERY_MS) ? undefined : now
+  ));
+  if (!lock.committed) return { ran: false, kept: 0, removed: 0 };
+  const snap = await db().ref('leaderboard').once('value');
+  const pending = [];
+  snap.forEach((child) => { const v = child.val() || {}; if (v.acct !== true) pending.push(child.key); });
+  let kept = 0, removed = 0;
+  for (let i = 0; i < pending.length; i += 100) {
+    const batch = pending.slice(i, i + 100);
+    const res = await admin.auth().getUsers(batch.map((uid) => ({ uid })));
+    const real = new Set(res.users.filter((u) => (u.providerData || []).length > 0).map((u) => u.uid));
+    const updates = {};
+    batch.forEach((uid) => {
+      if (real.has(uid)) { updates[uid + '/acct'] = true; kept++; } else { updates[uid] = null; removed++; }
+    });
+    await db().ref('leaderboard').update(updates);
+  }
+  return { ran: true, kept, removed };
+});
+
 exports.claimAdReward = onCall(async (req) => {
   const uid = requireAuth(req);
   const userRef = db().ref('users/' + uid);
