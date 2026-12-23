@@ -78,36 +78,13 @@
     return false;
   }
 
-  // ── Setup: Apple tracking prompt, consent (GDPR), then the SDK ───────────
-  // iOS only shows the tracking prompt while the app is in front and nothing
-  // else is on screen; otherwise the request ends without asking and the
-  // answer stays "not determined". So ask, check again, and keep trying until
-  // the player has really answered. No ad code starts before that.
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function withTimeout(p, ms) { return Promise.race([p, wait(ms).then(function () { return null; })]); }
-  async function trackingDecided() {
-    try {
-      const t = await withTimeout(AdMob.trackingAuthorizationStatus(), 4000);
-      return !!t && t.status !== 'notDetermined';
-    } catch (e) { return true; } // no such prompt on this system
-  }
-  async function askTracking() {
-    for (let i = 0; i < 8; i++) {
-      if (await trackingDecided()) return true;
-      if (document.visibilityState === 'visible') {
-        try { await withTimeout(AdMob.requestTrackingAuthorization(), 60000); } catch (e) {}
-        if (await trackingDecided()) return true;
-      }
-      await wait(2500);
-    }
-    return false;
-  }
-  let initBusy = false;
+  // ── Setup: consent (GDPR), then the SDK ──────────────────────────────────
+  // The app does not track players: it never asks for the tracking permission
+  // and every ad request is marked non-personalized (npa).
+  function withTimeout(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, ms); })]); }
   async function init() {
-    if (!enabled || ready || initBusy) return;
-    initBusy = true;
+    if (!enabled || ready) return;
     try {
-      if (!(await askTracking())) { initBusy = false; return; } // try again when the app comes back
       try {
         const info = await withTimeout(AdMob.requestConsentInfo(), 8000);
         if (info && info.isConsentFormAvailable && info.status === 'REQUIRED') {
@@ -120,7 +97,6 @@
       loadRewarded();
       loadInterstitial();
     } catch (e) {}
-    initBusy = false;
   }
 
   function listen() {
@@ -151,7 +127,7 @@
     if (!ready || rewardedLoaded || rewardedLoading) return;
     rewardedLoading = true;
     try {
-      await AdMob.prepareRewardVideoAd({ adId: CONFIG.rewardedId, isTesting: CONFIG.testing });
+      await AdMob.prepareRewardVideoAd({ adId: CONFIG.rewardedId, isTesting: CONFIG.testing, npa: true });
       rewardedLoaded = true;
     } catch (e) {
       setTimeout(loadRewarded, 60000);
@@ -167,7 +143,7 @@
     if (!CONFIG.testing && /^ca-app-pub-3940256099942544\//.test(CONFIG.interstitialId)) return;
     interLoading = true;
     try {
-      await AdMob.prepareInterstitial({ adId: CONFIG.interstitialId, isTesting: CONFIG.testing });
+      await AdMob.prepareInterstitial({ adId: CONFIG.interstitialId, isTesting: CONFIG.testing, npa: true });
       interLoaded = true;
     } catch (e) {
       setTimeout(loadInterstitial, 90000);
@@ -560,12 +536,8 @@
     }
     if (isWeb) { setTimeout(initWeb, 1500); return; }
     initIap();
-    // Ask right after the splash, and again whenever the app comes back to
-    // the front if the tracking question is still unanswered.
-    setTimeout(init, 1500);
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && !ready) setTimeout(init, 800);
-    });
+    // Let the splash settle before the consent form (EU only) and the ad SDK.
+    setTimeout(init, 2500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

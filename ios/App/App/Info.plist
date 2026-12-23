@@ -42,8 +42,6 @@
 	<true/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-9919945102760064~3465895141</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>This lets Yamio show ads that fit you better. Ads keep the game free.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
