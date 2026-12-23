@@ -499,6 +499,36 @@ exports.claimDailyBonus = onCall(async (req) => {
   };
 });
 
+// ─── trackSource ─────────────────────────────────────────────────────
+// Counts where players come from (links like yamio.io/?src=tiktok). The
+// game sends 'visit' once per device and 'signup' once per account after a
+// real (non-anonymous) sign-in. Totals land in sources/<src> for the owner
+// to read in the Firebase console; clients can't read or write them.
+const SOURCE_RE = /^[a-z0-9_-]{1,24}$/;
+
+exports.trackSource = onCall(async (req) => {
+  const uid = requireAuth(req);
+  const d = req.data || {};
+  const src = String(d.src || '').toLowerCase();
+  const event = d.event === 'signup' ? 'signup' : 'visit';
+  if (!SOURCE_RE.test(src)) throw new HttpsError('invalid-argument', 'bad source');
+  if (event === 'signup') {
+    const provider = req.auth.token && req.auth.token.firebase && req.auth.token.firebase.sign_in_provider;
+    if (!provider || provider === 'anonymous') throw new HttpsError('failed-precondition', 'sign in first');
+  }
+  // One count per device for visits, one per account for sign-ups.
+  const seenRef = db().ref((event === 'signup' ? 'sourceSignups/' : 'sourceSeen/') + uid);
+  const seen = await seenRef.transaction((cur) => (cur ? undefined : { src, at: Date.now() }));
+  if (!seen.committed) return { counted: false };
+  const field = event === 'signup' ? 'signups' : 'visits';
+  const inc = (ref) => ref.transaction((n) => (Number(n) || 0) + 1);
+  await Promise.all([
+    inc(db().ref('sources/' + src + '/' + field)),
+    inc(db().ref('sources/' + src + '/days/' + todayKey() + '/' + field))
+  ]);
+  return { counted: true };
+});
+
 // ─── claimAdReward ───────────────────────────────────────────────────
 // Credits for watching a rewarded ad in the iOS app. The ad itself plays on
 // the device, so the limits live here: a daily cap and a short gap between

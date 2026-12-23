@@ -78,19 +78,18 @@
     return false;
   }
 
-  // ── Setup: consent (GDPR), Apple tracking prompt, then the SDK ───────────
+  // ── Setup: consent (GDPR), then the SDK ──────────────────────────────────
+  // The app does not track players: it never asks for the tracking permission
+  // and every ad request is marked non-personalized (npa).
+  function withTimeout(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, ms); })]); }
   async function init() {
-    if (!enabled) return;
+    if (!enabled || ready) return;
     try {
       try {
-        const info = await AdMob.requestConsentInfo();
+        const info = await withTimeout(AdMob.requestConsentInfo(), 8000);
         if (info && info.isConsentFormAvailable && info.status === 'REQUIRED') {
           await AdMob.showConsentForm();
         }
-      } catch (e) {}
-      try {
-        const t = await AdMob.trackingAuthorizationStatus();
-        if (t && t.status === 'notDetermined') await AdMob.requestTrackingAuthorization();
       } catch (e) {}
       await AdMob.initialize({ initializeForTesting: CONFIG.testing });
       ready = true;
@@ -128,7 +127,7 @@
     if (!ready || rewardedLoaded || rewardedLoading) return;
     rewardedLoading = true;
     try {
-      await AdMob.prepareRewardVideoAd({ adId: CONFIG.rewardedId, isTesting: CONFIG.testing });
+      await AdMob.prepareRewardVideoAd({ adId: CONFIG.rewardedId, isTesting: CONFIG.testing, npa: true });
       rewardedLoaded = true;
     } catch (e) {
       setTimeout(loadRewarded, 60000);
@@ -144,7 +143,7 @@
     if (!CONFIG.testing && /^ca-app-pub-3940256099942544\//.test(CONFIG.interstitialId)) return;
     interLoading = true;
     try {
-      await AdMob.prepareInterstitial({ adId: CONFIG.interstitialId, isTesting: CONFIG.testing });
+      await AdMob.prepareInterstitial({ adId: CONFIG.interstitialId, isTesting: CONFIG.testing, npa: true });
       interLoaded = true;
     } catch (e) {
       setTimeout(loadInterstitial, 90000);
@@ -537,8 +536,8 @@
     }
     if (isWeb) { setTimeout(initWeb, 1500); return; }
     initIap();
-    // Let the splash and login settle before the consent / tracking prompts.
-    setTimeout(init, 4000);
+    // Let the splash settle before the consent form (EU only) and the ad SDK.
+    setTimeout(init, 2500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
