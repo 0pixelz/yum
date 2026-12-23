@@ -145,6 +145,61 @@
     } catch(e) { return false; }
   }
 
+  // Yam World progress (stages cleared) lives on the device.
+  function worldProgress() {
+    try {
+      if (typeof window.yamWorldProgress === 'function') {
+        const p = window.yamWorldProgress() || {};
+        return { cleared: num(p.cleared), total: num(p.total) };
+      }
+    } catch(e) {}
+    return { cleared: 0, total: 0 };
+  }
+
+  // ── Recent casual matches (private rooms and vs bot) ─────────────
+  // Ranked matches keep their own server-written history; this is the list
+  // for everything else, shown on the player profile. Newest ten are kept.
+  const MATCH_KEEP = 10;
+  function logMatch(row) {
+    try {
+      const uid = currentUid();
+      if (!uid || !signedIn() || !window.db) return;
+      const ref = window.db.ref('matchHistory/' + uid);
+      ref.push({
+        at: Date.now(),
+        kind: row.kind,
+        mode: String(row.mode || 'classic').slice(0, 12),
+        oppName: String(row.oppName || 'Player').slice(0, 20),
+        mine: Math.min(100000, num(row.mine)),
+        theirs: Math.min(100000, num(row.theirs)),
+        won: !!row.won
+      }).then(() => ref.once('value')).then(snap => {
+        const keys = Object.keys(snap.val() || {}).sort();
+        const drop = {};
+        keys.slice(0, Math.max(0, keys.length - MATCH_KEEP)).forEach(k => { drop[k] = null; });
+        if (Object.keys(drop).length) return ref.update(drop);
+      }).catch(() => {});
+    } catch(e) {}
+  }
+  // Decide whether a finished game belongs in the casual list, then log it.
+  function logFinished(isBot, gameMode, me, opps, iWon) {
+    const opp = opps.slice().sort((a, b) => (b.score || 0) - (a.score || 0))[0] || {};
+    const row = { mode: gameMode, oppName: opp.name || (isBot ? 'Bot' : 'Player'), mine: me.score || 0, theirs: opp.score || 0, won: iWon };
+    if (isBot) {
+      if (window.__yumQuickMatch) return; // a Find Match game: ranked, logged by the server
+      row.kind = window.yamWorldActive ? 'world' : 'bot';
+      logMatch(row);
+      return;
+    }
+    row.kind = 'online';
+    let code = null;
+    try { code = (typeof roomCode === 'string' && roomCode) ? roomCode : null; } catch(e) {}
+    if (!code || !window.db) { logMatch(row); return; }
+    window.db.ref('rooms/' + code + '/mode').once('value')
+      .then(s => { if (s.val() !== 'matchmaking') logMatch(row); })
+      .catch(() => {});
+  }
+
   function syncToFirebase(stats) {
     const ref = leaderboardRef();
     if (!ref) return Promise.resolve();
@@ -172,6 +227,7 @@
         classicWins:  num(stats.classicWins),  classicLosses:  num(stats.classicLosses),
         powerupWins:  num(stats.powerupWins),  powerupLosses:  num(stats.powerupLosses),
         megayamWins:  num(stats.megayamWins),  megayamLosses:  num(stats.megayamLosses),
+        worldStages: worldProgress().cleared,
         updatedAt: Date.now()
       };
       return ref.child(uid).set(payload).catch(e => {
@@ -189,7 +245,7 @@
   function syncOnce() {
     const stats = loadStats();
     if (num(stats.onlineWins) + num(stats.onlineLosses) +
-        num(stats.botGameWins) + num(stats.botGameLosses) === 0) {
+        num(stats.botGameWins) + num(stats.botGameLosses) + worldProgress().cleared === 0) {
       return; // nothing to publish yet
     }
     syncToFirebase(stats);
@@ -216,7 +272,8 @@
             botLosses: num(v.botLosses),
             bestClassic: num(v.bestClassic),
             bestPowerup: num(v.bestPowerup),
-            bestMegayam: num(v.bestMegayam)
+            bestMegayam: num(v.bestMegayam),
+            worldStages: num(v.worldStages)
           });
         });
         return rows;
@@ -383,6 +440,9 @@
           <button type="button" class="lb-tab" id="lbTabBot" data-board="bot">
             <i class="icn icn-bot"></i> vs Bot
           </button>
+          <button type="button" class="lb-tab" id="lbTabWorld" data-board="world">
+            <svg class="icn" viewBox="0 0 24 24" aria-hidden="true" style="background:none;-webkit-mask:none;mask:none"><circle cx="12" cy="12" r="6" fill="currentColor"/><ellipse cx="12" cy="12" rx="11" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-20 12 12)"/></svg> World
+          </button>
         </div>
         <div class="lb-mystats" id="lbMyStats"></div>
         <div class="lb-section-label">WORLD RANKING</div>
@@ -408,11 +468,23 @@
     const bot = document.getElementById('lbTabBot');
     if (on)  on.classList.toggle('active', activeBoard === 'online');
     if (bot) bot.classList.toggle('active', activeBoard === 'bot');
+    const world = document.getElementById('lbTabWorld');
+    if (world) world.classList.toggle('active', activeBoard === 'world');
   }
 
   function renderMyStats() {
     const el = document.getElementById('lbMyStats');
     if (!el) return;
+    if (activeBoard === 'world') {
+      const p = worldProgress();
+      const pct = p.total ? Math.round(p.cleared / p.total * 100) : 0;
+      el.innerHTML = `
+        <div class="lb-stat"><div class="lb-stat-val win">${p.cleared}</div><div class="lb-stat-label">Cleared</div></div>
+        <div class="lb-stat"><div class="lb-stat-val loss">${Math.max(0, p.total - p.cleared)}</div><div class="lb-stat-label">To go</div></div>
+        <div class="lb-stat"><div class="lb-stat-val rate">${pct}%</div><div class="lb-stat-label">Complete</div></div>
+      `;
+      return;
+    }
     const { wins, losses } = boardStats(loadStats(), activeBoard);
     el.innerHTML = `
       <div class="lb-stat"><div class="lb-stat-val win">${wins}</div><div class="lb-stat-label">Won</div></div>
@@ -422,9 +494,11 @@
   }
 
   function boardWins(row, board) {
+    if (board === 'world') return num(row.worldStages);
     return board === 'bot' ? row.botWins : row.onlineWins;
   }
   function boardLosses(row, board) {
+    if (board === 'world') return 0;
     return board === 'bot' ? row.botLosses : row.onlineLosses;
   }
 
@@ -456,7 +530,9 @@
 
     const guestNote = signedIn() ? '' : `<div class="lb-empty" style="padding:12px 14px">Sign in to appear on the leaderboard.</div>`;
     if (!ranked.length) {
-      el.innerHTML = guestNote || `<div class="lb-empty">No ${board === 'bot' ? 'vs-bot' : 'online'} games ranked yet. Play a match to claim a spot!</div>`;
+      el.innerHTML = guestNote || (board === 'world'
+        ? `<div class="lb-empty">Nobody has cleared a Yam World stage yet. Be the first!</div>`
+        : `<div class="lb-empty">No ${board === 'bot' ? 'vs-bot' : 'online'} games ranked yet. Play a match to claim a spot!</div>`);
       return;
     }
 
@@ -475,13 +551,14 @@
         <div class="lb-rank">${rankHtml}</div>
         <div class="lb-av">${avatarMarkup(r.avatar, r.name, isMe)}</div>
         <div class="lb-who">
-          <div class="lb-name">${esc((r.name || '').replace(/\s*[◆💎]+\s*$/g, '').trim())}${isMe ? ' (you)' : ''}${diamondsFor(r.w)}</div>
-          <div class="lb-sub">${r.l} lost · ${rate}% win rate</div>
+          <div class="lb-name">${esc((r.name || '').replace(/\s*[◆💎]+\s*$/g, '').trim())}${isMe ? ' (you)' : ''}${board === 'world' ? '' : diamondsFor(r.w)}</div>
+          <div class="lb-sub">${board === 'world' ? r.w + ' stages cleared' : r.l + ' lost · ' + rate + '% win rate'}</div>
         </div>
         <div class="lb-wins">
           <div class="lb-wins-val">${r.w}</div>
-          <div class="lb-wins-label">Wins</div>
+          <div class="lb-wins-label">${board === 'world' ? 'Stages' : 'Wins'}</div>
         </div>
+        ${board === 'world' ? '<div class="lt-l"></div><div class="lt-p"></div>' : ''}
       </div>`;
     }).join('');
 
@@ -648,7 +725,10 @@
               if (typeof powerupMode !== 'undefined' && powerupMode) gameMode = 'powerup';
               else if (window.megaYamMode) gameMode = 'megayam';
             } catch (e) {}
+            // Read before recordResult: Yam World clears its flag on game over.
+            const wasWorld = !!window.yamWorldActive;
             recordResult(isBot ? 'bot' : 'online', iWon, me.score || 0, gameMode);
+            try { logFinished(isBot, wasWorld ? 'world' : gameMode, me, opps, iWon); } catch (e) {}
           }
         }
       } catch(e) { console.warn('Leaderboard record failed:', e); }

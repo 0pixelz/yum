@@ -386,9 +386,27 @@
     "rankedHistory": {
       "$uid": { ".read": "auth != null", ".write": false }
     },
+    "matchHistory": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        "$id": {
+          ".validate": "newData.hasChildren(['at', 'kind', 'won'])",
+          "at":      { ".validate": "newData.isNumber() && newData.val() <= now + 3600000" },
+          "kind":    { ".validate": "newData.val() === 'bot' || newData.val() === 'online' || newData.val() === 'world'" },
+          "mode":    { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "oppName": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "mine":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "theirs":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "won":     { ".validate": "newData.isBoolean()" },
+          "$other":  { ".validate": false }
+        }
+      }
+    },
     "leaderboard": {
       ".read": "auth != null",
-      ".indexOn": ["totalWins", "onlineWins", "botWins"],
+
+      ".indexOn": ["totalWins", "onlineWins", "botWins", "worldStages"],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && (!newData.exists() || auth.token.firebase.sign_in_provider !== 'anonymous')",
         ".validate": "(!newData.exists()) || newData.hasChildren(['name'])",
@@ -409,6 +427,7 @@
         "powerupLosses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
         "megayamWins":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
         "megayamLosses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+        "worldStages":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
         "updatedAt":    { ".validate": "newData.isNumber() && newData.val() <= now + 3600000" },
         "$other":       { ".validate": false }
       }

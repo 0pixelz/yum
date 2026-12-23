@@ -883,6 +883,12 @@
   }, 700);
 
   // ── Public API ─────────────────────────────────────────────────────────────
+  // Read-only progress for the leaderboard.
+  window.yamWorldProgress = function () {
+    let n = 0;
+    try { n = Object.keys(state.cleared || {}).filter(k => state.cleared[k]).length; } catch (e) {}
+    return { cleared: Math.min(n, STAGES.length), total: STAGES.length };
+  };
   window.openYamWorld = openYamWorld;
   window.closeYamWorld = closeYamWorld;
   window.yamWorldPlay = playStage;
