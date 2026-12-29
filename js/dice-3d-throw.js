@@ -329,9 +329,9 @@
   function tuneDieMaterial(m, theme) {
     if (!m) return;
     const rich = _themeColoured(theme);
-    m.roughness = rich ? 0.55 : 0.32;
-    m.metalness = rich ? 0.0 : 0.15;
-    m.envMapIntensity = rich ? 0.16 : 0.45;
+    m.roughness = rich ? 0.44 : 0.3;
+    m.metalness = 0;
+    m.envMapIntensity = rich ? 0.26 : 0.5;
     // Animated skins light their own faces; stepSkinFx() moves that light.
     const fx = !!(theme && theme.fx);
     m.emissiveMap = fx ? m.map : null;
@@ -342,16 +342,15 @@
   // Holds the true colour across most of the face (only a soft top-left sheen
   // and a darkened rounded edge for depth) so the dice look rich, not pale.
   function _solidTheme(hex, pip) {
-    // Coloured dice get a deeper, more saturated base and a smaller sheen: the
-    // scene's lights and filmic tone mapping wash colours out otherwise.
+    // The face is close to one flat colour: the scene's lights shade the
+    // rounded edges and the pip holes, so little is painted in.
     const coloured = _isColoured(hex);
-    const base = coloured ? _darken(_saturate(hex, 0.6), 0.16) : _saturate(hex, 0.18);
+    const base = coloured ? _saturate(hex, 0.2) : _saturate(hex, 0.18);
     return {
       stops: [
-        [0,    _lighten(base, coloured ? 0.06 : 0.26)],
-        [0.42, base],
-        [0.80, _darken(base, 0.16)],
-        [1,    _darken(base, 0.40)]
+        [0,    _lighten(base, coloured ? 0.05 : 0.3)],
+        [0.5,  base],
+        [1,    _darken(base, coloured ? 0.16 : 0.1)]
       ],
       pip: pip || (_lum(hex) > 0.55 ? '#141414' : '#f8f8f8'),
       _solid: true
@@ -511,17 +510,73 @@
 
   // Build / dispose a set of six face materials for a theme.
   function buildFaceMatSet(theme) {
-    return FACE_NUMBERS.map(n => {
-      const m = new THREE.MeshStandardMaterial({
-        map: makeFaceTexture(n, theme),
-        roughness: 0.32,
-        metalness: 0.15,
-        envMapIntensity: 0.45,
-        color: 0xffffff
-      });
-      tuneDieMaterial(m, theme);
-      return m;
+    return FACE_NUMBERS.map(n => newDieMaterial(n, theme));
+  }
+  // One die face: the skin's colour texture plus the relief map that sinks
+  // the pips into the surface, so they catch the light as the die turns.
+  function newDieMaterial(num, theme) {
+    const m = new THREE.MeshStandardMaterial({
+      map: makeFaceTexture(num, theme),
+      normalMap: pipNormalMap(num),
+      roughness: 0.4,
+      metalness: 0,
+      envMapIntensity: 0.4,
+      color: 0xffffff
     });
+    m.normalScale.set(1.15, 1.15);
+    tuneDieMaterial(m, theme);
+    return m;
+  }
+
+  // Pip centres on a 512 face, shared by the colour texture and the relief.
+  const PIP_R = 46;
+  const PIP_POS = {
+    1: [[256,256]],
+    2: [[152,152],[360,360]],
+    3: [[144,144],[256,256],[368,368]],
+    4: [[152,152],[360,152],[152,360],[360,360]],
+    5: [[144,144],[368,144],[256,256],[144,368],[368,368]],
+    6: [[152,136],[360,136],[152,256],[360,256],[152,376],[360,376]]
+  };
+  // Relief for one face: each pip is a shallow drilled hole with a sloped
+  // wall and a flat bottom. Built once per number and shared by every skin
+  // (never disposed with a material set).
+  const _pipNormalMaps = {};
+  function pipNormalMap(num) {
+    if (_pipNormalMaps[num]) return _pipNormalMaps[num];
+    const S = 256, k = S / 512;
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S);
+    const d = img.data;
+    const R = PIP_R * k, R0 = R * 0.62, STEEP = 1.5;
+    const pips = PIP_POS[num].map(q => [q[0] * k, q[1] * k]);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        let nx = 0, ny = 0;
+        for (let i = 0; i < pips.length; i++) {
+          const dx = x + 0.5 - pips[i][0], dy = y + 0.5 - pips[i][1];
+          const r = Math.hypot(dx, dy);
+          if (r >= R || r <= R0) continue;
+          const u = (R - r) / (R - R0);            // 0 at the rim, 1 at the floor
+          const slope = STEEP * 6 * u * (1 - u);   // smoothstep wall
+          // The surface rises outward, so the normal leans toward the centre.
+          nx = -dx / r * slope; ny = dy / r * slope;   // canvas y runs down
+          break;
+        }
+        const inv = 1 / Math.hypot(nx, ny, 1), o = (y * S + x) * 4;
+        d[o] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+        d[o + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+        d[o + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        d[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    _pipNormalMaps[num] = tex;
+    return tex;
   }
   function disposeMatSet(set) {
     if (!set) return;
@@ -556,61 +611,42 @@
       // most of the way to the skin's main colour.
       if (boost && si === 0 && stops.length > 1 && /^#[0-9a-f]{6}$/i.test(col) &&
           /^#[0-9a-f]{6}$/i.test(stops[1][1])) col = _mixHex(col, stops[1][1], 0.6);
-      if (boost && /^#[0-9a-f]{6}$/i.test(col) && _isColoured(col)) col = _darken(_saturate(col, 0.45), 0.08);
+      if (boost && /^#[0-9a-f]{6}$/i.test(col) && _isColoured(col)) col = _saturate(col, 0.12);
       faceGrad.addColorStop(s[0], col);
     });
     ctx.fillStyle = faceGrad;
     ctx.fillRect(0, 0, S, S);
 
-    // Soft inset border — reads as the bevelled edge of a casino die.
-    ctx.strokeStyle = theme.border || 'rgba(0,0,0,0.32)';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(28, 28, S - 56, S - 56);
-    ctx.strokeStyle = theme.borderInner || 'rgba(255,255,255,0.4)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(40, 40, S - 80, S - 80);
-
-    const pipHi = _lighten(pipColor, 0.3);
-    const pipLo = _darken(pipColor, 0.45);
+    const pipLo = _darken(pipColor, 0.34);
     const pip = (x, y) => {
       // optional themed glow halo (neon / lava / galaxy …)
       if (glow) {
-        const gg = ctx.createRadialGradient(x, y, 6, x, y, 64);
+        const gg = ctx.createRadialGradient(x, y, 6, x, y, 66);
         gg.addColorStop(0, _rgba(glow, 0.5));
         gg.addColorStop(1, _rgba(glow, 0));
         ctx.fillStyle = gg;
-        ctx.beginPath(); ctx.arc(x, y, 64, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 66, 0, Math.PI * 2); ctx.fill();
       }
-      // soft drop shadow beneath the pip for depth
-      const sh = ctx.createRadialGradient(x, y + 4, 8, x, y + 6, 56);
-      sh.addColorStop(0, 'rgba(0,0,0,0.4)');
+      // faint contact shade around the rim of the hole
+      const sh = ctx.createRadialGradient(x, y, PIP_R - 2, x, y, PIP_R + 9);
+      sh.addColorStop(0, 'rgba(0,0,0,0.26)');
       sh.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sh;
-      ctx.beginPath(); ctx.arc(x, y + 4, 56, 0, Math.PI * 2); ctx.fill();
-      // pip — slight gradient for a recessed look
-      const pg = ctx.createRadialGradient(x - 14, y - 14, 4, x, y, 44);
-      pg.addColorStop(0,   pipHi);
-      pg.addColorStop(0.5, pipColor);
-      pg.addColorStop(1,   pipLo);
+      ctx.beginPath(); ctx.arc(x, y, PIP_R + 9, 0, Math.PI * 2); ctx.fill();
+      // the hole: flat floor, wall shaded evenly all round (the lights do
+      // the directional shading through the relief map)
+      const pg = ctx.createRadialGradient(x, y, PIP_R * 0.55, x, y, PIP_R);
+      pg.addColorStop(0, pipColor);
+      pg.addColorStop(0.72, pipColor);
+      pg.addColorStop(1, pipLo);
       ctx.fillStyle = pg;
-      ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI * 2); ctx.fill();
-      // small specular highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.32)';
-      ctx.beginPath(); ctx.arc(x - 14, y - 14, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, PIP_R, 0, Math.PI * 2); ctx.fill();
     };
-    // Standard pip positions, scaled from 256→512 (×2)
-    const P = {
-      1: [[256,256]],
-      2: [[152,152],[360,360]],
-      3: [[144,144],[256,256],[368,368]],
-      4: [[152,152],[360,152],[152,360],[360,360]],
-      5: [[144,144],[368,144],[256,256],[144,368],[368,368]],
-      6: [[152,136],[360,136],[152,256],[360,256],[152,376],[360,376]]
-    };
-    P[num].forEach(([x, y]) => pip(x, y));
+    PIP_POS[num].forEach(([x, y]) => pip(x, y));
 
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = 16;
+    tex.colorSpace = THREE.SRGBColorSpace;   // paint colours as drawn, not washed out
     return tex;
   }
 
@@ -873,10 +909,7 @@
       }
       const theme = themeForSkin(skin);
       return FACE_NUMBERS.map(n => {
-        const m = new THREE.MeshStandardMaterial({ map: makeFaceTexture(n, theme), roughness: 0.32,
-          metalness: 0.15, envMapIntensity: 0.45, color: 0xffffff });
-        tuneDieMaterial(m, theme);
-        return m;
+        return newDieMaterial(n, theme);
       });
     } catch (_) { return null; }
   }
@@ -997,7 +1030,7 @@
     const w = new CANNON.World({ gravity: new CANNON.Vec3(0, -32, 0) });
     w.allowSleep = true;
     const fm = new CANNON.Material('f'), dm = new CANNON.Material('d');
-    w.addContactMaterial(new CANNON.ContactMaterial(fm, dm, { friction: 0.45, restitution: 0.32 }));
+    w.addContactMaterial(new CANNON.ContactMaterial(fm, dm, { friction: 0.4, restitution: 0.46 }));
     const plane = (px, pz, ex, ey) => {
       const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: fm });
       b.position.set(px, 0, pz); b.quaternion.setFromEuler(ex, ey, 0); w.addBody(b);
@@ -1010,7 +1043,7 @@
     addCornerWalls(w, fm);
     const body = new CANNON.Body({
       mass: 1.2, material: dm, allowSleep: true, sleepSpeedLimit: 0.14, sleepTimeLimit: 0.45,
-      linearDamping: 0.16, angularDamping: 0.16,
+      linearDamping: 0.1, angularDamping: 0.1,
       shape: new CANNON.Box(new CANNON.Vec3(DIE_SIZE / 2, DIE_SIZE / 2, DIE_SIZE / 2))
     });
     body.position.set(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z);
@@ -1450,16 +1483,9 @@
 
     try { buildTray(); } catch (e) { console.warn('3D tray skipped', e); }
 
-    const geo = makeRoundedBoxGeometry(DIE_SIZE, DIE_BEVEL, 6);
+    const geo = makeRoundedBoxGeometry(DIE_SIZE, DIE_BEVEL, 8);
     const initTheme = resolveDiceTheme();
-    dieMats = FACE_NUMBERS.map(n => new THREE.MeshStandardMaterial({
-      map: makeFaceTexture(n, initTheme),
-      roughness: 0.32,
-      metalness: 0.15,
-      envMapIntensity: 0.45,
-      color: 0xffffff
-    }));
-    dieMats.forEach(m => tuneDieMaterial(m, initTheme));
+    dieMats = FACE_NUMBERS.map(n => newDieMaterial(n, initTheme));
     currentThemeKey = themeSignature();
     currentFx = (resolveDiceTheme() || {}).fx || null;
     dieMesh = new THREE.Mesh(geo, dieMats);
@@ -1473,10 +1499,10 @@
     floorPMat = new CANNON.Material('floor');
     diePMat = new CANNON.Material('die');
     world.addContactMaterial(new CANNON.ContactMaterial(floorPMat, diePMat, {
-      friction: 0.45, restitution: 0.32
+      friction: 0.4, restitution: 0.46
     }));
     world.addContactMaterial(new CANNON.ContactMaterial(diePMat, diePMat, {
-      friction: 0.2, restitution: 0.2
+      friction: 0.25, restitution: 0.4
     }));
 
     const floorBody = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: floorPMat });
@@ -1506,8 +1532,8 @@
       allowSleep: true,
       sleepSpeedLimit: 0.14,
       sleepTimeLimit: 0.45,
-      linearDamping: 0.16,
-      angularDamping: 0.16
+      linearDamping: 0.1,
+      angularDamping: 0.1
     });
     world.addBody(dieBody);
 
@@ -2389,8 +2415,8 @@
       allowSleep: true,
       sleepSpeedLimit: 0.16,
       sleepTimeLimit: 0.45,
-      linearDamping: 0.18,
-      angularDamping: 0.18
+      linearDamping: 0.1,
+      angularDamping: 0.1
     });
     body.addEventListener('collide', (e) => {
       if (!multiThrowing) return;
@@ -3691,17 +3717,10 @@
   function buildMultiAssets(size) {
     const bevel = size * 0.13;
     if (multiGeom) { try { multiGeom.dispose(); } catch (_) {} }
-    multiGeom = makeRoundedBoxGeometry(size, bevel, 6);
+    multiGeom = makeRoundedBoxGeometry(size, bevel, 8);
     if (!multiMats) {
       const theme = resolveDiceTheme();
-      multiMats = FACE_NUMBERS.map(n => new THREE.MeshStandardMaterial({
-        map: makeFaceTexture(n, theme),
-        roughness: 0.32,
-        metalness: 0.15,
-        envMapIntensity: 0.45,
-        color: 0xffffff
-      }));
-      multiMats.forEach(m => tuneDieMaterial(m, theme));
+      multiMats = FACE_NUMBERS.map(n => newDieMaterial(n, theme));
     }
   }
 
@@ -3736,8 +3755,8 @@
         allowSleep: true,
         sleepSpeedLimit: 0.16,
         sleepTimeLimit: 0.45,
-        linearDamping: 0.18,
-        angularDamping: 0.18
+        linearDamping: 0.1,
+        angularDamping: 0.1
       });
       const lane = multiLanes[i];
       body.position.set(lane.dx, HALF + 0.02, DRAG_Z_MAX - 0.2 + lane.dz);
