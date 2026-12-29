@@ -55,7 +55,23 @@ jobs:
 
       - name: Install CocoaPods dependencies
         working-directory: ios/App
-        run: pod install
+        timeout-minutes: 20
+        run: |
+          # Normally a few seconds. A run once hung here for 20 minutes with
+          # no output, so each try is limited to 5 minutes, retried, and
+          # logged in full so a failure shows what it was waiting on.
+          for attempt in 1 2 3; do
+            echo "::group::pod install (attempt $attempt)"
+            if perl -e 'alarm shift; exec @ARGV' 300 pod install --verbose; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::pod install attempt $attempt failed or timed out"
+            pkill -f "pod install" || true
+          done
+          echo "::error::pod install did not finish after 3 attempts"
+          exit 1
 
       - name: Write App Store Connect API key
         env:
